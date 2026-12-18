@@ -3,7 +3,7 @@
 **One CV, one location, one click.** An Arabic-first AI job assistant for Saudi Arabia and the GCC: a Chrome extension (side panel) with a full-page dashboard.
 Choose your CV, pick your city, press **Find my jobs**: Wazifati AI reads the CV on your device, builds job titles in Arabic and English, checks 40 public company career pages and ranks the matches for your location. Then it helps you apply (form autofill, apply kit) and keeps track of every application. **Your data stays on your device, and you review and submit every application yourself.**
 
-[⬇️ Download Wazifati AI v2.0.0 (zip)](https://github.com/yaj3es-netizen/wazifati-ai/releases/download/v2.0.0/wazifati-ai-2.0.0.zip) · [Release notes](https://github.com/yaj3es-netizen/wazifati-ai/releases/tag/v2.0.0) · [Privacy policy](PRIVACY.md) · [Test report](TESTING.md) · [Changelog](CHANGELOG.md) · [العربية](#بالعربية)
+[⬇️ Download Wazifati AI v2.0.0 (zip)](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.0.0.zip) · [Release notes](https://github.com/yaj3es-netizen/wazifati-ai/releases/tag/v2.0.0) · [Privacy policy](PRIVACY.md) · [Test report](TESTING.md) · [Changelog](CHANGELOG.md) · [العربية](#بالعربية)
 
 | One click → ranked jobs (English) | Dashboard (Arabic) | First run (Arabic) |
 |---|---|---|
@@ -32,7 +32,7 @@ Wazifati AI works **100% without a server**. There is no Wazifati AI backend, no
 
 ## Install (unpacked, about 1 minute)
 
-1. **Download** [`wazifati-ai-2.0.0.zip`](https://github.com/yaj3es-netizen/wazifati-ai/releases/download/v2.0.0/wazifati-ai-2.0.0.zip) (mirror: [`dist/wazifati-ai-2.0.0.zip`](dist/wazifati-ai-2.0.0.zip)) and **unzip** it into a folder you will keep.
+1. **Download** [`wazifati-ai-2.0.0.zip`](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.0.0.zip) and **unzip** it into a folder you will keep.
 2. Open **`chrome://extensions`** (Edge: `edge://extensions`, Brave: `brave://extensions`).
 3. Turn on **Developer mode** (top-right).
 4. Click **Load unpacked** and pick the unzipped folder (the one with `manifest.json`).
@@ -102,7 +102,7 @@ MIT © 2026 yaj3es-netizen. Wazifati AI is built from the Fursa codebase (MIT, s
 **وظيفتي: سيرة واحدة، مدينة واحدة، ضغطة واحدة.** مساعد وظيفي ذكي بالعربية أولًا للسعودية والخليج: إضافة لمتصفح Chrome (لوحة جانبية) مع لوحة متابعة بصفحة كاملة.
 اختر سيرتك، واختر مدينتك، واضغط **ابحث عن وظائفي**: تقرأ وظيفتي سيرتك على جهازك، وتبني مسميات بالعربية والإنجليزية، وتفحص ٤٠ صفحة توظيف عامة لشركات، وترتّب الوظائف المناسبة حسب مدينتك. ثم تساعدك في التقديم (تعبئة النماذج وحقيبة التقديم) وتتابع كل طلباتك. **بياناتك تبقى على جهازك، وأنت من يراجع ويضغط «إرسال» دائمًا.**
 
-[⬇️ تنزيل وظيفتي الإصدار 2.0.0 (zip)](https://github.com/yaj3es-netizen/wazifati-ai/releases/download/v2.0.0/wazifati-ai-2.0.0.zip)
+[⬇️ تنزيل وظيفتي الإصدار 2.0.0 (zip)](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.0.0.zip)
 
 > **«فرصة» أصبحت جزءًا من وظيفتي.** انتقلت شيفرة إضافة فرصة واختباراتها وميزاتها إلى هنا، ويحتفظ مستخدمو فرصة ببياناتهم.
 
@@ -119,7 +119,7 @@ MIT © 2026 yaj3es-netizen. Wazifati AI is built from the Fursa codebase (MIT, s
 
 ### طريقة التثبيت
 
-١. نزّل الملف [`wazifati-ai-2.0.0.zip`](https://github.com/yaj3es-netizen/wazifati-ai/releases/download/v2.0.0/wazifati-ai-2.0.0.zip) وفك ضغطه في مجلد دائم.
+١. نزّل الملف [`wazifati-ai-2.0.0.zip`](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.0.0.zip) وفك ضغطه في مجلد دائم.
 ٢. افتح `chrome://extensions` في Chrome.
 ٣. فعّل **وضع المطوّر** (Developer mode) أعلى الصفحة.
 ٤. اضغط **تحميل إضافة غير مُجمّعة** (Load unpacked) واختر المجلد الذي يحتوي `manifest.json`.
