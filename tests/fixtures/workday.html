@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Workday mock (React-controlled inputs)</title></head>
+<body><div id="root"></div>
+<script>
+// Minimal emulation of React-controlled inputs: state only changes through 'input' events; the DOM is re-rendered from state.
+// Setting el.value without dispatching events is therefore lost on the next render.
+window.state = { first: '', last: '', email: '', phone: '', city: '', country: '' };
+const fields = [
+  ['first', 'legalNameSection_firstName', 'Given Name(s)'], ['last', 'legalNameSection_lastName', 'Family Name'],
+  ['email', 'email', 'Email Address'], ['phone', 'phone-number', 'Phone Number'], ['city', 'addressSection_city', 'City'],
+];
+const root = document.getElementById('root');
+function render() {
+  for (const [k] of fields) { const el = document.querySelector(`[data-k="${k}"]`); if (el && el.value !== state[k]) el.value = state[k]; }
+}
+for (const [k, aid, label] of fields) {
+  const wrap = document.createElement('div'); wrap.setAttribute('data-automation-id', 'formField-' + k);
+  const lab = document.createElement('label'); lab.textContent = label; lab.htmlFor = 'wd-' + k;
+  const inp = document.createElement('input'); inp.id = 'wd-' + k; inp.type = 'text'; inp.setAttribute('data-automation-id', aid); inp.dataset.k = k;
+  inp.addEventListener('input', (e) => { state[k] = e.target.value; });
+  wrap.append(lab, inp); root.append(wrap);
+}
+const sel = document.createElement('select'); sel.setAttribute('data-automation-id', 'countryDropdown'); sel.setAttribute('aria-label', 'Country');
+for (const c of ['Select One', 'Egypt', 'Saudi Arabia', 'United Arab Emirates']) { const o = document.createElement('option'); o.textContent = c; o.value = c === 'Select One' ? '' : c; sel.append(o); }
+sel.addEventListener('change', (e) => { state.country = e.target.value; });
+root.append(sel);
+const btn = document.createElement('button'); btn.textContent = 'Submit'; btn.setAttribute('data-automation-id', 'bottom-navigation-next-button'); btn.onclick = () => { window.__submitted = true; };
+root.append(btn);
+setInterval(render, 50);
+</script></body></html>

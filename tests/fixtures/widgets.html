@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Custom widgets: shadow DOM, contenteditable, ARIA combobox, switch, iframe</title>
+<style>body{font:15px Tahoma,system-ui;padding:20px;max-width:640px;margin:auto} .row{margin:12px 0} [contenteditable]{border:1px solid #aaa;min-height:60px;padding:6px} [role=switch]{display:inline-block;width:40px;height:20px;border-radius:10px;background:#ccc;cursor:pointer} [role=switch][aria-checked=true]{background:#10b981} [role=option]{padding:4px;cursor:pointer}</style>
+</head>
+<body>
+<h1>طلب توظيف</h1>
+<wazifati-field id="sf-name" label="الاسم الكامل"></wazifati-field>
+<wazifati-field id="sf-email" label="البريد الإلكتروني" type="email"></wazifati-field>
+<wazifati-field id="sf-motivation" label="لماذا ترغب في العمل لدينا؟" multiline></wazifati-field>
+
+<div class="row"><span id="ce-label">نبذة عنك (Tell us about yourself)</span>
+  <div contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="ce-label" id="ce-about"></div></div>
+
+<div class="row"><label id="cbx-label" for="cbx">المدينة</label>
+  <input id="cbx" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cbx-list" autocomplete="off">
+  <div role="listbox" id="cbx-list" hidden></div></div>
+
+<div class="row"><span id="sw-label">هل لديك رخصة قيادة سارية؟</span>
+  <div role="switch" aria-checked="false" aria-labelledby="sw-label" tabindex="0" id="sw" aria-label="نعم"></div></div>
+
+<div class="row"><span>Same-origin iframe:</span>
+  <iframe id="inner" srcdoc="<label for=ph>رقم الجوال</label><input id=ph><label for=ex>How many years of experience do you have?</label><input id=ex>" style="width:100%;height:80px"></iframe></div>
+
+<button type="submit" onclick="window.__submitted=true">إرسال الطلب</button>
+<script>
+  window.__submitted = false;
+  class WazifatiField extends HTMLElement {
+    connectedCallback() {
+      const r = this.attachShadow({ mode: 'open' });
+      const id = this.id + '-in';
+      const l = document.createElement('label'); l.htmlFor = id; l.textContent = this.getAttribute('label');
+      const i = document.createElement(this.hasAttribute('multiline') ? 'textarea' : 'input'); i.id = id; if (this.getAttribute('type')) i.type = this.getAttribute('type');
+      r.append(l, i);
+    }
+  }
+  customElements.define('wazifati-field', WazifatiField);
+  // Vue-like controlled combobox: suggestions appear after typing
+  const cities = ['الرياض', 'جدة', 'الدمام', 'Riyadh Region'];
+  const cbx = document.getElementById('cbx'), list = document.getElementById('cbx-list');
+  window.cityChosen = '';
+  cbx.addEventListener('input', () => {
+    const q = cbx.value.trim();
+    list.replaceChildren(...cities.filter((c) => q && (c.includes(q) || (q === 'Riyadh' && c.includes('الرياض')) || c.toLowerCase().includes(q.toLowerCase()))).map((c) => { const o = document.createElement('div'); o.setAttribute('role', 'option'); o.textContent = c; o.addEventListener('click', () => { cbx.value = c; window.cityChosen = c; list.hidden = true; }); return o; }));
+    list.hidden = !list.children.length;
+  });
+  document.getElementById('sw').addEventListener('click', (e) => e.currentTarget.setAttribute('aria-checked', String(e.currentTarget.getAttribute('aria-checked') !== 'true')));
+  window.answers = () => {
+    const sh = (id) => document.getElementById(id).shadowRoot.querySelector('input,textarea').value;
+    const f = document.getElementById('inner').contentDocument;
+    return { name: sh('sf-name'), email: sh('sf-email'), motivation: sh('sf-motivation'), about: document.getElementById('ce-about').textContent, city: cbx.value, cityChosen: window.cityChosen, licence: document.getElementById('sw').getAttribute('aria-checked'), phone: f.getElementById('ph').value, years: f.getElementById('ex').value };
+  };
+</script>
+</body>
+</html>

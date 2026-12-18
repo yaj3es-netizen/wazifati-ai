@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>نموذج التقديم – Google Forms clone</title>
+<style>
+  body { font: 15px Arial, sans-serif; background: #f0ebf8; margin: 0; padding: 20px; }
+  .freebirdFormviewerViewFormCard { max-width: 640px; margin: auto; }
+  [role=listitem] { background: #fff; border-radius: 8px; padding: 18px; margin: 12px 0; }
+  [role=heading] { font-size: 16px; margin-bottom: 10px; }
+  [role=radio], [role=checkbox] { display: inline-block; width: 18px; height: 18px; border: 2px solid #5f6368; border-radius: 50%; vertical-align: middle; cursor: pointer; }
+  [role=checkbox] { border-radius: 3px; }
+  [aria-checked=true] { background: #673ab7; }
+  .opt { display: block; margin: 6px 0; }
+  .whsOnd { width: 100%; border: 0; border-bottom: 1px solid #ccc; padding: 6px 0; font: inherit; }
+  [role=listbox] { display: inline-block; border: 1px solid #ccc; padding: 8px 12px; min-width: 180px; cursor: pointer; position: relative; }
+  [role=listbox] [role=option] { display: none; padding: 6px; }
+  [role=listbox] [role=option][aria-selected=true] { display: block; }
+  [role=listbox].open [role=option] { display: block; }
+  .req { color: #d93025; }
+</style>
+</head>
+<body>
+<div class="freebirdFormviewerViewFormCard">
+<form action="https://docs.google.com/forms/d/e/x/formResponse" method="post" id="gform" onsubmit="return false">
+  <div role="list">
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h1">الاسم الكامل <span class="req" aria-label="سؤال مطلوب">*</span></div>
+      <input type="text" class="whsOnd zHQkBf" aria-labelledby="h1" id="q-name" jsname="YPqjbf"></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h2">Email address <span class="req">*</span></div>
+      <input type="email" class="whsOnd zHQkBf" aria-labelledby="h2" id="q-email"></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h3">رقم الجوال</div>
+      <input type="text" class="whsOnd zHQkBf" aria-labelledby="h3" id="q-phone"></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h4">المدينة</div>
+      <div role="listbox" aria-labelledby="h4" id="q-city" tabindex="0" aria-expanded="false">
+        <div role="option" data-value="" aria-selected="true">اختر</div>
+        <div role="option" data-value="جدة" aria-selected="false">جدة</div>
+        <div role="option" data-value="الرياض" aria-selected="false">الرياض</div>
+        <div role="option" data-value="الدمام" aria-selected="false">الدمام</div>
+      </div></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h5">هل أنت مستعد للانتقال إلى مدينة أخرى؟</div>
+      <div role="radiogroup" aria-labelledby="h5" id="q-relocate">
+        <label class="opt"><div role="radio" aria-label="نعم" data-value="نعم" aria-checked="false" tabindex="0"></div> <span>نعم</span></label>
+        <label class="opt"><div role="radio" aria-label="لا" data-value="لا" aria-checked="false" tabindex="0"></div> <span>لا</span></label>
+      </div></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h6">Do you have a valid driving licence?</div>
+      <div role="radiogroup" aria-labelledby="h6" id="q-licence">
+        <label class="opt"><div role="radio" aria-label="Yes" data-value="Yes" aria-checked="false" tabindex="0"></div> Yes</label>
+        <label class="opt"><div role="radio" aria-label="No" data-value="No" aria-checked="false" tabindex="0"></div> No</label>
+      </div></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h7">ما هي البرامج التي تجيدها؟</div>
+      <div role="list" id="q-tools">
+        <label class="opt"><div role="checkbox" aria-label="Excel" data-answer-value="Excel" aria-checked="false" tabindex="0"></div> Excel</label>
+        <label class="opt"><div role="checkbox" aria-label="Power BI" data-answer-value="Power BI" aria-checked="false" tabindex="0"></div> Power BI</label>
+        <label class="opt"><div role="checkbox" aria-label="SAP" data-answer-value="SAP" aria-checked="false" tabindex="0"></div> SAP</label>
+      </div></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h8">لماذا ترغب في العمل لدينا؟</div>
+      <textarea class="whsOnd" aria-labelledby="h8" id="q-why" rows="3"></textarea></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h9">Available start date</div>
+      <input type="date" aria-labelledby="h9" id="q-date"></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h10">Preferred interview time</div>
+      <input type="time" aria-labelledby="h10" id="q-time"></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h11">Favourite colour (unrelated)</div>
+      <input type="text" class="whsOnd" aria-labelledby="h11" id="q-colour"></div></div>
+
+    <div role="listitem"><div><div role="heading" aria-level="3" id="h12">Terms</div>
+      <div role="list"><label class="opt"><div role="checkbox" aria-label="I agree to the privacy policy" aria-checked="false" id="q-consent" tabindex="0"></div> I agree to the privacy policy</label></div></div></div>
+  </div>
+  <div role="button" id="next" tabindex="0" onclick="window.__next=true">التالي</div>
+  <div role="button" id="submit" tabindex="0" onclick="window.__submitted=true">إرسال</div>
+</form>
+</div>
+<script>
+  window.__submitted = false; window.__next = false;
+  document.querySelectorAll('[role=radiogroup]').forEach((g) => g.addEventListener('click', (e) => {
+    const r = e.target.closest('[role=radio]') || e.target.closest('label')?.querySelector('[role=radio]');
+    if (!r) return;
+    g.querySelectorAll('[role=radio]').forEach((x) => x.setAttribute('aria-checked', String(x === r)));
+  }));
+  document.querySelectorAll('[role=checkbox]').forEach((c) => c.addEventListener('click', (e) => { e.preventDefault(); c.setAttribute('aria-checked', String(c.getAttribute('aria-checked') !== 'true')); }));
+  document.querySelectorAll('label.opt').forEach((l) => l.addEventListener('click', (e) => { if (e.target === l || e.target.tagName === 'SPAN') { e.preventDefault(); l.querySelector('[role=radio],[role=checkbox]')?.click(); } }));
+  document.querySelectorAll('[role=listbox]').forEach((lb) => lb.addEventListener('click', (e) => {
+    const opt = e.target.closest('[role=option]');
+    if (lb.classList.contains('open') && opt) {
+      lb.querySelectorAll('[role=option]').forEach((o) => o.setAttribute('aria-selected', String(o === opt)));
+      lb.classList.remove('open'); lb.setAttribute('aria-expanded', 'false');
+    } else { lb.classList.add('open'); lb.setAttribute('aria-expanded', 'true'); }
+  }));
+  window.answers = () => ({
+    name: document.getElementById('q-name').value, email: document.getElementById('q-email').value, phone: document.getElementById('q-phone').value,
+    city: document.querySelector('#q-city [aria-selected=true]').dataset.value,
+    relocate: document.querySelector('#q-relocate [aria-checked=true]')?.dataset.value || '',
+    licence: document.querySelector('#q-licence [aria-checked=true]')?.dataset.value || '',
+    tools: [...document.querySelectorAll('#q-tools [aria-checked=true]')].map((x) => x.dataset.answerValue),
+    why: document.getElementById('q-why').value, date: document.getElementById('q-date').value, time: document.getElementById('q-time').value,
+    colour: document.getElementById('q-colour').value, consent: document.getElementById('q-consent').getAttribute('aria-checked'),
+  });
+</script>
+</body>
+</html>

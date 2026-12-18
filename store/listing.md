@@ -1,0 +1,80 @@
+# Chrome Web Store listing – Wazifati AI (وظيفتي)
+
+## Basics
+- **Name (EN):** Wazifati AI – Job Assistant for Saudi Arabia & the Gulf (from `_locales/en`)
+- **Name (AR, localized):** وظيفتي – مساعدك الوظيفي في السعودية والخليج (from `_locales/ar`)
+- **Category:** Productivity → Workflow & Planning (alternative: Tools)
+- **Language:** English (default), Arabic
+- **Single purpose (for the "Single purpose" field):** Help job seekers find relevant jobs and prepare, fill and track their own job applications. The user reviews and submits every application.
+
+## Short description (≤132 chars)
+- EN: One CV, one location, one click: ranked jobs in Saudi Arabia & the GCC, form autofill, tracker and dashboard. Arabic & English.
+- AR: سيرة واحدة، مدينة واحدة، ضغطة واحدة: وظائف مرتّبة لك في السعودية والخليج، وتعبئة النماذج، ومتابعة طلباتك. عربي وإنجليزي.
+
+## Detailed description (EN)
+Wazifati AI (وظيفتي, "my job") is a free, private, Arabic-first job assistant for job seekers in Saudi Arabia and the Gulf.
+
+ONE CV, ONE LOCATION, ONE CLICK
+• Choose your CV (PDF, Word or text), pick your city – any Saudi city, another GCC city or country, or Remote – and press "Find my jobs".
+• Wazifati AI reads the CV on your device, builds job titles in Arabic and English from your titles, skills and major, checks the public career pages of 40 companies and ranks the openings for your location. If your city has only a few, roles from the rest of the country and remote roles are added below them – and the app tells you so.
+• No CV file? Enter your name and pick job types from big buttons instead.
+
+YOUR DASHBOARD
+• A full-page dashboard: applications, interviews, offers and response rate; your pipeline by status (move a job by changing its status); follow-ups due now and this week (Gmail draft, snooze, done); applications per week; top matches from your last search; your answer bank; export and import. Arabic and English, light and dark.
+
+APPLY FASTER, STAY ORGANISED
+• "Fill this page" (or Alt+Shift+F) fills employer forms (Greenhouse, Lever, Workday, SmartRecruiters), Google Forms, Microsoft Forms and custom widgets in English or Arabic and highlights every field. Optional "Auto-fill each step" for multi-page forms. You check everything and press Next/Submit yourself.
+• Apply kit: cover letter, answers to common screening questions, a follow-up email draft and a 5-day reminder.
+• Answer bank: answer once, reuse on similar questions in Arabic or English.
+• One-click searches on LinkedIn, Indeed, Bayt, GulfTalent, Naukrigulf, Google Jobs and Jadarat (links only).
+• Ready-made Arabic/English messages open in Gmail or WhatsApp for you to send.
+
+PRIVATE BY DESIGN – LOCAL-FIRST
+• No account, no servers, no sync, no analytics, no ads. Your data stays on your device and can be exported or deleted anytime.
+• Never submits applications and never sends messages on your behalf.
+• Optional free AI: Chrome's built-in on-device AI, or your own free-tier keys (Google AI Studio, Groq, OpenRouter…) with automatic switching. Off by default; no keys are bundled; everything works without it.
+
+Formerly "Fursa": Fursa users can restore their Fursa backup on the first screen. Wazifati AI is an independent open-source project and is not affiliated with any job site or employer.
+
+## Detailed description (AR)
+«وظيفتي» مساعد وظيفي مجاني بالعربية أولًا، يحافظ على خصوصيتك، للباحثين عن عمل في السعودية والخليج.
+
+سيرة واحدة، مدينة واحدة، ضغطة واحدة
+• اختر سيرتك الذاتية (PDF أو Word أو نص)، واختر مدينتك – أي مدينة سعودية أو خليجية أو دولة أو «عن بعد» – واضغط «ابحث عن وظائفي».
+• تقرأ وظيفتي سيرتك على جهازك، وتبني مسميات وظيفية بالعربية والإنجليزية، وتفحص صفحات التوظيف العامة لـ ٤٠ شركة، وترتّب الوظائف حسب مدينتك. وإذا كانت وظائف مدينتك قليلة نضيف تحتها وظائف باقي الدولة والوظائف عن بعد ونوضّح ذلك.
+• ليس لديك ملف سيرة؟ أدخل اسمك واختر أنواع الوظائف من أزرار كبيرة.
+
+لوحة المتابعة
+• أرقامك الرئيسية، ومراحل طلباتك حسب الحالة، والمتابعات المستحقة (مسودة في Gmail أو تأجيل أو إنجاز)، والطلبات أسبوعيًا، وأفضل الوظائف من آخر بحث، وبنك الإجابات، والتصدير والاستيراد. بالعربية والإنجليزية، فاتح وداكن.
+
+قدّم أسرع ونظّم طلباتك
+• «عبّئ هذه الصفحة» لنماذج الشركات ونماذج Google وMicrosoft، مع «عبّئ كل خطوة تلقائيًا»، وأنت تراجع وتضغط «إرسال» بنفسك.
+• حقيبة التقديم: خطاب تقديم وإجابات الأسئلة الشائعة وبريد متابعة وتذكير بعد ٥ أيام.
+• «إجاباتي»: أجب مرة وتُستخدم إجابتك في الأسئلة المشابهة بالعربية أو الإنجليزية.
+• رسائل جاهزة بالعربية والإنجليزية تُفتح في Gmail أو واتساب لترسلها بنفسك.
+
+تعمل محليًا: بلا حساب ولا خوادم ولا مزامنة ولا إعلانات. بياناتك على جهازك فقط. (كانت تُعرف سابقًا باسم «فرصة».)
+
+## Assets
+- Icon 128×128: `extension/icons/icon128.png` (512 px master: `store/icon-512.png`)
+- Screenshots 1280×800: `store/screenshots/store-1.png` (one click) · `store-2.png` (dashboard) · `store-3.png` (Arabic, dark) · `store-4.png` (form autofill) · `store-5.png` (apply kit, answers, free AI). Built by `tools/compose_store_images.py` from the E2E captures in `store/screenshots/raw/`.
+- Small promo tile 440×280: `store/promo-small-440x280.png`
+- Privacy policy URL: https://github.com/yaj3es-netizen/wazifati-ai/blob/main/PRIVACY.md
+- Homepage / support URL: https://github.com/yaj3es-netizen/wazifati-ai
+
+## Privacy practices tab (data usage declarations)
+Data types collected (all stored locally on the user's device, never transmitted to the developer):
+- **Personally identifiable information** (name, email, phone, city, nationality): yes, stored locally; sent only to the web page the user chooses to autofill, when the user asks.
+- **Authentication information:** the optional AI API keys the user enters, stored locally and each sent only to its own provider when the user presses an AI button.
+- **Personal communications / user-generated content:** the answer bank (questions + the user's own answers), stored locally; sent only to pages the user fills and, if the user presses an AI button, as context to the AI provider the user enabled.
+- **Website content:** no (the extension does not read page content; autofill only writes values into form fields on demand).
+- **Web history, user activity, location (GPS), health, financial/payment info:** not collected.
+Certifications to tick: data is not sold to third parties; not used or transferred for purposes unrelated to the single purpose; not used to determine creditworthiness or for lending.
+
+## Reviewer notes (paste into "Notes for reviewer")
+No login or account is needed. To test:
+1) Click the toolbar icon to open the side panel. The first screen asks for a CV, a location and one button: choose any CV (PDF/DOCX/TXT), keep "Riyadh", press "Find my jobs". The CV is parsed locally, public Greenhouse/Lever/SmartRecruiters APIs are queried, and ranked results open. ("No CV file? Enter your details" and "Skip" also work.)
+2) The grid button at the top (or "Dashboard" on the home screen) opens dashboard.html: pipeline, follow-ups, weekly chart, top matches, answer bank, export/import.
+3) Autofill: open any Greenhouse job application, for example a job at https://job-boards.eu.greenhouse.io/tamara, click "Apply", then press "Fill this page" and allow the site when Chrome asks. Fields are filled and highlighted; nothing is submitted.
+4) "Advanced mode ⚙" shows Profile, Keywords, Jobs, Tracker, Outreach, Answers and Settings. "Open in Gmail" only opens a compose window.
+The optional AI feature uses Chrome's on-device AI when available or the reviewer's own free key and is not required for any core function.
