@@ -1,4 +1,74 @@
-# Wazifati AI v2.0.0 – Test report
+# Wazifati AI v2.1.0 – Test report
+
+**Result: all green on the release artifact.** Four full sequential passes, each against the **unzipped `dist/wazifati-ai-2.1.0.zip`** (SHA-256 `19fc8cf69286d39bc7b0a55b53d1548138f332064a369e2476cf0bfd5ac7897b`, 51 files, 1,064,245 bytes; reproducible – every pass built the identical file).
+
+**Per pass: unit + browser-fixture tests 148/148 · E2E v1.0 flows 65/65 · E2E v1.1 flows 48/48 · E2E v2.x flows 102/102 = 363 checks · 0 unexpected console errors.**
+
+**Live checks (real public APIs, 18 Dec 2026):** `tools/verify-boards.mjs` → 40/40 starter boards OK (one earlier run showed 39/40 – a transient failure on one board; the immediate re-run was 40/40). `E2E_LIVE=1 node tests/e2e-v2.mjs` → **100/100** (recorded-data-only assertions skipped): live "Jobs for you" for the English CV + Riyadh returned Riyadh roles first, then global/EMEA remote roles – the Dropbox "Remote - US: Select locations" role that 2.0 showed is gone.
+
+## Environment
+- Linux aarch64 sandbox, Node v22, **Playwright Chromium (arm64)** in new headless mode with the extension loaded via `--load-extension` (`npx playwright install chromium` + `install-deps`; Noto fonts for the Latin UI in screenshots; Arabic UI text uses the bundled IBM Plex Sans Arabic).
+- Job APIs use recorded responses by default (`tests/fixtures/api/`), `E2E_LIVE=1` hits the real APIs. AI providers are mocked (Gemini 429 → Groq). No real API key is used anywhere.
+
+## How to run
+```bash
+npm ci && npx playwright install chromium
+npm run test:unit        # tests/run-unit.mjs → v1.0 checks + unit-v11.mjs + unit-v2.mjs + autofill.test.mjs (browser fixtures)
+npm run test:e2e         # tests/e2e.mjs: v1.0 flows in the real extension (Profile, Search + Keywords, Tracker + Outreach, Settings, autofill, static pages)
+npm run test:e2e11       # tests/e2e-v11.mjs: Arabic browser, one-click first run, Home, job page → kit, Answers, AI rotation, auto-step, nudge
+npm run test:e2e2        # tests/e2e-v2.mjs: one click EN + AR, compact results + job page, 320 px, menu/nav, manual path + outage, dashboard, Fursa migration
+npm run verify-boards    # live board check
+sh tools/test-pass.sh N  # build zip → all four suites on the unzipped zip → test-output/passes-v<version>.txt
+```
+
+## What v2.1 adds to the coverage (redesign + remote fix)
+**Unit (4 new):**
+| | Check |
+|---|---|
+| ✅ | v2.1 region-limited remote roles (Dropbox "Remote - US: Select locations") never reach GCC results – `remoteFitsGcc` (US-Remote, Remote – United States, US & Canada, Europe, Kenya, LATAM, non-GCC country codes excluded; EMEA, Worldwide, Middle East, Saudi, bare Remote kept), one-click widening, Remote location and the Search page |
+| ✅ | v2.1 copy: no dead strings – every EN/AR key is used by a page, a script or a dynamic key family |
+| ✅ | v2.1 copy: short labels – nav/menu/buttons ≤ 3 words in EN and AR, first-run strings short, no paragraph-length strings |
+| ✅ | v2.1 fonts: IBM Plex Sans Arabic bundled as WOFF2 with its OFL licence; CSS loads no remote fonts |
+
+**E2E v2.x (19 new, EN + AR):**
+| | Check |
+|---|---|
+| ✅ | first run: one primary button and short copy (32 words on screen), no header/nav |
+| ✅ | results: compact rows (no filled buttons, ≤ 72 px tall, two labelled icon actions) |
+| ✅ | results: no remote role limited to another region |
+| ✅ | results: row actions revealed on keyboard focus |
+| ✅ | job page: tapping a row opens the job with ONE primary action ("Prepare application"), no nav |
+| ✅ | kit back → job page → back → results |
+| ✅ | results at 320 px: no horizontal overflow |
+| ✅ | header: one ⋯ menu button (Dashboard, language, theme, help); Escape closes it and resets aria-expanded |
+| ✅ | nav: 5 sections (Home, Search, Tracker, Profile, Settings) with icons + short labels |
+| ✅ | AR: bundled IBM Plex Sans Arabic loaded locally |
+
+**Adapted, not weakened:** selectors follow the new structure (job row → job page → `.kit-btn`; save via the row's labelled `.save-btn`; tracker rows expand before Email; sub-pages reached through their parent; dashboard menu, tabs and `.write-btn`). The dashboard KPI check now asserts exactly 4 KPIs in one row (offers stay verified through the pipeline's Offer column count). E2E v1.0 gained one check (tracker row expands in place).
+
+## Pass history (v2.1.0, final code)
+```
+pass 1 13:51:40Z v2.1.0 build=ok | UNIT: 148/148 passed | E2E: 65/65 checks passed in 14.5 s | E2E-v11: 48/48 checks passed in 10.2 s | E2E-v2: 102/102 checks passed in 24.2 s | sha256=19fc8cf69286d39b
+pass 2 13:52:43Z v2.1.0 build=ok | UNIT: 148/148 passed | E2E: 65/65 checks passed in 14.5 s | E2E-v11: 48/48 checks passed in 10.1 s | E2E-v2: 102/102 checks passed in 23.7 s | sha256=19fc8cf69286d39b
+pass 3 13:53:47Z v2.1.0 build=ok | UNIT: 148/148 passed | E2E: 65/65 checks passed in 14.8 s | E2E-v11: 48/48 checks passed in 10.3 s | E2E-v2: 102/102 checks passed in 23.8 s | sha256=19fc8cf69286d39b
+pass 4 13:54:53Z v2.1.0 build=ok | UNIT: 148/148 passed | E2E: 65/65 checks passed in 14.8 s | E2E-v11: 48/48 checks passed in 10.5 s | E2E-v2: 102/102 checks passed in 24.7 s | sha256=19fc8cf69286d39b
+```
+- An earlier batch of four passes was **discarded**: the four commands were accidentally dispatched at the same time and shared the unzip folder (`unzip` prompts and a missing-zip error in pass 4 show the overlap). The four passes above ran strictly one after another.
+- Development pass before the last CSS polish (same counts):
+```
+pass 1 13:45:56Z v2.1.0 build=ok | UNIT: 148/148 passed | E2E: 65/65 checks passed in 14.7 s | E2E-v11: 48/48 checks passed in 10.1 s | E2E-v2: 102/102 checks passed in 23.9 s | sha256=55a4210bdd5d25ea
+```
+
+## Screenshot review (v2.1)
+Reviewed visually (`store/screenshots/raw/`): first run EN/AR light + dark (`v2-*-1-first-run*.png`), Jobs for you EN/AR light + dark and 320 px (`v2-*-2-results*.png`, `v2-*-2c-results-320.png`), job page EN/AR light + dark (`v2-*-2b-job*.png`), Home (`v2-*-3-home.png`), dashboard EN light/dark and AR light/dark (`v2-en-4-dashboard.png`, `v2-en-5-dashboard-dark.png`, `v2-ar-4-dashboard*.png`), Search, Tracker, Profile, Outreach, Settings (`v21-en-*.png`), Arabic kit, tracker, keywords, answers, AI settings (`v11-ar-*.png`); live data in `raw/live/`.
+Fixes made from the review: Arabic nav labels clipped by `overflow:hidden` (final ي tail) → no clipping; panel fade animation made captures look washed out → removed; job page showed a noisy metadata snippet → removed; Arabic job page title left-aligned → `dir=auto` blocks keep the page alignment; hover on a row's actions now highlights the whole row; keyword chips no longer print a source tag on every chip (tooltip instead); "+3 أيام" rendered as "3+" in RTL → "تأجيل 3 أيام"; empty "status" row in AI settings got a label; pipeline columns now size to content; follow-up rows use one outlined button instead of filled ones. Store images regenerated (`store/screenshots/store-1…5.png`, 1280×800).
+
+## Not automatable here (manual checks recommended)
+- Chrome Web Store upload; `chrome.sidePanel.open` from the dashboard needs a real user gesture; real Google/Microsoft Forms, Chrome built-in AI on real hardware, real provider keys, permission prompts and Alt+Shift+F – unchanged from 2.0.
+
+---
+
+# Wazifati AI v2.0.0 – Test report (previous release, kept for reference)
 
 **Result: all green on the release artifact.** Seven full sequential passes (6 + a final confirmation pass after the last test-only change), each against the **unzipped `dist/wazifati-ai-2.0.0.zip`** (SHA-256 `f174835e31ee831be02d2a613373e00dd3d682f3919842e72a81ff939b0a8fcf`, 47 files, 834,773 bytes; the zip is reproducible – every pass built the identical file).
 
