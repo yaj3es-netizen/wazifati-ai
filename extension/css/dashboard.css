@@ -1,0 +1,70 @@
+/* Wazifati AI – full-page dashboard. Uses the app.css design tokens; logical properties so RTL works automatically. */
+body.dashboard { padding: 0 0 48px; font-size: 14.5px; }
+.db-top { position: sticky; inset-block-start: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px max(16px, calc((100vw - 1200px) / 2)); background: var(--card); border-block-end: 1px solid var(--line); }
+.db-top .brand strong { font-size: 16px; }
+.db-updated { white-space: nowrap; }
+@media (max-width: 640px) { .db-updated { display: none; } }
+.db { max-width: 1200px; margin: 0 auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 16px; }
+.db-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; box-shadow: var(--shadow); min-width: 0; }
+.db-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-block-end: 10px; }
+.db-head h2 { margin: 0; font-size: 16px; }
+.db-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .db-grid { grid-template-columns: 1fr; } }
+.db h3 { margin: 12px 0 6px; }
+.db h3:first-child { margin-block-start: 0; }
+
+.welcome { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: linear-gradient(135deg, var(--brand-weak), var(--card)); }
+.welcome h1 { margin: 0 0 4px; font-size: 22px; }
+.welcome .lead { margin: 0; }
+@media (max-width: 640px) { .welcome { flex-direction: column; align-items: stretch; } }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); }
+.kpi-v { font-size: 28px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi-l { color: var(--muted); font-size: 13px; }
+.kpi.brand .kpi-v { color: var(--brand); }
+.kpi.gold .kpi-v { color: #b45309; }
+:root[data-theme="dark"] .kpi.gold .kpi-v { color: #fbbf24; }
+.kpi.warn { border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: color-mix(in srgb, var(--gold) 10%, var(--card)); }
+
+.pipeline { display: grid; grid-template-columns: repeat(5, minmax(190px, 1fr)); gap: 10px; overflow-x: auto; padding-block-end: 4px; }
+.col { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-width: 0; border-block-start: 4px solid #94a3b8; }
+.col.st-applied { border-block-start-color: #3b82f6; }
+.col.st-interview { border-block-start-color: var(--gold); }
+.col.st-offer { border-block-start-color: var(--brand-2); }
+.col.st-rejected { border-block-start-color: var(--danger); }
+.col.st-saved, .col.st-applied, .col.st-interview, .col.st-offer, .col.st-rejected { border-inline-start: 1px solid var(--line); opacity: 1; }
+.col-head { display: flex; align-items: center; gap: 6px; margin-block-end: 8px; }
+.col-head .count { margin-inline-start: auto; font-size: 12px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 470px; overflow-y: auto; }
+.pcard { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.pt { font-weight: 600; overflow-wrap: anywhere; }
+.pm { margin: 2px 0 6px; overflow-wrap: anywhere; }
+.pa { display: flex; gap: 6px; align-items: center; }
+.pa select { width: auto; flex: 1; min-width: 0; padding: 4px 6px; font-size: 12.5px; }
+.col-empty { margin: 6px 2px; }
+
+.flist, .db-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.frow, .mrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.frow.due { border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: color-mix(in srgb, var(--gold) 8%, var(--card)); }
+.fmain { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.fmain strong, .fmain span { overflow-wrap: anywhere; }
+.fact { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+@media (max-width: 560px) { .frow, .mrow { flex-wrap: wrap; } .fact { justify-content: flex-start; } }
+.empty { margin: 0; }
+
+.chart svg { width: 100%; height: auto; display: block; }
+.chart .bar rect { fill: color-mix(in srgb, var(--brand) 55%, var(--card)); }
+.chart .bar.now rect { fill: var(--brand); }
+.chart text { fill: var(--muted); font-size: 12px; font-family: inherit; }
+.chart text.v { fill: var(--text); font-weight: 700; }
+.chart .axis { stroke: var(--line); stroke-width: 1; }
+
+#ansSearch { margin-block-end: 10px; }
+.arow { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.arow .q { overflow-wrap: anywhere; }
+.arow .row { margin: 0; }
+.arow textarea { margin-block-start: 6px; font-size: 13.5px; }
+#answers { max-height: 520px; overflow-y: auto; }
+.toast { inset-block-end: 24px; inset-inline: auto 24px; max-width: 360px; }
+:root[dir="rtl"] .toast { inset-inline: auto 24px; }

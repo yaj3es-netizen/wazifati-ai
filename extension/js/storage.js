@@ -1,0 +1,92 @@
+// Wazifati AI – chrome.storage.local wrapper. All user data lives here, on the user's device (local-first, no server).
+import { migrateAiSettings } from './ai.js';
+
+export const DEFAULT_SETTINGS = {
+  lang: '', // '' = follow browser language
+  theme: 'system',
+  dailyGoal: 5,
+  reminderDays: 7,
+  overwrite: false,
+  ai: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' }, // v1.0 (migrated into aiProviders)
+  aiChrome: true, // Chrome built-in AI (on-device) when available
+  aiProviders: [], // [{id, enabled, apiKey, model, baseUrl}] tried in this order after Chrome AI
+  myWhatsapp: '',
+  simpleMode: true,
+  dailyNudge: true,
+  captureAnswers: 'ask', // 'ask' | 'auto' | 'off'
+};
+
+export const KEYS = ['profile', 'keywords', 'locations', 'tracker', 'settings', 'customBoards', 'removedBoards', 'jobsCache', 'onboardingDone', 'templates', 'answers', 'seenJobIds'];
+
+/** Backup files we accept: Wazifati AI v2 and Fursa v1.x (same data model – Fursa is now part of Wazifati AI). */
+export const BACKUP_APPS = ['wazifati', 'fursa'];
+export const SCHEMA_VERSION = 2;
+
+const area = () => (globalThis.chrome && chrome.storage && chrome.storage.local) || null;
+
+export async function load(keys = KEYS) {
+  const a = area();
+  if (!a) return {};
+  return a.get(keys);
+}
+
+export async function save(obj) {
+  const a = area();
+  if (!a) return;
+  await a.set(obj);
+}
+
+export async function getSettings() {
+  const { settings } = await load(['settings']);
+  return migrateAiSettings({ ...DEFAULT_SETTINGS, ...(settings || {}), ai: { ...DEFAULT_SETTINGS.ai, ...((settings || {}).ai || {}) }, aiProviders: (settings || {}).aiProviders });
+}
+
+export async function clearAll() {
+  const a = area();
+  if (a) await a.clear();
+}
+
+/** Full backup (API key excluded unless includeSecrets). */
+export async function exportAll({ includeSecrets = false } = {}) {
+  const data = await load(KEYS);
+  delete data.jobsCache;
+  delete data.seenJobIds;
+  if (data.settings && !includeSecrets) {
+    data.settings = { ...data.settings, ai: { ...(data.settings.ai || {}), apiKey: '' }, aiProviders: (data.settings.aiProviders || []).map((p) => ({ ...p, apiKey: '' })) };
+  }
+  return { app: 'wazifati', version: 2, exportedAt: new Date().toISOString(), data };
+}
+
+export async function importAll(backup) {
+  if (!backup || !BACKUP_APPS.includes(backup.app) || typeof backup.data !== 'object' || !backup.data) throw new Error('Not a Wazifati AI (or Fursa) backup file');
+  const clean = {};
+  for (const k of KEYS) if (k in backup.data && k !== 'jobsCache' && k !== 'seenJobIds') clean[k] = backup.data[k];
+  await save({ ...clean, schemaVersion: 0 }); // re-run the migration on the restored data (Fursa v1.x backups included)
+  await migrateStorage();
+  return Object.keys(clean).length;
+}
+
+/**
+ * One-time storage migration (runs on install/update and on every boot – it is idempotent).
+ * Fursa v1.x stored the same keys (profile, tracker, answers, keywords, locations, settings…), so an in-place update keeps
+ * everything; this persists the v1.0 → v1.1 AI-settings migration, fills defaults, drops unknown legacy fields and stamps
+ * schemaVersion 2. Data restored from a Fursa backup file goes through importAll() and then through this migration too.
+ */
+export async function migrateStorage() {
+  const a = area();
+  if (!a) return { migrated: false };
+  const cur = await a.get(['schemaVersion', 'settings', 'tracker', 'answers', 'profile', 'locations']);
+  if ((cur.schemaVersion || 0) >= SCHEMA_VERSION) return { migrated: false };
+  const patch = { schemaVersion: SCHEMA_VERSION };
+  const hadData = !!(cur.profile || cur.tracker || cur.answers || cur.settings);
+  if (cur.settings) {
+    const s = migrateAiSettings({ ...DEFAULT_SETTINGS, ...cur.settings, ai: { ...DEFAULT_SETTINGS.ai, ...(cur.settings.ai || {}) }, aiProviders: cur.settings.aiProviders });
+    patch.settings = s;
+  }
+  if (Array.isArray(cur.tracker)) patch.tracker = cur.tracker.filter((j) => j && typeof j === 'object' && j.id);
+  if (Array.isArray(cur.answers)) patch.answers = cur.answers.filter((x) => x && typeof x === 'object' && x.q);
+  if (cur.locations && !Array.isArray(cur.locations)) patch.locations = ['saudi', 'remote'];
+  if (hadData) patch.migratedFrom = { from: '1.x', at: new Date().toISOString() };
+  await a.set(patch);
+  return { migrated: hadData };
+}

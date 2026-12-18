@@ -1,0 +1,2205 @@
+{
+ "version": 1,
+ "families": [
+  {
+   "id": "accountant",
+   "category": "finance",
+   "en": [
+    "Accountant",
+    "Junior Accountant",
+    "General Accountant",
+    "GL Accountant",
+    "Accounts Payable Accountant",
+    "Accounts Receivable Accountant",
+    "Finance Officer"
+   ],
+   "ar": [
+    "محاسب",
+    "محاسب عام",
+    "محاسب مبتدئ",
+    "محاسب ذمم دائنة",
+    "محاسب ذمم مدينة",
+    "موظف مالية"
+   ],
+   "skills": [
+    "IFRS",
+    "SOCPA",
+    "bookkeeping",
+    "reconciliation",
+    "accounts payable",
+    "accounts receivable",
+    "Excel",
+    "SAP",
+    "Oracle Financials",
+    "QuickBooks",
+    "VAT",
+    "ZATCA",
+    "financial statements"
+   ]
+  },
+  {
+   "id": "auditor",
+   "category": "finance",
+   "en": [
+    "Auditor",
+    "Internal Auditor",
+    "External Auditor",
+    "Audit Associate",
+    "Audit Trainee"
+   ],
+   "ar": [
+    "مدقق حسابات",
+    "مراجع داخلي",
+    "مراجع خارجي",
+    "مدقق داخلي"
+   ],
+   "skills": [
+    "audit",
+    "internal controls",
+    "IFRS",
+    "SOCPA",
+    "risk assessment",
+    "CIA",
+    "CPA",
+    "SOX",
+    "Excel"
+   ]
+  },
+  {
+   "id": "financial_analyst",
+   "category": "finance",
+   "en": [
+    "Financial Analyst",
+    "Finance Analyst",
+    "FP&A Analyst",
+    "Budget Analyst",
+    "Investment Analyst"
+   ],
+   "ar": [
+    "محلل مالي",
+    "محلل تخطيط مالي",
+    "محلل ميزانية",
+    "محلل استثمار"
+   ],
+   "skills": [
+    "financial modeling",
+    "forecasting",
+    "budgeting",
+    "Excel",
+    "Power BI",
+    "valuation",
+    "CFA",
+    "variance analysis"
+   ]
+  },
+  {
+   "id": "banking",
+   "category": "finance",
+   "en": [
+    "Banking Officer",
+    "Relationship Manager",
+    "Teller",
+    "Credit Analyst",
+    "Branch Officer",
+    "Customer Relationship Officer"
+   ],
+   "ar": [
+    "موظف بنك",
+    "مدير علاقات",
+    "صراف",
+    "محلل ائتمان",
+    "موظف فرع",
+    "مسؤول علاقات عملاء"
+   ],
+   "skills": [
+    "credit analysis",
+    "KYC",
+    "AML",
+    "Islamic banking",
+    "customer service",
+    "sales",
+    "retail banking"
+   ]
+  },
+  {
+   "id": "tax",
+   "category": "finance",
+   "en": [
+    "Tax Accountant",
+    "Tax Specialist",
+    "Zakat and Tax Specialist",
+    "VAT Specialist"
+   ],
+   "ar": [
+    "محاسب ضرائب",
+    "أخصائي زكاة وضريبة",
+    "أخصائي ضريبة القيمة المضافة"
+   ],
+   "skills": [
+    "VAT",
+    "zakat",
+    "ZATCA",
+    "tax compliance",
+    "transfer pricing",
+    "Excel"
+   ]
+  },
+  {
+   "id": "software_engineer",
+   "category": "technology",
+   "en": [
+    "Software Engineer",
+    "Software Developer",
+    "Junior Software Engineer",
+    "Programmer",
+    "Application Developer",
+    "Graduate Software Engineer"
+   ],
+   "ar": [
+    "مهندس برمجيات",
+    "مطور برمجيات",
+    "مبرمج",
+    "مطور تطبيقات",
+    "مهندس برمجيات حديث تخرج"
+   ],
+   "skills": [
+    "JavaScript",
+    "TypeScript",
+    "Python",
+    "Java",
+    "C#",
+    "C++",
+    "Git",
+    "SQL",
+    "REST APIs",
+    "data structures",
+    "algorithms",
+    "Agile"
+   ]
+  },
+  {
+   "id": "frontend",
+   "category": "technology",
+   "en": [
+    "Frontend Developer",
+    "Front-End Engineer",
+    "Web Developer",
+    "UI Developer",
+    "React Developer"
+   ],
+   "ar": [
+    "مطور واجهات أمامية",
+    "مطور ويب",
+    "مطور واجهات",
+    "مطور رياكت"
+   ],
+   "skills": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "TypeScript",
+    "React",
+    "Vue",
+    "Angular",
+    "responsive design",
+    "Tailwind",
+    "Next.js"
+   ]
+  },
+  {
+   "id": "backend",
+   "category": "technology",
+   "en": [
+    "Backend Developer",
+    "Back-End Engineer",
+    "API Developer",
+    "Node.js Developer",
+    "Java Developer",
+    ".NET Developer",
+    "Python Developer"
+   ],
+   "ar": [
+    "مطور خلفية",
+    "مطور واجهات برمجية",
+    "مطور جافا",
+    "مطور دوت نت",
+    "مطور بايثون"
+   ],
+   "skills": [
+    "Node.js",
+    "Java",
+    "Spring",
+    "Python",
+    "Django",
+    ".NET",
+    "SQL",
+    "PostgreSQL",
+    "MongoDB",
+    "REST APIs",
+    "microservices",
+    "Docker"
+   ]
+  },
+  {
+   "id": "mobile_developer",
+   "category": "technology",
+   "en": [
+    "Mobile Developer",
+    "iOS Developer",
+    "Android Developer",
+    "Flutter Developer",
+    "Mobile App Developer"
+   ],
+   "ar": [
+    "مطور تطبيقات جوال",
+    "مطور iOS",
+    "مطور أندرويد",
+    "مطور فلاتر"
+   ],
+   "skills": [
+    "Swift",
+    "Kotlin",
+    "Flutter",
+    "Dart",
+    "React Native",
+    "Android",
+    "iOS",
+    "Firebase"
+   ]
+  },
+  {
+   "id": "fullstack",
+   "category": "technology",
+   "en": [
+    "Full Stack Developer",
+    "Full-Stack Engineer",
+    "MERN Developer"
+   ],
+   "ar": [
+    "مطور متكامل",
+    "مطور فل ستاك"
+   ],
+   "skills": [
+    "JavaScript",
+    "React",
+    "Node.js",
+    "SQL",
+    "MongoDB",
+    "REST APIs",
+    "Git",
+    "Docker"
+   ]
+  },
+  {
+   "id": "data_analyst",
+   "category": "data",
+   "en": [
+    "Data Analyst",
+    "Business Intelligence Analyst",
+    "BI Analyst",
+    "Reporting Analyst",
+    "Junior Data Analyst",
+    "Data Specialist"
+   ],
+   "ar": [
+    "محلل بيانات",
+    "محلل ذكاء أعمال",
+    "محلل تقارير",
+    "أخصائي بيانات"
+   ],
+   "skills": [
+    "SQL",
+    "Excel",
+    "Power BI",
+    "Tableau",
+    "Python",
+    "statistics",
+    "data visualization",
+    "dashboards",
+    "Looker",
+    "data cleaning"
+   ]
+  },
+  {
+   "id": "data_scientist",
+   "category": "data",
+   "en": [
+    "Data Scientist",
+    "Machine Learning Engineer",
+    "AI Engineer",
+    "ML Engineer",
+    "NLP Engineer"
+   ],
+   "ar": [
+    "عالم بيانات",
+    "مهندس تعلم آلة",
+    "مهندس ذكاء اصطناعي",
+    "مهندس معالجة لغات طبيعية"
+   ],
+   "skills": [
+    "Python",
+    "machine learning",
+    "deep learning",
+    "TensorFlow",
+    "PyTorch",
+    "scikit-learn",
+    "statistics",
+    "NLP",
+    "SQL",
+    "LLM"
+   ]
+  },
+  {
+   "id": "data_engineer",
+   "category": "data",
+   "en": [
+    "Data Engineer",
+    "ETL Developer",
+    "Big Data Engineer",
+    "Analytics Engineer"
+   ],
+   "ar": [
+    "مهندس بيانات",
+    "مطور ETL",
+    "مهندس بيانات ضخمة"
+   ],
+   "skills": [
+    "SQL",
+    "Python",
+    "Spark",
+    "Airflow",
+    "ETL",
+    "data warehouse",
+    "dbt",
+    "Kafka",
+    "AWS",
+    "Azure"
+   ]
+  },
+  {
+   "id": "cybersecurity",
+   "category": "technology",
+   "en": [
+    "Cybersecurity Analyst",
+    "Information Security Analyst",
+    "SOC Analyst",
+    "Security Engineer",
+    "Penetration Tester",
+    "GRC Analyst"
+   ],
+   "ar": [
+    "محلل أمن سيبراني",
+    "أخصائي أمن معلومات",
+    "محلل مركز عمليات الأمن",
+    "مهندس أمن",
+    "مختبر اختراق",
+    "محلل حوكمة ومخاطر وامتثال"
+   ],
+   "skills": [
+    "SIEM",
+    "SOC",
+    "incident response",
+    "network security",
+    "penetration testing",
+    "NCA ECC",
+    "ISO 27001",
+    "Splunk",
+    "firewalls",
+    "CompTIA Security+",
+    "CEH",
+    "vulnerability assessment"
+   ]
+  },
+  {
+   "id": "network_engineer",
+   "category": "technology",
+   "en": [
+    "Network Engineer",
+    "Network Administrator",
+    "NOC Engineer",
+    "Telecom Engineer"
+   ],
+   "ar": [
+    "مهندس شبكات",
+    "مدير شبكات",
+    "مهندس مركز عمليات الشبكة",
+    "مهندس اتصالات"
+   ],
+   "skills": [
+    "CCNA",
+    "routing",
+    "switching",
+    "TCP/IP",
+    "Cisco",
+    "Fortinet",
+    "LAN/WAN",
+    "5G",
+    "VPN"
+   ]
+  },
+  {
+   "id": "it_support",
+   "category": "technology",
+   "en": [
+    "IT Support Specialist",
+    "Help Desk Technician",
+    "IT Technician",
+    "Desktop Support",
+    "IT Specialist",
+    "System Administrator"
+   ],
+   "ar": [
+    "أخصائي دعم فني",
+    "فني دعم تقني",
+    "فني تقنية معلومات",
+    "أخصائي تقنية معلومات",
+    "مدير أنظمة"
+   ],
+   "skills": [
+    "troubleshooting",
+    "Windows",
+    "Active Directory",
+    "Office 365",
+    "ITIL",
+    "hardware",
+    "ticketing",
+    "Linux"
+   ]
+  },
+  {
+   "id": "cloud_devops",
+   "category": "technology",
+   "en": [
+    "DevOps Engineer",
+    "Cloud Engineer",
+    "Site Reliability Engineer",
+    "Cloud Administrator",
+    "Platform Engineer"
+   ],
+   "ar": [
+    "مهندس ديف أوبس",
+    "مهندس سحابة",
+    "مهندس موثوقية المواقع",
+    "مدير خدمات سحابية"
+   ],
+   "skills": [
+    "AWS",
+    "Azure",
+    "Google Cloud",
+    "Docker",
+    "Kubernetes",
+    "Terraform",
+    "CI/CD",
+    "Linux",
+    "Jenkins",
+    "monitoring"
+   ]
+  },
+  {
+   "id": "qa_tester",
+   "category": "technology",
+   "en": [
+    "QA Engineer",
+    "Software Tester",
+    "Quality Assurance Analyst",
+    "Test Automation Engineer"
+   ],
+   "ar": [
+    "مهندس ضمان الجودة",
+    "مختبر برمجيات",
+    "محلل ضمان جودة",
+    "مهندس أتمتة اختبارات"
+   ],
+   "skills": [
+    "manual testing",
+    "Selenium",
+    "Cypress",
+    "test cases",
+    "JIRA",
+    "automation",
+    "API testing",
+    "Postman"
+   ]
+  },
+  {
+   "id": "ui_ux",
+   "category": "design",
+   "en": [
+    "UI/UX Designer",
+    "UX Designer",
+    "Product Designer",
+    "UI Designer",
+    "UX Researcher"
+   ],
+   "ar": [
+    "مصمم واجهات وتجربة مستخدم",
+    "مصمم تجربة المستخدم",
+    "مصمم منتجات",
+    "مصمم واجهات",
+    "باحث تجربة مستخدم"
+   ],
+   "skills": [
+    "Figma",
+    "Adobe XD",
+    "wireframing",
+    "prototyping",
+    "user research",
+    "design systems",
+    "usability testing"
+   ]
+  },
+  {
+   "id": "graphic_design",
+   "category": "design",
+   "en": [
+    "Graphic Designer",
+    "Visual Designer",
+    "Motion Graphics Designer",
+    "Junior Graphic Designer"
+   ],
+   "ar": [
+    "مصمم جرافيك",
+    "مصمم بصري",
+    "مصمم موشن جرافيك",
+    "مصمم جرافيك مبتدئ"
+   ],
+   "skills": [
+    "Adobe Photoshop",
+    "Adobe Illustrator",
+    "InDesign",
+    "After Effects",
+    "branding",
+    "typography",
+    "Canva",
+    "Premiere Pro"
+   ]
+  },
+  {
+   "id": "content_media",
+   "category": "marketing",
+   "en": [
+    "Content Creator",
+    "Content Writer",
+    "Copywriter",
+    "Video Editor",
+    "Social Media Specialist",
+    "Journalist"
+   ],
+   "ar": [
+    "صانع محتوى",
+    "كاتب محتوى",
+    "كاتب إعلانات",
+    "محرر فيديو",
+    "أخصائي وسائل التواصل الاجتماعي",
+    "صحفي"
+   ],
+   "skills": [
+    "copywriting",
+    "content strategy",
+    "video editing",
+    "social media",
+    "SEO",
+    "Arabic writing",
+    "storytelling",
+    "Premiere Pro"
+   ]
+  },
+  {
+   "id": "marketing",
+   "category": "marketing",
+   "en": [
+    "Marketing Specialist",
+    "Marketing Coordinator",
+    "Marketing Executive",
+    "Brand Specialist",
+    "Marketing Officer",
+    "Marketing Associate"
+   ],
+   "ar": [
+    "أخصائي تسويق",
+    "منسق تسويق",
+    "تنفيذي تسويق",
+    "أخصائي علامة تجارية",
+    "موظف تسويق"
+   ],
+   "skills": [
+    "market research",
+    "campaigns",
+    "branding",
+    "social media",
+    "Google Analytics",
+    "CRM",
+    "events",
+    "communication"
+   ]
+  },
+  {
+   "id": "digital_marketing",
+   "category": "marketing",
+   "en": [
+    "Digital Marketing Specialist",
+    "Performance Marketing Specialist",
+    "SEO Specialist",
+    "SEM Specialist",
+    "Growth Marketer",
+    "E-commerce Specialist"
+   ],
+   "ar": [
+    "أخصائي تسويق رقمي",
+    "أخصائي تسويق أداء",
+    "أخصائي تحسين محركات البحث",
+    "أخصائي تسويق نمو",
+    "أخصائي تجارة إلكترونية"
+   ],
+   "skills": [
+    "SEO",
+    "SEM",
+    "Google Ads",
+    "Meta Ads",
+    "Google Analytics",
+    "email marketing",
+    "Snapchat Ads",
+    "TikTok Ads",
+    "HubSpot",
+    "Shopify",
+    "Salla"
+   ]
+  },
+  {
+   "id": "public_relations",
+   "category": "marketing",
+   "en": [
+    "Public Relations Specialist",
+    "Communications Specialist",
+    "Corporate Communications Officer",
+    "Media Relations Officer"
+   ],
+   "ar": [
+    "أخصائي علاقات عامة",
+    "أخصائي اتصال",
+    "موظف اتصال مؤسسي",
+    "مسؤول علاقات إعلامية"
+   ],
+   "skills": [
+    "press releases",
+    "media relations",
+    "events",
+    "writing",
+    "crisis communication",
+    "Arabic writing"
+   ]
+  },
+  {
+   "id": "sales",
+   "category": "sales",
+   "en": [
+    "Sales Representative",
+    "Sales Executive",
+    "Sales Specialist",
+    "Account Executive",
+    "Business Development Executive",
+    "Sales Associate",
+    "Inside Sales"
+   ],
+   "ar": [
+    "مندوب مبيعات",
+    "تنفيذي مبيعات",
+    "أخصائي مبيعات",
+    "مدير حسابات",
+    "تنفيذي تطوير أعمال",
+    "موظف مبيعات"
+   ],
+   "skills": [
+    "negotiation",
+    "CRM",
+    "Salesforce",
+    "lead generation",
+    "B2B",
+    "B2C",
+    "cold calling",
+    "account management",
+    "targets"
+   ]
+  },
+  {
+   "id": "business_development",
+   "category": "sales",
+   "en": [
+    "Business Development Specialist",
+    "Business Development Manager",
+    "Partnerships Specialist",
+    "Key Account Specialist"
+   ],
+   "ar": [
+    "أخصائي تطوير أعمال",
+    "مدير تطوير أعمال",
+    "أخصائي شراكات",
+    "أخصائي حسابات رئيسية"
+   ],
+   "skills": [
+    "partnerships",
+    "proposals",
+    "market analysis",
+    "negotiation",
+    "CRM",
+    "presentations"
+   ]
+  },
+  {
+   "id": "retail",
+   "category": "sales",
+   "en": [
+    "Retail Sales Associate",
+    "Store Supervisor",
+    "Cashier",
+    "Merchandiser",
+    "Store Manager",
+    "Visual Merchandiser"
+   ],
+   "ar": [
+    "بائع تجزئة",
+    "مشرف متجر",
+    "كاشير",
+    "منسق بضائع",
+    "مدير متجر",
+    "منسق عرض مرئي"
+   ],
+   "skills": [
+    "POS",
+    "customer service",
+    "inventory",
+    "merchandising",
+    "cash handling",
+    "upselling"
+   ]
+  },
+  {
+   "id": "customer_service",
+   "category": "service",
+   "en": [
+    "Customer Service Representative",
+    "Customer Service Agent",
+    "Call Center Agent",
+    "Customer Support Specialist",
+    "Customer Experience Specialist",
+    "Contact Center Agent"
+   ],
+   "ar": [
+    "ممثل خدمة عملاء",
+    "موظف خدمة عملاء",
+    "موظف مركز اتصال",
+    "أخصائي دعم العملاء",
+    "أخصائي تجربة العملاء"
+   ],
+   "skills": [
+    "communication",
+    "CRM",
+    "problem solving",
+    "call handling",
+    "Zendesk",
+    "complaint handling",
+    "Arabic",
+    "English"
+   ]
+  },
+  {
+   "id": "receptionist",
+   "category": "administration",
+   "en": [
+    "Receptionist",
+    "Front Desk Officer",
+    "Front Office Agent",
+    "Guest Relations Officer"
+   ],
+   "ar": [
+    "موظف استقبال",
+    "موظفة استقبال",
+    "موظف مكتب أمامي",
+    "مسؤول علاقات الضيوف"
+   ],
+   "skills": [
+    "front desk",
+    "phone etiquette",
+    "scheduling",
+    "MS Office",
+    "customer service",
+    "hospitality"
+   ]
+  },
+  {
+   "id": "admin_assistant",
+   "category": "administration",
+   "en": [
+    "Administrative Assistant",
+    "Office Administrator",
+    "Executive Assistant",
+    "Secretary",
+    "Office Coordinator",
+    "Admin Officer",
+    "Data Entry Clerk"
+   ],
+   "ar": [
+    "مساعد إداري",
+    "إداري مكتب",
+    "مساعد تنفيذي",
+    "سكرتير",
+    "سكرتيرة",
+    "منسق مكتب",
+    "موظف إداري",
+    "مدخل بيانات"
+   ],
+   "skills": [
+    "MS Office",
+    "Excel",
+    "scheduling",
+    "filing",
+    "correspondence",
+    "data entry",
+    "calendar management",
+    "Arabic typing"
+   ]
+  },
+  {
+   "id": "hr",
+   "category": "human_resources",
+   "en": [
+    "HR Specialist",
+    "Human Resources Officer",
+    "HR Generalist",
+    "HR Coordinator",
+    "HR Assistant",
+    "Personnel Officer",
+    "HR Business Partner"
+   ],
+   "ar": [
+    "أخصائي موارد بشرية",
+    "موظف موارد بشرية",
+    "منسق موارد بشرية",
+    "مساعد موارد بشرية",
+    "موظف شؤون موظفين",
+    "شريك أعمال موارد بشرية"
+   ],
+   "skills": [
+    "recruitment",
+    "onboarding",
+    "payroll",
+    "Saudi Labor Law",
+    "GOSI",
+    "Qiwa",
+    "Mudad",
+    "HRIS",
+    "SAP SuccessFactors",
+    "employee relations"
+   ]
+  },
+  {
+   "id": "recruiter",
+   "category": "human_resources",
+   "en": [
+    "Recruiter",
+    "Talent Acquisition Specialist",
+    "Recruitment Coordinator",
+    "Sourcing Specialist"
+   ],
+   "ar": [
+    "مسؤول توظيف",
+    "أخصائي استقطاب مواهب",
+    "منسق توظيف",
+    "أخصائي بحث عن مواهب"
+   ],
+   "skills": [
+    "sourcing",
+    "interviewing",
+    "LinkedIn Recruiter",
+    "ATS",
+    "employer branding",
+    "onboarding"
+   ]
+  },
+  {
+   "id": "training",
+   "category": "human_resources",
+   "en": [
+    "Training Specialist",
+    "Learning and Development Specialist",
+    "Trainer",
+    "Training Coordinator",
+    "Instructional Designer"
+   ],
+   "ar": [
+    "أخصائي تدريب",
+    "أخصائي تعلم وتطوير",
+    "مدرب",
+    "منسق تدريب",
+    "مصمم تعليمي"
+   ],
+   "skills": [
+    "training needs analysis",
+    "e-learning",
+    "LMS",
+    "facilitation",
+    "curriculum design",
+    "presentation"
+   ]
+  },
+  {
+   "id": "project_management",
+   "category": "management",
+   "en": [
+    "Project Coordinator",
+    "Project Manager",
+    "PMO Analyst",
+    "Project Engineer",
+    "Project Officer"
+   ],
+   "ar": [
+    "منسق مشاريع",
+    "مدير مشروع",
+    "محلل مكتب إدارة المشاريع",
+    "مهندس مشاريع",
+    "موظف مشاريع"
+   ],
+   "skills": [
+    "PMP",
+    "project planning",
+    "Primavera P6",
+    "MS Project",
+    "stakeholder management",
+    "Agile",
+    "Scrum",
+    "risk management"
+   ]
+  },
+  {
+   "id": "business_analyst",
+   "category": "management",
+   "en": [
+    "Business Analyst",
+    "Systems Analyst",
+    "Process Analyst",
+    "Management Consultant",
+    "Strategy Analyst"
+   ],
+   "ar": [
+    "محلل أعمال",
+    "محلل نظم",
+    "محلل عمليات",
+    "مستشار إداري",
+    "محلل استراتيجي"
+   ],
+   "skills": [
+    "requirements gathering",
+    "process mapping",
+    "BPMN",
+    "SQL",
+    "stakeholder management",
+    "Excel",
+    "PowerPoint",
+    "JIRA"
+   ]
+  },
+  {
+   "id": "product_manager",
+   "category": "management",
+   "en": [
+    "Product Manager",
+    "Associate Product Manager",
+    "Product Owner",
+    "Product Analyst"
+   ],
+   "ar": [
+    "مدير منتج",
+    "مدير منتج مساعد",
+    "مالك المنتج",
+    "محلل منتجات"
+   ],
+   "skills": [
+    "product roadmap",
+    "user stories",
+    "Agile",
+    "Scrum",
+    "analytics",
+    "A/B testing",
+    "JIRA"
+   ]
+  },
+  {
+   "id": "operations",
+   "category": "management",
+   "en": [
+    "Operations Coordinator",
+    "Operations Specialist",
+    "Operations Officer",
+    "Operations Analyst",
+    "Operations Supervisor"
+   ],
+   "ar": [
+    "منسق عمليات",
+    "أخصائي عمليات",
+    "موظف عمليات",
+    "محلل عمليات تشغيلية",
+    "مشرف عمليات"
+   ],
+   "skills": [
+    "process improvement",
+    "KPIs",
+    "reporting",
+    "Excel",
+    "Lean",
+    "scheduling",
+    "ERP"
+   ]
+  },
+  {
+   "id": "supply_chain",
+   "category": "logistics",
+   "en": [
+    "Supply Chain Specialist",
+    "Supply Chain Analyst",
+    "Supply Chain Coordinator",
+    "Demand Planner",
+    "Planning Specialist"
+   ],
+   "ar": [
+    "أخصائي سلاسل الإمداد",
+    "محلل سلاسل الإمداد",
+    "منسق سلاسل الإمداد",
+    "مخطط طلب",
+    "أخصائي تخطيط"
+   ],
+   "skills": [
+    "SAP MM",
+    "demand planning",
+    "inventory management",
+    "logistics",
+    "ERP",
+    "Excel",
+    "forecasting",
+    "APICS CSCP"
+   ]
+  },
+  {
+   "id": "procurement",
+   "category": "logistics",
+   "en": [
+    "Procurement Specialist",
+    "Purchasing Officer",
+    "Buyer",
+    "Procurement Officer",
+    "Sourcing Specialist",
+    "Contracts Specialist"
+   ],
+   "ar": [
+    "أخصائي مشتريات",
+    "موظف مشتريات",
+    "مشتري",
+    "مسؤول مشتريات",
+    "أخصائي عقود"
+   ],
+   "skills": [
+    "sourcing",
+    "negotiation",
+    "vendor management",
+    "SAP",
+    "tendering",
+    "Etimad",
+    "contracts",
+    "CIPS"
+   ]
+  },
+  {
+   "id": "logistics",
+   "category": "logistics",
+   "en": [
+    "Logistics Coordinator",
+    "Logistics Specialist",
+    "Shipping Coordinator",
+    "Fleet Coordinator",
+    "Import Export Specialist",
+    "Customs Clearance Officer"
+   ],
+   "ar": [
+    "منسق لوجستيات",
+    "أخصائي لوجستيات",
+    "منسق شحن",
+    "منسق أسطول",
+    "أخصائي استيراد وتصدير",
+    "مخلص جمركي"
+   ],
+   "skills": [
+    "shipping",
+    "customs",
+    "freight forwarding",
+    "fleet management",
+    "Incoterms",
+    "SAP",
+    "WMS"
+   ]
+  },
+  {
+   "id": "warehouse",
+   "category": "logistics",
+   "en": [
+    "Warehouse Supervisor",
+    "Storekeeper",
+    "Inventory Controller",
+    "Warehouse Coordinator",
+    "Warehouse Associate"
+   ],
+   "ar": [
+    "مشرف مستودع",
+    "أمين مستودع",
+    "مراقب مخزون",
+    "منسق مستودع",
+    "عامل مستودع"
+   ],
+   "skills": [
+    "inventory control",
+    "WMS",
+    "forklift",
+    "stock counting",
+    "SAP",
+    "receiving",
+    "dispatch"
+   ]
+  },
+  {
+   "id": "civil_engineer",
+   "category": "engineering",
+   "en": [
+    "Civil Engineer",
+    "Site Engineer",
+    "Structural Engineer",
+    "Junior Civil Engineer",
+    "Construction Engineer",
+    "Infrastructure Engineer"
+   ],
+   "ar": [
+    "مهندس مدني",
+    "مهندس موقع",
+    "مهندس إنشائي",
+    "مهندس مدني حديث تخرج",
+    "مهندس إنشاءات",
+    "مهندس بنية تحتية"
+   ],
+   "skills": [
+    "AutoCAD",
+    "Civil 3D",
+    "ETABS",
+    "SAP2000",
+    "Revit",
+    "Primavera P6",
+    "site supervision",
+    "quantity surveying",
+    "Saudi Building Code",
+    "SCE membership"
+   ]
+  },
+  {
+   "id": "mechanical_engineer",
+   "category": "engineering",
+   "en": [
+    "Mechanical Engineer",
+    "Maintenance Engineer",
+    "HVAC Engineer",
+    "Junior Mechanical Engineer",
+    "Design Engineer",
+    "Piping Engineer"
+   ],
+   "ar": [
+    "مهندس ميكانيكي",
+    "مهندس صيانة",
+    "مهندس تكييف",
+    "مهندس ميكانيكي حديث تخرج",
+    "مهندس تصميم",
+    "مهندس أنابيب"
+   ],
+   "skills": [
+    "AutoCAD",
+    "SolidWorks",
+    "HVAC",
+    "ANSYS",
+    "preventive maintenance",
+    "thermodynamics",
+    "piping",
+    "MEP",
+    "SCE membership"
+   ]
+  },
+  {
+   "id": "electrical_engineer",
+   "category": "engineering",
+   "en": [
+    "Electrical Engineer",
+    "Power Engineer",
+    "Electrical Design Engineer",
+    "Junior Electrical Engineer",
+    "Substation Engineer",
+    "Electrical Maintenance Engineer"
+   ],
+   "ar": [
+    "مهندس كهربائي",
+    "مهندس قوى كهربائية",
+    "مهندس تصميم كهربائي",
+    "مهندس كهرباء حديث تخرج",
+    "مهندس محطات تحويل",
+    "مهندس صيانة كهربائية"
+   ],
+   "skills": [
+    "AutoCAD",
+    "ETAP",
+    "PLC",
+    "SCADA",
+    "power systems",
+    "MEP",
+    "DIALux",
+    "low voltage",
+    "SCE membership"
+   ]
+  },
+  {
+   "id": "chemical_engineer",
+   "category": "engineering",
+   "en": [
+    "Chemical Engineer",
+    "Process Engineer",
+    "Production Engineer",
+    "Petrochemical Engineer"
+   ],
+   "ar": [
+    "مهندس كيميائي",
+    "مهندس عمليات",
+    "مهندس إنتاج",
+    "مهندس بتروكيماويات"
+   ],
+   "skills": [
+    "process simulation",
+    "Aspen HYSYS",
+    "HAZOP",
+    "process safety",
+    "P&ID",
+    "Six Sigma"
+   ]
+  },
+  {
+   "id": "petroleum_engineer",
+   "category": "engineering",
+   "en": [
+    "Petroleum Engineer",
+    "Reservoir Engineer",
+    "Drilling Engineer",
+    "Production Engineer"
+   ],
+   "ar": [
+    "مهندس بترول",
+    "مهندس مكامن",
+    "مهندس حفر",
+    "مهندس إنتاج نفط"
+   ],
+   "skills": [
+    "reservoir simulation",
+    "drilling",
+    "Petrel",
+    "well testing",
+    "Eclipse",
+    "production optimization"
+   ]
+  },
+  {
+   "id": "industrial_engineer",
+   "category": "engineering",
+   "en": [
+    "Industrial Engineer",
+    "Quality Engineer",
+    "Manufacturing Engineer",
+    "Process Improvement Engineer"
+   ],
+   "ar": [
+    "مهندس صناعي",
+    "مهندس جودة",
+    "مهندس تصنيع",
+    "مهندس تحسين عمليات"
+   ],
+   "skills": [
+    "Lean",
+    "Six Sigma",
+    "quality control",
+    "ISO 9001",
+    "process optimization",
+    "Minitab",
+    "root cause analysis"
+   ]
+  },
+  {
+   "id": "architect",
+   "category": "engineering",
+   "en": [
+    "Architect",
+    "Junior Architect",
+    "Architectural Designer",
+    "Interior Designer",
+    "Urban Planner"
+   ],
+   "ar": [
+    "مهندس معماري",
+    "معماري حديث تخرج",
+    "مصمم معماري",
+    "مصمم داخلي",
+    "مخطط عمراني"
+   ],
+   "skills": [
+    "AutoCAD",
+    "Revit",
+    "SketchUp",
+    "3ds Max",
+    "Lumion",
+    "BIM",
+    "Rhino"
+   ]
+  },
+  {
+   "id": "hse",
+   "category": "engineering",
+   "en": [
+    "HSE Officer",
+    "Safety Officer",
+    "HSE Engineer",
+    "Health and Safety Specialist",
+    "Environmental Specialist"
+   ],
+   "ar": [
+    "مسؤول صحة وسلامة وبيئة",
+    "مسؤول سلامة",
+    "مهندس سلامة",
+    "أخصائي صحة وسلامة مهنية",
+    "أخصائي بيئة"
+   ],
+   "skills": [
+    "NEBOSH",
+    "OSHA",
+    "risk assessment",
+    "incident investigation",
+    "ISO 45001",
+    "ISO 14001",
+    "permit to work"
+   ]
+  },
+  {
+   "id": "quality",
+   "category": "engineering",
+   "en": [
+    "Quality Control Inspector",
+    "Quality Assurance Specialist",
+    "QA/QC Engineer",
+    "Quality Specialist"
+   ],
+   "ar": [
+    "مفتش مراقبة جودة",
+    "أخصائي ضمان جودة",
+    "مهندس ضبط وضمان الجودة",
+    "أخصائي جودة"
+   ],
+   "skills": [
+    "ISO 9001",
+    "quality audits",
+    "inspection",
+    "QA/QC",
+    "document control",
+    "root cause analysis"
+   ]
+  },
+  {
+   "id": "technician",
+   "category": "engineering",
+   "en": [
+    "Technician",
+    "Maintenance Technician",
+    "Electrical Technician",
+    "Mechanical Technician",
+    "Instrument Technician",
+    "HVAC Technician"
+   ],
+   "ar": [
+    "فني",
+    "فني صيانة",
+    "فني كهرباء",
+    "فني ميكانيكا",
+    "فني أجهزة دقيقة",
+    "فني تكييف"
+   ],
+   "skills": [
+    "preventive maintenance",
+    "troubleshooting",
+    "PLC",
+    "electrical wiring",
+    "instrumentation",
+    "safety"
+   ]
+  },
+  {
+   "id": "nurse",
+   "category": "healthcare",
+   "en": [
+    "Nurse",
+    "Registered Nurse",
+    "Staff Nurse",
+    "ICU Nurse",
+    "ER Nurse",
+    "Nursing Specialist"
+   ],
+   "ar": [
+    "ممرض",
+    "ممرضة",
+    "ممرض مسجل",
+    "أخصائي تمريض",
+    "ممرض عناية مركزة",
+    "ممرض طوارئ"
+   ],
+   "skills": [
+    "patient care",
+    "BLS",
+    "ACLS",
+    "SCFHS license",
+    "clinical skills",
+    "medication administration",
+    "EMR",
+    "infection control"
+   ]
+  },
+  {
+   "id": "doctor",
+   "category": "healthcare",
+   "en": [
+    "General Practitioner",
+    "Medical Doctor",
+    "Resident Physician",
+    "Medical Intern",
+    "Physician"
+   ],
+   "ar": [
+    "طبيب عام",
+    "طبيب",
+    "طبيب مقيم",
+    "طبيب امتياز"
+   ],
+   "skills": [
+    "clinical diagnosis",
+    "SCFHS license",
+    "patient care",
+    "BLS",
+    "ACLS",
+    "EMR",
+    "Saudi Medical Licensing Exam"
+   ]
+  },
+  {
+   "id": "pharmacist",
+   "category": "healthcare",
+   "en": [
+    "Pharmacist",
+    "Clinical Pharmacist",
+    "Community Pharmacist",
+    "Hospital Pharmacist",
+    "Medical Representative"
+   ],
+   "ar": [
+    "صيدلي",
+    "صيدلي إكلينيكي",
+    "صيدلي مجتمع",
+    "صيدلي مستشفى",
+    "مندوب دعاية طبية"
+   ],
+   "skills": [
+    "pharmacology",
+    "dispensing",
+    "SCFHS license",
+    "patient counseling",
+    "SFDA",
+    "medical sales"
+   ]
+  },
+  {
+   "id": "lab_specialist",
+   "category": "healthcare",
+   "en": [
+    "Laboratory Specialist",
+    "Medical Laboratory Technologist",
+    "Lab Technician",
+    "Clinical Laboratory Scientist"
+   ],
+   "ar": [
+    "أخصائي مختبر",
+    "أخصائي مختبرات طبية",
+    "فني مختبر",
+    "أخصائي علوم مختبرات إكلينيكية"
+   ],
+   "skills": [
+    "hematology",
+    "microbiology",
+    "clinical chemistry",
+    "lab equipment",
+    "quality control",
+    "SCFHS license"
+   ]
+  },
+  {
+   "id": "allied_health",
+   "category": "healthcare",
+   "en": [
+    "Physiotherapist",
+    "Radiology Technologist",
+    "Respiratory Therapist",
+    "Nutritionist",
+    "Dental Assistant",
+    "Health Administrator"
+   ],
+   "ar": [
+    "أخصائي علاج طبيعي",
+    "أخصائي أشعة",
+    "أخصائي علاج تنفسي",
+    "أخصائي تغذية",
+    "مساعد طبيب أسنان",
+    "إداري صحي"
+   ],
+   "skills": [
+    "patient care",
+    "rehabilitation",
+    "radiography",
+    "SCFHS license",
+    "clinical nutrition",
+    "health information"
+   ]
+  },
+  {
+   "id": "teacher",
+   "category": "education",
+   "en": [
+    "Teacher",
+    "English Teacher",
+    "Math Teacher",
+    "Science Teacher",
+    "Kindergarten Teacher",
+    "Lecturer",
+    "Teaching Assistant"
+   ],
+   "ar": [
+    "معلم",
+    "معلمة",
+    "معلم لغة إنجليزية",
+    "معلم رياضيات",
+    "معلم علوم",
+    "معلمة رياض أطفال",
+    "محاضر",
+    "معيد"
+   ],
+   "skills": [
+    "lesson planning",
+    "classroom management",
+    "curriculum",
+    "TESOL",
+    "CELTA",
+    "e-learning",
+    "assessment"
+   ]
+  },
+  {
+   "id": "legal",
+   "category": "legal",
+   "en": [
+    "Legal Counsel",
+    "Lawyer",
+    "Legal Advisor",
+    "Paralegal",
+    "Compliance Officer",
+    "Legal Researcher"
+   ],
+   "ar": [
+    "مستشار قانوني",
+    "محامي",
+    "باحث قانوني",
+    "مساعد قانوني",
+    "مسؤول امتثال"
+   ],
+   "skills": [
+    "contract drafting",
+    "Saudi law",
+    "litigation",
+    "compliance",
+    "corporate law",
+    "legal research",
+    "Arabic legal writing"
+   ]
+  },
+  {
+   "id": "hospitality",
+   "category": "hospitality",
+   "en": [
+    "Hotel Front Office Agent",
+    "Guest Service Agent",
+    "F&B Supervisor",
+    "Hospitality Coordinator",
+    "Event Coordinator",
+    "Chef"
+   ],
+   "ar": [
+    "موظف استقبال فندقي",
+    "موظف خدمة ضيوف",
+    "مشرف أغذية ومشروبات",
+    "منسق ضيافة",
+    "منسق فعاليات",
+    "طاهي"
+   ],
+   "skills": [
+    "guest relations",
+    "Opera PMS",
+    "event planning",
+    "food safety",
+    "customer service",
+    "hospitality"
+   ]
+  },
+  {
+   "id": "tourism",
+   "category": "hospitality",
+   "en": [
+    "Travel Consultant",
+    "Tour Guide",
+    "Tourism Officer",
+    "Reservations Agent",
+    "Travel Agent"
+   ],
+   "ar": [
+    "مستشار سفر",
+    "مرشد سياحي",
+    "موظف سياحة",
+    "موظف حجوزات",
+    "وكيل سفر"
+   ],
+   "skills": [
+    "Amadeus",
+    "Sabre",
+    "GDS",
+    "itinerary planning",
+    "customer service",
+    "tourism"
+   ]
+  },
+  {
+   "id": "aviation",
+   "category": "transport",
+   "en": [
+    "Flight Attendant",
+    "Cabin Crew",
+    "Ground Staff",
+    "Airport Operations Agent",
+    "Aircraft Maintenance Technician"
+   ],
+   "ar": [
+    "مضيف طيران",
+    "مضيفة طيران",
+    "طاقم ضيافة جوية",
+    "موظف خدمات أرضية",
+    "موظف عمليات مطار",
+    "فني صيانة طائرات"
+   ],
+   "skills": [
+    "customer service",
+    "safety procedures",
+    "first aid",
+    "languages",
+    "airport operations",
+    "EASA Part-66"
+   ]
+  },
+  {
+   "id": "real_estate",
+   "category": "sales",
+   "en": [
+    "Real Estate Agent",
+    "Property Consultant",
+    "Leasing Officer",
+    "Property Manager",
+    "Real Estate Analyst"
+   ],
+   "ar": [
+    "وسيط عقاري",
+    "مستشار عقاري",
+    "موظف تأجير",
+    "مدير أملاك",
+    "محلل عقاري"
+   ],
+   "skills": [
+    "property sales",
+    "leasing",
+    "CRM",
+    "negotiation",
+    "REGA license",
+    "valuation",
+    "Ejar"
+   ]
+  },
+  {
+   "id": "insurance",
+   "category": "finance",
+   "en": [
+    "Insurance Officer",
+    "Underwriter",
+    "Claims Specialist",
+    "Insurance Sales Advisor",
+    "Actuarial Analyst"
+   ],
+   "ar": [
+    "موظف تأمين",
+    "مكتتب تأمين",
+    "أخصائي مطالبات",
+    "مستشار مبيعات تأمين",
+    "محلل اكتواري"
+   ],
+   "skills": [
+    "underwriting",
+    "claims handling",
+    "risk assessment",
+    "insurance products",
+    "IFRS 17",
+    "customer service"
+   ]
+  },
+  {
+   "id": "government_relations",
+   "category": "administration",
+   "en": [
+    "Government Relations Officer",
+    "PRO",
+    "Public Relations Officer (GRO)",
+    "Mu'aqqib"
+   ],
+   "ar": [
+    "مسؤول علاقات حكومية",
+    "معقب",
+    "مندوب علاقات حكومية"
+   ],
+   "skills": [
+    "Muqeem",
+    "Qiwa",
+    "Absher",
+    "GOSI",
+    "Balady",
+    "government transactions",
+    "visa processing"
+   ]
+  },
+  {
+   "id": "translation",
+   "category": "language",
+   "en": [
+    "Translator",
+    "Interpreter",
+    "Arabic English Translator",
+    "Localization Specialist",
+    "Proofreader"
+   ],
+   "ar": [
+    "مترجم",
+    "مترجم فوري",
+    "مترجم عربي إنجليزي",
+    "أخصائي توطين",
+    "مدقق لغوي"
+   ],
+   "skills": [
+    "translation",
+    "interpreting",
+    "CAT tools",
+    "Trados",
+    "localization",
+    "proofreading",
+    "Arabic",
+    "English"
+   ]
+  },
+  {
+   "id": "social_work",
+   "category": "social",
+   "en": [
+    "Social Worker",
+    "Psychologist",
+    "Counselor",
+    "Community Coordinator",
+    "Volunteer Coordinator"
+   ],
+   "ar": [
+    "أخصائي اجتماعي",
+    "أخصائي نفسي",
+    "مرشد",
+    "منسق مجتمعي",
+    "منسق تطوع"
+   ],
+   "skills": [
+    "case management",
+    "counseling",
+    "community outreach",
+    "report writing",
+    "CBT"
+   ]
+  },
+  {
+   "id": "security_guard",
+   "category": "service",
+   "en": [
+    "Security Guard",
+    "Security Officer",
+    "Security Supervisor",
+    "CCTV Operator"
+   ],
+   "ar": [
+    "حارس أمن",
+    "موظف أمن",
+    "مشرف أمن",
+    "مشغل كاميرات مراقبة"
+   ],
+   "skills": [
+    "patrolling",
+    "CCTV",
+    "access control",
+    "emergency response",
+    "report writing"
+   ]
+  },
+  {
+   "id": "driver_delivery",
+   "category": "transport",
+   "en": [
+    "Driver",
+    "Delivery Driver",
+    "Courier",
+    "Transport Coordinator"
+   ],
+   "ar": [
+    "سائق",
+    "سائق توصيل",
+    "مندوب توصيل",
+    "منسق نقل"
+   ],
+   "skills": [
+    "driving license",
+    "route planning",
+    "customer service",
+    "GPS",
+    "delivery apps"
+   ]
+  },
+  {
+   "id": "ecommerce",
+   "category": "sales",
+   "en": [
+    "E-commerce Coordinator",
+    "Marketplace Specialist",
+    "Online Store Manager",
+    "Category Specialist"
+   ],
+   "ar": [
+    "منسق تجارة إلكترونية",
+    "أخصائي منصات بيع",
+    "مدير متجر إلكتروني",
+    "أخصائي فئات منتجات"
+   ],
+   "skills": [
+    "Shopify",
+    "Salla",
+    "Zid",
+    "Amazon Seller Central",
+    "Noon",
+    "product listing",
+    "digital marketing",
+    "inventory"
+   ]
+  },
+  {
+   "id": "research",
+   "category": "science",
+   "en": [
+    "Research Assistant",
+    "Research Associate",
+    "Laboratory Researcher",
+    "Research Analyst"
+   ],
+   "ar": [
+    "مساعد باحث",
+    "باحث مشارك",
+    "باحث مختبر",
+    "محلل أبحاث"
+   ],
+   "skills": [
+    "research methods",
+    "data analysis",
+    "SPSS",
+    "academic writing",
+    "literature review",
+    "statistics",
+    "Python"
+   ]
+  },
+  {
+   "id": "environmental_agri",
+   "category": "science",
+   "en": [
+    "Environmental Engineer",
+    "Agricultural Engineer",
+    "Food Technologist",
+    "Water Engineer",
+    "Sustainability Specialist"
+   ],
+   "ar": [
+    "مهندس بيئي",
+    "مهندس زراعي",
+    "أخصائي تقنية أغذية",
+    "مهندس مياه",
+    "أخصائي استدامة"
+   ],
+   "skills": [
+    "environmental impact assessment",
+    "sustainability",
+    "ESG",
+    "water treatment",
+    "food safety",
+    "HACCP",
+    "GIS"
+   ]
+  },
+  {
+   "id": "gis_survey",
+   "category": "engineering",
+   "en": [
+    "GIS Analyst",
+    "GIS Specialist",
+    "Surveyor",
+    "Land Surveyor",
+    "Remote Sensing Analyst"
+   ],
+   "ar": [
+    "محلل نظم معلومات جغرافية",
+    "أخصائي نظم معلومات جغرافية",
+    "مساح",
+    "مساح أراضي",
+    "محلل استشعار عن بعد"
+   ],
+   "skills": [
+    "ArcGIS",
+    "QGIS",
+    "remote sensing",
+    "AutoCAD",
+    "total station",
+    "GPS",
+    "spatial analysis"
+   ]
+  },
+  {
+   "id": "management_trainee",
+   "category": "graduate",
+   "en": [
+    "Graduate Trainee",
+    "Management Trainee",
+    "Graduate Development Program",
+    "Fresh Graduate",
+    "Intern",
+    "Internship",
+    "Cooperative Training (COOP)",
+    "Tamheer Trainee"
+   ],
+   "ar": [
+    "متدرب خريج",
+    "متدرب إداري",
+    "برنامج تطوير الخريجين",
+    "حديث تخرج",
+    "متدرب",
+    "تدريب تعاوني",
+    "برنامج تمهير",
+    "تدريب منتهي بالتوظيف"
+   ],
+   "skills": [
+    "communication",
+    "teamwork",
+    "MS Office",
+    "problem solving",
+    "leadership",
+    "English",
+    "time management"
+   ]
+  }
+ ],
+ "locations": [
+  {
+   "id": "riyadh",
+   "en": "Riyadh",
+   "ar": "الرياض",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "jeddah",
+   "en": "Jeddah",
+   "ar": "جدة",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "dammam",
+   "en": "Dammam",
+   "ar": "الدمام",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "khobar",
+   "en": "Khobar",
+   "ar": "الخبر",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "dhahran",
+   "en": "Dhahran",
+   "ar": "الظهران",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "mecca",
+   "en": "Makkah",
+   "ar": "مكة المكرمة",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "medina",
+   "en": "Madinah",
+   "ar": "المدينة المنورة",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "jubail",
+   "en": "Jubail",
+   "ar": "الجبيل",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "abha",
+   "en": "Abha",
+   "ar": "أبها",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "tabuk",
+   "en": "Tabuk",
+   "ar": "تبوك",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "neom",
+   "en": "NEOM",
+   "ar": "نيوم",
+   "country": "Saudi Arabia",
+   "cc": "sa"
+  },
+  {
+   "id": "saudi",
+   "en": "Saudi Arabia",
+   "ar": "السعودية",
+   "country": "Saudi Arabia",
+   "cc": "sa",
+   "kind": "country"
+  },
+  {
+   "id": "dubai",
+   "en": "Dubai",
+   "ar": "دبي",
+   "country": "United Arab Emirates",
+   "cc": "ae"
+  },
+  {
+   "id": "abudhabi",
+   "en": "Abu Dhabi",
+   "ar": "أبوظبي",
+   "country": "United Arab Emirates",
+   "cc": "ae"
+  },
+  {
+   "id": "uae",
+   "en": "United Arab Emirates",
+   "ar": "الإمارات",
+   "country": "United Arab Emirates",
+   "cc": "ae",
+   "kind": "country"
+  },
+  {
+   "id": "doha",
+   "en": "Doha",
+   "ar": "الدوحة",
+   "country": "Qatar",
+   "cc": "qa"
+  },
+  {
+   "id": "qatar",
+   "en": "Qatar",
+   "ar": "قطر",
+   "country": "Qatar",
+   "cc": "qa",
+   "kind": "country"
+  },
+  {
+   "id": "kuwait",
+   "en": "Kuwait City",
+   "ar": "مدينة الكويت",
+   "country": "Kuwait",
+   "cc": "kw"
+  },
+  {
+   "id": "kuwait_country",
+   "en": "Kuwait",
+   "ar": "الكويت",
+   "country": "Kuwait",
+   "cc": "kw",
+   "kind": "country"
+  },
+  {
+   "id": "manama",
+   "en": "Manama",
+   "ar": "المنامة",
+   "country": "Bahrain",
+   "cc": "bh"
+  },
+  {
+   "id": "bahrain",
+   "en": "Bahrain",
+   "ar": "البحرين",
+   "country": "Bahrain",
+   "cc": "bh",
+   "kind": "country"
+  },
+  {
+   "id": "muscat",
+   "en": "Muscat",
+   "ar": "مسقط",
+   "country": "Oman",
+   "cc": "om"
+  },
+  {
+   "id": "oman",
+   "en": "Oman",
+   "ar": "عُمان",
+   "country": "Oman",
+   "cc": "om",
+   "kind": "country"
+  },
+  {
+   "id": "remote",
+   "en": "Remote",
+   "ar": "عن بعد",
+   "country": "",
+   "cc": ""
+  }
+ ]
+}

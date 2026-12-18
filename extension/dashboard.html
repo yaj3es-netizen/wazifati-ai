@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wazifati AI – Dashboard · لوحة المتابعة</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <script type="module" src="js/dashboard.js"></script>
+</head>
+<body class="dashboard">
+  <header class="db-top">
+    <img src="icons/icon48.png" alt="" width="32" height="32">
+    <div class="brand"><strong data-i18n="appName">Wazifati AI</strong><span class="muted small" data-i18n="dbTitle"></span></div>
+    <span id="dbUpdated" class="small muted db-updated" role="status"></span>
+    <button id="openPanel" class="primary small" type="button" data-i18n="dbOpenPanel"></button>
+    <button id="langToggle" class="ghost small" type="button" data-i18n="langToggle">العربية</button>
+    <button id="themeToggle" class="ghost icon" type="button" data-i18n-title="themeToggle" data-i18n-aria="themeToggle"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg></button>
+  </header>
+
+  <main class="db">
+    <section id="welcome" class="db-card welcome" hidden>
+      <div>
+        <h1 data-i18n="dbWelcomeTitle"></h1>
+        <p class="lead" data-i18n="dbWelcomeText"></p>
+      </div>
+      <button id="welcomeOpen" class="primary" type="button" data-i18n="dbOpenPanel"></button>
+    </section>
+
+    <section id="kpis" class="kpi-grid" data-i18n-aria="dbKpis"></section>
+
+    <section class="db-card" aria-labelledby="hPipeline">
+      <div class="db-head"><h2 id="hPipeline" data-i18n="dbPipeline"></h2><span id="pipeCount" class="badge"></span></div>
+      <div id="pipeline" class="pipeline"></div>
+    </section>
+
+    <div class="db-grid">
+      <section class="db-card" aria-labelledby="hFollow">
+        <div class="db-head"><h2 id="hFollow" data-i18n="dbFollow"></h2><span id="dueCount" class="badge"></span></div>
+        <div id="followups"></div>
+      </section>
+      <section class="db-card" aria-labelledby="hWeekly">
+        <div class="db-head"><h2 id="hWeekly" data-i18n="dbWeekly"></h2><span id="weeklyTotal" class="small muted"></span></div>
+        <div id="weekly" class="chart"></div>
+      </section>
+    </div>
+
+    <div class="db-grid">
+      <section class="db-card" aria-labelledby="hMatches">
+        <div class="db-head"><h2 id="hMatches" data-i18n="dbMatches"></h2><span id="matchesAt" class="small muted"></span></div>
+        <ul id="matches" class="db-list"></ul>
+      </section>
+      <section class="db-card" aria-labelledby="hAnswers">
+        <div class="db-head"><h2 id="hAnswers" data-i18n="dbAnswers"></h2><span id="ansCount" class="badge"></span></div>
+        <input id="ansSearch" type="search" data-i18n-placeholder="dbAnsSearch" dir="auto">
+        <ul id="answers" class="db-list"></ul>
+        <details class="box">
+          <summary data-i18n="ansAdd"></summary>
+          <form id="ansForm" class="grid">
+            <label class="full"><span data-i18n="ansQ"></span><input id="ansQ" dir="auto" maxlength="300" required></label>
+            <label class="full"><span data-i18n="ansA"></span><textarea id="ansA" rows="3" dir="auto" maxlength="3000" required></textarea></label>
+            <div class="row full"><span id="ansStatus" class="status small" role="status"></span><span class="spacer"></span><button class="primary small" type="submit" data-i18n="ansAdd"></button></div>
+          </form>
+        </details>
+      </section>
+    </div>
+
+    <section class="db-card" aria-labelledby="hData">
+      <div class="db-head"><h2 id="hData" data-i18n="dbData"></h2></div>
+      <p class="small muted" data-i18n="dbDataNote"></p>
+      <div class="row wrap">
+        <button id="exportBackup" class="ghost small" type="button" data-i18n="dbExportBackup"></button>
+        <button id="exportCsv" class="ghost small" type="button" data-i18n="dbExportCsv"></button>
+        <label class="ghost small button" tabindex="0"><input id="importBackup" type="file" accept=".json,application/json" hidden><span data-i18n="dbImportBackup"></span></label>
+        <label class="ghost small button" tabindex="0"><input id="importTracker" type="file" accept=".json,.csv,application/json,text/csv" hidden><span data-i18n="dbImportTracker"></span></label>
+      </div>
+      <p id="dataStatus" class="status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

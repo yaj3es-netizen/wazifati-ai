@@ -1,0 +1,38 @@
+{
+  "extName": {
+    "message": "Wazifati AI – Job Assistant for Saudi Arabia & the Gulf",
+    "description": "Extension name"
+  },
+  "extShortName": {
+    "message": "Wazifati AI",
+    "description": "Short name"
+  },
+  "extDescription": {
+    "message": "One CV, one location, one click: ranked jobs in Saudi Arabia & the GCC, form autofill, tracker and dashboard. Arabic & English.",
+    "description": "Store description"
+  },
+  "actionTitle": {
+    "message": "Open Wazifati AI",
+    "description": "Toolbar tooltip"
+  },
+  "cmdFill": {
+    "message": "Fill the application form on this page (you review and submit)",
+    "description": "Command"
+  },
+  "notifFollowTitle": {
+    "message": "Follow-up reminder",
+    "description": "Notification title"
+  },
+  "notifFollowBody": {
+    "message": "Time to follow up on $ROLE$ at $COMPANY$.",
+    "description": "Notification body",
+    "placeholders": {
+      "ROLE": {
+        "content": "$1"
+      },
+      "COMPANY": {
+        "content": "$2"
+      }
+    }
+  }
+}

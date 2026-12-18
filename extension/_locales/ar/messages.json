@@ -1,0 +1,31 @@
+{
+  "extName": {
+    "message": "وظيفتي – مساعدك الوظيفي في السعودية والخليج"
+  },
+  "extShortName": {
+    "message": "وظيفتي"
+  },
+  "extDescription": {
+    "message": "سيرة واحدة، مدينة واحدة، ضغطة واحدة: وظائف مرتّبة لك في السعودية والخليج، وتعبئة النماذج، ومتابعة طلباتك. عربي وإنجليزي."
+  },
+  "actionTitle": {
+    "message": "افتح وظيفتي"
+  },
+  "cmdFill": {
+    "message": "املأ نموذج التقديم في هذه الصفحة (أنت تراجع وترسل)"
+  },
+  "notifFollowTitle": {
+    "message": "تذكير بالمتابعة"
+  },
+  "notifFollowBody": {
+    "message": "حان وقت متابعة طلبك لوظيفة $ROLE$ في $COMPANY$.",
+    "placeholders": {
+      "ROLE": {
+        "content": "$1"
+      },
+      "COMPANY": {
+        "content": "$2"
+      }
+    }
+  }
+}

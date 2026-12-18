@@ -1,2 +1,139 @@
-# wazifati-ai
-وظيفتي AI | Wazifati AI: one CV, one location, one click. Arabic-first AI job assistant for Saudi Arabia and the GCC (Chrome extension + cloud backend + dashboard).
+# وظيفتي AI | Wazifati AI
+
+**One CV, one location, one click.** An Arabic-first AI job assistant for Saudi Arabia and the GCC: a Chrome extension (side panel) with a full-page dashboard.
+Choose your CV, pick your city, press **Find my jobs**: Wazifati AI reads the CV on your device, builds job titles in Arabic and English, checks 40 public company career pages and ranks the matches for your location. Then it helps you apply (form autofill, apply kit) and keeps track of every application. **Your data stays on your device, and you review and submit every application yourself.**
+
+[⬇️ Download Wazifati AI v2.0.0 (zip)](https://github.com/yaj3es-netizen/wazifati-ai/releases/download/v2.0.0/wazifati-ai-2.0.0.zip) · [Release notes](https://github.com/yaj3es-netizen/wazifati-ai/releases/tag/v2.0.0) · [Privacy policy](PRIVACY.md) · [Test report](TESTING.md) · [Changelog](CHANGELOG.md) · [العربية](#بالعربية)
+
+| One click → ranked jobs (English) | Dashboard (Arabic) | First run (Arabic) |
+|---|---|---|
+| ![Ranked results after one click](store/screenshots/raw/v2-en-2-results.png) | ![Dashboard in Arabic](store/screenshots/raw/v2-ar-4-dashboard.png) | ![One CV, one location, one click](store/screenshots/raw/v2-ar-1-first-run.png) |
+
+> **Wazifati AI includes Fursa.** The Fursa extension ([fursa-job-assistant](https://github.com/yaj3es-netizen/fursa-job-assistant), v1.0–v1.1) is now part of Wazifati AI. Its code, tests and features live on here, and Fursa users keep their data (see [Coming from Fursa](#coming-from-fursa)).
+
+## What it does
+
+| | |
+|---|---|
+| ⚡ **One click to matching jobs** | First run asks for exactly three things: your CV, one location (any Saudi city, another GCC city or country, or Remote) and one button. The pipeline: local CV parsing → bilingual keywords → 40 public company boards (Greenhouse, Lever, SmartRecruiters) → ranking for your location. If your city has fewer than five matches, roles from the rest of the country and remote roles are added **below** them, and the results page says so. No CV file? Enter your name and pick job types instead. |
+| 📄 **CV → profile** | PDF, DOCX or TXT, parsed **locally** (pdf.js / mammoth.js), in Arabic or English: name, email, phone (normalised to +966), city, education, degree, graduation year, GPA, skills, experience, links, plus Gulf fields (nationality, ID/Iqama type, notice period, expected salary in SAR, relocation). |
+| 📊 **Dashboard** | A full-page view: key numbers (applications, this week, interviews, offers, response rate, follow-ups due), the **pipeline** by status (move jobs between columns), **follow-ups** due now and in the next 7 days (Gmail draft, snooze, done), **applications per week** (8 weeks), **top matches** from your last search, the **answer bank** (search, edit, delete) and **export/import**. English and Arabic (RTL), light and dark, live-updating. |
+| 🔑 **Keywords** | 73 graduate job families with Arabic and English titles (محاسب ↔ Accountant, محلل بيانات ↔ Data Analyst…), matched to your CV; GCC cities, countries and Remote. |
+| 💼 **More searches** | LinkedIn, Indeed, Bayt, GulfTalent, Naukrigulf, Google Jobs and Jadarat open in a new tab with your keyword and city (links only – these sites are never read or automated). |
+| ✦ **Autofill** | Greenhouse, Lever, Workday, SmartRecruiters, **Google Forms, Microsoft Forms** and generic forms in Arabic or English, including custom widgets, shadow DOM, iframes and multi-step forms. Highlights every field it filled. **Never submits, never presses Next, never ticks consent boxes.** |
+| 🧳 **Apply kit** | Cover letter + 6 screening answers + follow-up email + tracker entry with a 5-day reminder. Your saved answers win over templates. |
+| 💬 **Answer bank** | Your own answers, reused by fuzzy Arabic/English matching. Passwords, card and ID numbers are never stored. |
+| 🤖 **Free AI (optional)** | Chrome's built-in on-device AI, then your own free keys (Google AI Studio, Groq, OpenRouter…) with automatic rotation on rate limits. Everything works without AI. |
+| 🌐 **Arabic first** | Arabic UI by default in an Arabic browser, full RTL, Arabic CV parsing, Arabic templates and an Arabic dashboard. |
+
+## Local-first: your data stays on this device
+
+Wazifati AI works **100% without a server**. There is no Wazifati AI backend, no account, no sign-in, no analytics and no sync: your profile, applications, answers and settings are kept in `chrome.storage.local` on this device. The only network requests are the public job feeds (no personal data), pages you open yourself, and – only if you enable it – the AI provider you chose. Back up or move your data with the JSON backup (side panel Settings or the dashboard).
+
+## Install (unpacked, about 1 minute)
+
+1. **Download** [`wazifati-ai-2.0.0.zip`](https://github.com/yaj3es-netizen/wazifati-ai/releases/download/v2.0.0/wazifati-ai-2.0.0.zip) (mirror: [`dist/wazifati-ai-2.0.0.zip`](dist/wazifati-ai-2.0.0.zip)) and **unzip** it into a folder you will keep.
+2. Open **`chrome://extensions`** (Edge: `edge://extensions`, Brave: `brave://extensions`).
+3. Turn on **Developer mode** (top-right).
+4. Click **Load unpacked** and pick the unzipped folder (the one with `manifest.json`).
+5. Pin Wazifati AI from the puzzle-piece menu and click its icon. The side panel opens on “One CV, one location, one click”.
+
+SHA-256: [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt). Requires Chrome 116+ (Chrome's built-in AI needs Chrome 138+ on a supported desktop; everything else works without it).
+
+## Coming from Fursa
+
+- **Same browser, updating in place** (unzip v2.0.0 over the Fursa folder and press reload on `chrome://extensions`): your profile, applications, answers, keywords and AI settings are migrated automatically (storage schema v2) and pending follow-up reminders are re-created.
+- **Installed separately:** in Fursa open Settings → *Download backup (JSON)*. In Wazifati AI choose *Restore a backup (Wazifati AI or Fursa)* on the first screen, or *Restore backup* in the dashboard.
+
+## Free AI (optional)
+
+Wazifati AI works fully without AI. If you add AI it drafts answers to open questions (highlighted for review), improves apply-kit letters, broadens keywords, rewrites your summary and translates Arabic ↔ English. Providers are tried **in order** with automatic fallback on 429/5xx/timeouts/rejected keys:
+
+| # | Provider | Free? (checked 17 Dec 2026) | Default model | Get a key |
+|---|---|---|---|---|
+| 1 | **Chrome built-in AI** (Gemini Nano, on-device) | Free, no key; Chrome 138+ on capable hardware; English only for now. | – | [docs](https://developer.chrome.com/docs/ai/prompt-api) |
+| 2 | **Google AI Studio** (Gemini) | Free tier, no card (Google may use free-tier prompts to improve its products). | `gemini-3.5-flash-lite` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| 3 | **Groq** | Free plan: 10 requests/min, 100/day per model. | `openai/gpt-oss-20b` | [console.groq.com/keys](https://console.groq.com/keys) |
+| 4 | **OpenRouter** `:free` models | 20 requests/min, 50/day. | `openrouter/free` | [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) |
+| 5 | **Cerebras** | One-time $5 trial credit only. | `gpt-oss-120b` | [cloud.cerebras.ai](https://cloud.cerebras.ai/) |
+| 6 | **Mistral** | No free API since Nov 2026. | `mistral-small-latest` | [console.mistral.ai](https://console.mistral.ai/api-keys) |
+| 7 | **Any OpenAI-compatible endpoint** | Your own. | you choose | – |
+
+**Setup:** Advanced mode ⚙ → Settings → *Free AI* → paste a key → tick the provider → **Test AI**. Chrome asks once for permission to contact that provider. No keys are bundled.
+
+## Privacy and safety by design
+
+- **Minimal permissions:** `storage`, `sidePanel`, `activeTab`, `scripting`, `alarms`, `notifications`, plus host access only to the three public job APIs. Employer sites, form sites and AI providers are **optional** permissions Chrome asks about at runtime. v2.0 adds **no new permissions** (the dashboard is an extension page).
+- **No remote code:** CSP `script-src 'self'`, vendored and pinned libraries ([licenses](licenses/)), no `innerHTML` of external data.
+- **Review-then-submit:** never submits forms, never sends emails or messages, never automates job boards.
+
+Full policy: [PRIVACY.md](PRIVACY.md).
+
+## Roadmap
+
+- **Optional cloud sync (future):** opt-in, end-to-end encrypted sync between your browsers. Not built yet; the extension will always keep working fully without it.
+- Chrome Web Store listing (store texts and images are ready in [`store/`](store/)).
+
+## Development
+
+```bash
+npm ci && npx playwright install chromium   # (Linux: npx playwright install-deps chromium)
+npm run test:unit        # unit + browser-fixture tests (run-unit.mjs → unit-v11.mjs, unit-v2.mjs, autofill.test.mjs)
+npm run test:e2e         # v1.0 flows in the real extension (tests/e2e.mjs)
+npm run test:e2e11       # v1.1 flows: simple mode, kit, answers, AI rotation, auto-step, nudge (tests/e2e-v11.mjs)
+npm run test:e2e2        # v2.0 flows: one click EN + AR, manual path + outage, dashboard, Fursa migration (tests/e2e-v2.mjs)
+npm run verify-boards    # live check of the 40 starter company boards
+sh tools/test-pass.sh <n>  # full pass on the unzipped release zip
+npm run build            # dist/wazifati-ai-<version>.zip + SHA256SUMS.txt
+```
+
+Layout: `extension/` (vanilla JS ES modules, no build step) · `tests/` · `tools/` · `store/` · `licenses/`. Test counts: [TESTING.md](TESTING.md).
+
+## License and attribution
+
+MIT © 2026 yaj3es-netizen. Wazifati AI is built from the Fursa codebase (MIT, same author). Third-party: pdf.js (Apache-2.0), mammoth.js (BSD-2-Clause) – see [`licenses/`](licenses/).
+
+---
+
+<div dir="rtl" lang="ar">
+
+## بالعربية
+
+**وظيفتي: سيرة واحدة، مدينة واحدة، ضغطة واحدة.** مساعد وظيفي ذكي بالعربية أولًا للسعودية والخليج: إضافة لمتصفح Chrome (لوحة جانبية) مع لوحة متابعة بصفحة كاملة.
+اختر سيرتك، واختر مدينتك، واضغط **ابحث عن وظائفي**: تقرأ وظيفتي سيرتك على جهازك، وتبني مسميات بالعربية والإنجليزية، وتفحص ٤٠ صفحة توظيف عامة لشركات، وترتّب الوظائف المناسبة حسب مدينتك. ثم تساعدك في التقديم (تعبئة النماذج وحقيبة التقديم) وتتابع كل طلباتك. **بياناتك تبقى على جهازك، وأنت من يراجع ويضغط «إرسال» دائمًا.**
+
+[⬇️ تنزيل وظيفتي الإصدار 2.0.0 (zip)](https://github.com/yaj3es-netizen/wazifati-ai/releases/download/v2.0.0/wazifati-ai-2.0.0.zip)
+
+> **«فرصة» أصبحت جزءًا من وظيفتي.** انتقلت شيفرة إضافة فرصة واختباراتها وميزاتها إلى هنا، ويحتفظ مستخدمو فرصة ببياناتهم.
+
+### ماذا تقدّم
+
+- **ضغطة واحدة إلى وظائف تناسبك:** في أول تشغيل: سيرتك، ومكان واحد (أي مدينة سعودية أو خليجية أو دولة أو «عن بعد»)، وزر واحد. إذا كانت النتائج في مدينتك أقل من خمس، نضيف تحتها وظائف باقي الدولة والوظائف عن بعد ونوضّح ذلك. ليس لديك ملف سيرة؟ أدخل اسمك واختر أنواع الوظائف.
+- **لوحة المتابعة:** أرقامك الرئيسية، ومراحل طلباتك حسب الحالة، والمتابعات المستحقة (مسودة في Gmail أو تأجيل أو إنجاز)، والطلبات أسبوعيًا، وأفضل الوظائف من آخر بحث، وبنك الإجابات، والتصدير والاستيراد. بالعربية والإنجليزية، فاتح وداكن.
+- **تعبئة النماذج:** Greenhouse وLever وWorkday وSmartRecruiters ونماذج Google وMicrosoft وغيرها. لا ترسل الطلب ولا تضغط «التالي» أبدًا.
+- **حقيبة التقديم، وإجاباتي، وذكاء اصطناعي مجاني اختياري** بمفاتيحك أنت.
+
+### تعمل محليًا: بياناتك تبقى على جهازك
+
+وظيفتي تعمل بالكامل دون خادم: لا خوادم ولا حسابات ولا تتبّع ولا مزامنة. كل شيء محفوظ في متصفحك ويمكنك تصديره أو حذفه. **المزامنة السحابية الاختيارية** ميزة مستقبلية (اختيارية ومشفّرة)، ولن تحتاجها لتعمل الإضافة.
+
+### طريقة التثبيت
+
+١. نزّل الملف [`wazifati-ai-2.0.0.zip`](https://github.com/yaj3es-netizen/wazifati-ai/releases/download/v2.0.0/wazifati-ai-2.0.0.zip) وفك ضغطه في مجلد دائم.
+٢. افتح `chrome://extensions` في Chrome.
+٣. فعّل **وضع المطوّر** (Developer mode) أعلى الصفحة.
+٤. اضغط **تحميل إضافة غير مُجمّعة** (Load unpacked) واختر المجلد الذي يحتوي `manifest.json`.
+٥. ثبّت أيقونة وظيفتي وانقرها: «سيرة واحدة، مدينة واحدة، ضغطة واحدة».
+
+### كنت تستخدم «فرصة»؟
+
+- **التحديث في المجلد نفسه:** فك ضغط الإصدار 2.0.0 فوق مجلد فرصة واضغط «إعادة التحميل» في `chrome://extensions`، وتُنقل بياناتك تلقائيًا.
+- **تثبيت منفصل:** في فرصة: الإعدادات ← «تنزيل نسخة احتياطية (JSON)»، ثم في وظيفتي: «استرجع نسخة احتياطية (وظيفتي أو فرصة)».
+
+### الذكاء الاصطناعي المجاني (اختياري)
+
+وظيفتي تعمل بدون ذكاء اصطناعي. الأسهل مجانًا: **Gemini ثم Groq ثم OpenRouter** – أنشئ مفتاحًا مجانيًا من [aistudio.google.com/apikey](https://aistudio.google.com/apikey) أو [console.groq.com/keys](https://console.groq.com/keys) أو [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)، ثم: وضع متقدم ⚙ ← الإعدادات ← «ذكاء اصطناعي مجاني» ← الصق المفتاح وفعّل الخدمة ← «اختبر الذكاء الاصطناعي». لا توجد مفاتيح مشتركة؛ مفتاحك يبقى في متصفحك.
+
+التفاصيل في [سياسة الخصوصية](PRIVACY.md).
+
+</div>
