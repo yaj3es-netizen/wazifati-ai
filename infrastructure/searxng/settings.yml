@@ -1,0 +1,26 @@
+# Self-hosted SearXNG used ONLY by the backend (not exposed publicly). JSON output must be enabled.
+use_default_settings: true
+general:
+  instance_name: "wazifati-search"
+search:
+  safe_search: 1
+  formats:
+    - html
+    - json
+server:
+  secret_key: "overridden-by-SEARXNG_SECRET-env"   # SearXNG reads SEARXNG_SECRET from the environment
+  limiter: false          # internal service; the backend applies its own per-user query quota
+  image_proxy: false
+  public_instance: false
+outgoing:
+  request_timeout: 6.0
+  useragent_suffix: "wazifati-ai"
+engines:
+  - name: google
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: duckduckgo
+    disabled: false
+  - name: brave
+    disabled: false

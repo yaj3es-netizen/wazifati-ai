@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Careers – multi-step application (SPA)</title>
+<style>body{font:15px system-ui;padding:20px;max-width:600px;margin:auto} label{display:block;margin:10px 0} input,textarea,button{font:inherit} [role=option]{padding:4px;cursor:pointer} ul[role=listbox]{border:1px solid #ccc;list-style:none;padding:4px;margin:2px 0}</style>
+</head>
+<body>
+<h1>Apply: Junior Data Analyst</h1>
+<p id="stepinfo">Step 1 of 3</p>
+<div id="app"></div>
+<button type="button" id="next">Next</button>
+<button type="submit" id="submit" hidden form="none">Submit application</button>
+<script>
+  // A tiny "React-like" app: every step is rendered from state; inputs only keep values that arrive through input events.
+  window.__submitted = false;
+  const state = { step: 1, first: '', last: '', email: '', city: '', country: '', salary: '', why: '', english: '' };
+  window.state = state;
+  const app = document.getElementById('app');
+  const field = (id, label, key, tag = 'input') => {
+    const l = document.createElement('label'); l.htmlFor = id; l.textContent = label;
+    const el = document.createElement(tag); el.id = id; el.value = state[key];
+    el.addEventListener('input', (e) => { state[key] = e.target.value; });
+    return [l, el];
+  };
+  function workdaySelect(id, label, key, options) {
+    const wrap = document.createElement('div');
+    wrap.setAttribute('data-automation-id', 'formField-' + key);
+    const l = document.createElement('label'); l.id = id + '-label'; l.textContent = label;
+    const b = document.createElement('button'); b.type = 'button'; b.id = id; b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-labelledby', id + '-label'); b.setAttribute('aria-controls', id + '-list');
+    b.textContent = state[key] || 'Select One';
+    const ul = document.createElement('ul'); ul.setAttribute('role', 'listbox'); ul.id = id + '-list'; ul.hidden = true;
+    for (const o of options) { const li = document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = o; li.addEventListener('click', () => { state[key] = o; b.textContent = o; ul.hidden = true; }); ul.append(li); }
+    b.addEventListener('click', () => { ul.hidden = !ul.hidden; });
+    wrap.append(l, b, ul);
+    return [wrap];
+  }
+  function render() {
+    app.replaceChildren();
+    document.getElementById('stepinfo').textContent = `Step ${state.step} of 3`;
+    if (state.step === 1) app.append(...field('w-first', 'First name', 'first'), ...field('w-last', 'Last name', 'last'), ...field('w-email', 'Email', 'email'));
+    if (state.step === 2) app.append(...field('w-city', 'City', 'city'), ...workdaySelect('w-country', 'Country', 'country', ['Egypt', 'Saudi Arabia', 'United Arab Emirates']), ...field('w-salary', 'Expected salary (SAR)', 'salary'));
+    if (state.step === 3) {
+      app.append(...field('w-why', 'Why do you want to join our company?', 'why', 'textarea'), ...field('w-english', 'What is your English level?', 'english'));
+      document.getElementById('next').hidden = true; document.getElementById('submit').hidden = false;
+    }
+  }
+  document.getElementById('next').addEventListener('click', () => { state.step++; history.pushState({}, '', '#step' + state.step); render(); });
+  document.getElementById('submit').addEventListener('click', () => { window.__submitted = true; });
+  render();
+</script>
+</body>
+</html>

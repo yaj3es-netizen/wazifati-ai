@@ -1,0 +1,9 @@
+/* Wazifati AI – Options page (opens in a tab). */
+body.options { padding-block-end: 32px; }
+.op-main { max-width: 640px; margin: 0 auto; padding: 18px 18px 24px; }
+.op-main h1 { font-size: 24px; margin: 8px 0 6px; }
+.op-section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 6px 18px 16px; margin: 14px 0; box-shadow: var(--shadow); }
+.op-section h2 { margin-block-start: 14px; }
+.op-section .cloud-card { border: 0; padding: 0; margin: 0; box-shadow: none; }
+.op-links { margin-block-start: 14px; }
+.op-cloud { padding-block-start: 16px; }

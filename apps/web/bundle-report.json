@@ -1,0 +1,15 @@
+{
+  "generated": "2026-12-18T20:24:20.519Z",
+  "totals_gzip_kb": {
+    "js": 259.6,
+    "css": 7.3,
+    "fonts_raw_kb": 189
+  },
+  "files": {
+    "js": 30,
+    "css": 1,
+    "fonts": 6
+  },
+  "first_load_js_gzip_kb": {},
+  "budget_kb": 200
+}

@@ -1,0 +1,91 @@
+{
+ "jobs": [
+  {
+   "absolute_url": "https://job-boards.eu.greenhouse.io/tamara/jobs/6100001",
+   "location": {
+    "name": "Jeddah, Saudi Arabia"
+   },
+   "id": 6100001,
+   "updated_at": "2026-12-10T10:00:00-05:00",
+   "first_published": "2026-12-01T09:00:00-05:00",
+   "title": "Accountant",
+   "company_name": "Tamara",
+   "content": "&lt;p&gt;Tamara is hiring an &lt;strong&gt;Accountant&lt;/strong&gt; for our Jeddah finance team.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Bachelor&#x27;s degree in Accounting&lt;/li&gt;&lt;li&gt;0-2 years of experience&lt;/li&gt;&lt;li&gt;Knowledge of IFRS, VAT and ZATCA e-invoicing&lt;/li&gt;&lt;li&gt;Advanced Excel; SAP is a plus&lt;/li&gt;&lt;li&gt;Fluent Arabic and English&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Salary: competitive.&lt;/p&gt;"
+  },
+  {
+   "absolute_url": "https://job-boards.eu.greenhouse.io/tamara/jobs/6100002",
+   "location": {
+    "name": "Riyadh, Saudi Arabia"
+   },
+   "id": 6100002,
+   "updated_at": "2026-12-10T10:00:00-05:00",
+   "first_published": "2026-12-01T09:00:00-05:00",
+   "title": "Data Analyst",
+   "company_name": "Tamara",
+   "content": "&lt;p&gt;Join our analytics team.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Bachelor&#x27;s degree in Computer Science, Statistics or similar&lt;/li&gt;&lt;li&gt;1+ years of experience with SQL and Python&lt;/li&gt;&lt;li&gt;Power BI or Tableau dashboards&lt;/li&gt;&lt;li&gt;Machine Learning basics&lt;/li&gt;&lt;/ul&gt;"
+  },
+  {
+   "absolute_url": "https://job-boards.eu.greenhouse.io/tamara/jobs/6100003",
+   "location": {
+    "name": "Dubai, United Arab Emirates"
+   },
+   "id": 6100003,
+   "updated_at": "2026-12-10T10:00:00-05:00",
+   "first_published": "2026-12-01T09:00:00-05:00",
+   "title": "Senior Software Engineer, Backend",
+   "company_name": "Tamara",
+   "content": "&lt;p&gt;We need 5+ years of experience building distributed systems in Java or Kotlin. Kubernetes, AWS.&lt;/p&gt;"
+  },
+  {
+   "absolute_url": "https://job-boards.eu.greenhouse.io/tamara/jobs/6100004",
+   "location": {
+    "name": "Riyadh, Saudi Arabia"
+   },
+   "id": 6100004,
+   "updated_at": "2026-12-10T10:00:00-05:00",
+   "first_published": "2026-12-01T09:00:00-05:00",
+   "title": "Junior Accountant (Saudi Nationals Only)",
+   "company_name": "Tamara",
+   "content": "&lt;p&gt;This role is open to Saudi nationals only. Bachelor&#x27;s degree in Accounting, IFRS, Excel. Fresh graduates welcome.&lt;/p&gt;"
+  },
+  {
+   "absolute_url": "https://job-boards.eu.greenhouse.io/tamara/jobs/6100005",
+   "location": {
+    "name": "Jeddah, Saudi Arabia"
+   },
+   "id": 6100005,
+   "updated_at": "2026-12-10T10:00:00-05:00",
+   "first_published": "2026-12-01T09:00:00-05:00",
+   "title": "Staff Pharmacist",
+   "company_name": "Tamara",
+   "content": "&lt;p&gt;Valid SCFHS license required. Bachelor of Pharmacy. 2 years of experience in retail pharmacy.&lt;/p&gt;"
+  },
+  {
+   "absolute_url": "https://job-boards.eu.greenhouse.io/tamara/jobs/6100006",
+   "location": {
+    "name": "Remote - EMEA"
+   },
+   "id": 6100006,
+   "updated_at": "2026-12-10T10:00:00-05:00",
+   "first_published": "2026-12-01T09:00:00-05:00",
+   "title": "Business Intelligence Analyst",
+   "company_name": "Tamara",
+   "content": "&lt;p&gt;Fully remote. SQL, Power BI, Excel, stakeholder management. 2 years of experience.&lt;/p&gt;"
+  },
+  {
+   "absolute_url": "https://job-boards.eu.greenhouse.io/tamara/jobs/6100007",
+   "location": {
+    "name": "London, United Kingdom"
+   },
+   "id": 6100007,
+   "updated_at": "2026-12-10T10:00:00-05:00",
+   "first_published": "2026-12-01T09:00:00-05:00",
+   "title": "Accountant",
+   "company_name": "Tamara",
+   "content": "&lt;p&gt;UK GAAP, ACCA.&lt;/p&gt;"
+  }
+ ],
+ "meta": {
+  "total": 7
+ }
+}

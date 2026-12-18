@@ -1,0 +1,12 @@
+pass1 static rc=0 
+pass1 build rc=0 
+pass2 static rc=0 
+pass2 build rc=0 
+pass2 bundle rc=0 
+pass2 e2e-flows rc=1 28 failed 
+pass2 e2e-a11y rc=1 24 failed 
+pass2 e2e-screens rc=1 38 failed 
+pass2 e2e-flows rc=0 28 passed 
+pass2 e2e-a11y rc=0 24 passed 
+pass2 e2e-screens rc=0 38 passed 
+pass2 e2e-real rc=0 2 passed 

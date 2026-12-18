@@ -1,0 +1,27 @@
+# One origin for everything: dashboard at /, API at /api (cookie sessions stay same-origin).
+# DOMAIN=jobs.example.com gets automatic HTTPS (Let's Encrypt). Default ":80" = plain HTTP (local: http://localhost:8080).
+{$DOMAIN::80} {
+	encode zstd gzip
+	@api path /api/*
+	handle @api {
+		reverse_proxy api:8000 {
+			health_uri /api/health
+			health_interval 15s
+		}
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	request_body {
+		max_size 10MB
+	}
+	log {
+		output stdout
+		format json
+	}
+}

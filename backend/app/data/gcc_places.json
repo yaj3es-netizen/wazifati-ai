@@ -1,0 +1,493 @@
+{
+ "note": "Approximate centroids for offline autocomplete (no network). Bigger coverage comes from Google Places or OSM Nominatim on submit.",
+ "cities": [
+  {
+   "id": "riyadh",
+   "en": "Riyadh",
+   "ar": "الرياض",
+   "cc": "sa",
+   "lat": 24.7136,
+   "lon": 46.6753,
+   "aliases": [
+    "ar riyadh"
+   ]
+  },
+  {
+   "id": "jeddah",
+   "en": "Jeddah",
+   "ar": "جدة",
+   "cc": "sa",
+   "lat": 21.4858,
+   "lon": 39.1925,
+   "aliases": [
+    "jiddah",
+    "jedda",
+    "جده"
+   ]
+  },
+  {
+   "id": "makkah",
+   "en": "Makkah",
+   "ar": "مكة المكرمة",
+   "cc": "sa",
+   "lat": 21.3891,
+   "lon": 39.8579,
+   "aliases": [
+    "mecca",
+    "مكة"
+   ]
+  },
+  {
+   "id": "madinah",
+   "en": "Madinah",
+   "ar": "المدينة المنورة",
+   "cc": "sa",
+   "lat": 24.5247,
+   "lon": 39.5692,
+   "aliases": [
+    "medina"
+   ]
+  },
+  {
+   "id": "dammam",
+   "en": "Dammam",
+   "ar": "الدمام",
+   "cc": "sa",
+   "lat": 26.4207,
+   "lon": 50.0888,
+   "aliases": []
+  },
+  {
+   "id": "khobar",
+   "en": "Al Khobar",
+   "ar": "الخبر",
+   "cc": "sa",
+   "lat": 26.2172,
+   "lon": 50.1971,
+   "aliases": [
+    "khobar",
+    "al-khobar"
+   ]
+  },
+  {
+   "id": "dhahran",
+   "en": "Dhahran",
+   "ar": "الظهران",
+   "cc": "sa",
+   "lat": 26.2361,
+   "lon": 50.0393,
+   "aliases": []
+  },
+  {
+   "id": "jubail",
+   "en": "Jubail",
+   "ar": "الجبيل",
+   "cc": "sa",
+   "lat": 27.0046,
+   "lon": 49.646,
+   "aliases": []
+  },
+  {
+   "id": "ahsa",
+   "en": "Al Ahsa",
+   "ar": "الأحساء",
+   "cc": "sa",
+   "lat": 25.3833,
+   "lon": 49.586,
+   "aliases": [
+    "hofuf",
+    "al-ahsa",
+    "الهفوف"
+   ]
+  },
+  {
+   "id": "qatif",
+   "en": "Qatif",
+   "ar": "القطيف",
+   "cc": "sa",
+   "lat": 26.5196,
+   "lon": 50.0115,
+   "aliases": []
+  },
+  {
+   "id": "taif",
+   "en": "Taif",
+   "ar": "الطائف",
+   "cc": "sa",
+   "lat": 21.2703,
+   "lon": 40.4158,
+   "aliases": []
+  },
+  {
+   "id": "abha",
+   "en": "Abha",
+   "ar": "أبها",
+   "cc": "sa",
+   "lat": 18.2164,
+   "lon": 42.5053,
+   "aliases": []
+  },
+  {
+   "id": "khamis",
+   "en": "Khamis Mushait",
+   "ar": "خميس مشيط",
+   "cc": "sa",
+   "lat": 18.3093,
+   "lon": 42.7453,
+   "aliases": []
+  },
+  {
+   "id": "tabuk",
+   "en": "Tabuk",
+   "ar": "تبوك",
+   "cc": "sa",
+   "lat": 28.3835,
+   "lon": 36.5662,
+   "aliases": []
+  },
+  {
+   "id": "buraidah",
+   "en": "Buraidah",
+   "ar": "بريدة",
+   "cc": "sa",
+   "lat": 26.326,
+   "lon": 43.975,
+   "aliases": [
+    "buraydah",
+    "qassim",
+    "القصيم"
+   ]
+  },
+  {
+   "id": "hail",
+   "en": "Hail",
+   "ar": "حائل",
+   "cc": "sa",
+   "lat": 27.5114,
+   "lon": 41.7208,
+   "aliases": []
+  },
+  {
+   "id": "yanbu",
+   "en": "Yanbu",
+   "ar": "ينبع",
+   "cc": "sa",
+   "lat": 24.0895,
+   "lon": 38.0618,
+   "aliases": []
+  },
+  {
+   "id": "jazan",
+   "en": "Jazan",
+   "ar": "جازان",
+   "cc": "sa",
+   "lat": 16.8892,
+   "lon": 42.5511,
+   "aliases": [
+    "jizan",
+    "جيزان"
+   ]
+  },
+  {
+   "id": "najran",
+   "en": "Najran",
+   "ar": "نجران",
+   "cc": "sa",
+   "lat": 17.5656,
+   "lon": 44.2289,
+   "aliases": []
+  },
+  {
+   "id": "alula",
+   "en": "AlUla",
+   "ar": "العلا",
+   "cc": "sa",
+   "lat": 26.6085,
+   "lon": 37.9232,
+   "aliases": []
+  },
+  {
+   "id": "neom",
+   "en": "NEOM",
+   "ar": "نيوم",
+   "cc": "sa",
+   "lat": 28.0,
+   "lon": 35.2,
+   "aliases": []
+  },
+  {
+   "id": "kaec",
+   "en": "King Abdullah Economic City",
+   "ar": "مدينة الملك عبدالله الاقتصادية",
+   "cc": "sa",
+   "lat": 22.45,
+   "lon": 39.13,
+   "aliases": [
+    "kaec",
+    "rabigh"
+   ]
+  },
+  {
+   "id": "dubai",
+   "en": "Dubai",
+   "ar": "دبي",
+   "cc": "ae",
+   "lat": 25.2048,
+   "lon": 55.2708,
+   "aliases": []
+  },
+  {
+   "id": "abudhabi",
+   "en": "Abu Dhabi",
+   "ar": "أبوظبي",
+   "cc": "ae",
+   "lat": 24.4539,
+   "lon": 54.3773,
+   "aliases": [
+    "أبو ظبي"
+   ]
+  },
+  {
+   "id": "sharjah",
+   "en": "Sharjah",
+   "ar": "الشارقة",
+   "cc": "ae",
+   "lat": 25.3463,
+   "lon": 55.4209,
+   "aliases": []
+  },
+  {
+   "id": "ajman",
+   "en": "Ajman",
+   "ar": "عجمان",
+   "cc": "ae",
+   "lat": 25.4052,
+   "lon": 55.5136,
+   "aliases": []
+  },
+  {
+   "id": "rak",
+   "en": "Ras Al Khaimah",
+   "ar": "رأس الخيمة",
+   "cc": "ae",
+   "lat": 25.8007,
+   "lon": 55.9762,
+   "aliases": []
+  },
+  {
+   "id": "doha",
+   "en": "Doha",
+   "ar": "الدوحة",
+   "cc": "qa",
+   "lat": 25.2854,
+   "lon": 51.531,
+   "aliases": []
+  },
+  {
+   "id": "kuwait",
+   "en": "Kuwait City",
+   "ar": "مدينة الكويت",
+   "cc": "kw",
+   "lat": 29.3759,
+   "lon": 47.9774,
+   "aliases": [
+    "kuwait",
+    "الكويت"
+   ]
+  },
+  {
+   "id": "manama",
+   "en": "Manama",
+   "ar": "المنامة",
+   "cc": "bh",
+   "lat": 26.2285,
+   "lon": 50.586,
+   "aliases": [
+    "bahrain",
+    "البحرين"
+   ]
+  },
+  {
+   "id": "muscat",
+   "en": "Muscat",
+   "ar": "مسقط",
+   "cc": "om",
+   "lat": 23.588,
+   "lon": 58.3829,
+   "aliases": [
+    "oman",
+    "عمان"
+   ]
+  }
+ ],
+ "districts": [
+  {
+   "city": "riyadh",
+   "en": "Olaya",
+   "ar": "العليا",
+   "lat": 24.695,
+   "lon": 46.685
+  },
+  {
+   "city": "riyadh",
+   "en": "King Abdullah Financial District (KAFD)",
+   "ar": "مركز الملك عبدالله المالي",
+   "lat": 24.7631,
+   "lon": 46.64
+  },
+  {
+   "city": "riyadh",
+   "en": "Al Malqa",
+   "ar": "الملقا",
+   "lat": 24.815,
+   "lon": 46.605
+  },
+  {
+   "city": "riyadh",
+   "en": "Al Yasmin",
+   "ar": "الياسمين",
+   "lat": 24.825,
+   "lon": 46.64
+  },
+  {
+   "city": "riyadh",
+   "en": "Al Sahafa",
+   "ar": "الصحافة",
+   "lat": 24.8,
+   "lon": 46.63
+  },
+  {
+   "city": "riyadh",
+   "en": "Al Nakheel",
+   "ar": "النخيل",
+   "lat": 24.755,
+   "lon": 46.625
+  },
+  {
+   "city": "riyadh",
+   "en": "Al Murabba",
+   "ar": "المربع",
+   "lat": 24.645,
+   "lon": 46.71
+  },
+  {
+   "city": "riyadh",
+   "en": "Diplomatic Quarter",
+   "ar": "حي السفارات",
+   "lat": 24.68,
+   "lon": 46.625
+  },
+  {
+   "city": "riyadh",
+   "en": "Al Sulimaniyah",
+   "ar": "السليمانية",
+   "lat": 24.7,
+   "lon": 46.7
+  },
+  {
+   "city": "riyadh",
+   "en": "Riyadh Front / Airport Road",
+   "ar": "واجهة الرياض",
+   "lat": 24.84,
+   "lon": 46.73
+  },
+  {
+   "city": "jeddah",
+   "en": "Al Rawdah",
+   "ar": "الروضة",
+   "lat": 21.56,
+   "lon": 39.16
+  },
+  {
+   "city": "jeddah",
+   "en": "Al Andalus",
+   "ar": "الأندلس",
+   "lat": 21.53,
+   "lon": 39.17
+  },
+  {
+   "city": "jeddah",
+   "en": "Al Zahra",
+   "ar": "الزهراء",
+   "lat": 21.59,
+   "lon": 39.14
+  },
+  {
+   "city": "jeddah",
+   "en": "Al Shati",
+   "ar": "الشاطئ",
+   "lat": 21.6,
+   "lon": 39.11
+  },
+  {
+   "city": "jeddah",
+   "en": "Al Salamah",
+   "ar": "السلامة",
+   "lat": 21.59,
+   "lon": 39.155
+  },
+  {
+   "city": "jeddah",
+   "en": "Al Balad",
+   "ar": "البلد",
+   "lat": 21.485,
+   "lon": 39.187
+  },
+  {
+   "city": "jeddah",
+   "en": "Obhur",
+   "ar": "أبحر",
+   "lat": 21.73,
+   "lon": 39.1
+  },
+  {
+   "city": "jeddah",
+   "en": "Al Hamra",
+   "ar": "الحمراء",
+   "lat": 21.515,
+   "lon": 39.16
+  },
+  {
+   "city": "dammam",
+   "en": "Al Faisaliyah",
+   "ar": "الفيصلية",
+   "lat": 26.41,
+   "lon": 50.05
+  },
+  {
+   "city": "khobar",
+   "en": "Al Aqrabiyah",
+   "ar": "العقربية",
+   "lat": 26.29,
+   "lon": 50.2
+  },
+  {
+   "city": "khobar",
+   "en": "Corniche Khobar",
+   "ar": "كورنيش الخبر",
+   "lat": 26.28,
+   "lon": 50.215
+  },
+  {
+   "city": "dubai",
+   "en": "Business Bay",
+   "ar": "الخليج التجاري",
+   "lat": 25.185,
+   "lon": 55.265
+  },
+  {
+   "city": "dubai",
+   "en": "DIFC",
+   "ar": "مركز دبي المالي العالمي",
+   "lat": 25.21,
+   "lon": 55.28
+  },
+  {
+   "city": "dubai",
+   "en": "Dubai Internet City",
+   "ar": "مدينة دبي للإنترنت",
+   "lat": 25.095,
+   "lon": 55.16
+  }
+ ]
+}

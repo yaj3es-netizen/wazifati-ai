@@ -1,0 +1,31 @@
+{
+  "extName": {
+    "message": "وظيفتي AI | Wazifati AI – مساعدك الذكي للتوظيف"
+  },
+  "extShortName": {
+    "message": "وظيفتي AI"
+  },
+  "extDescription": {
+    "message": "ابحث عن وظائف وعبّئ نماذج التقديم (حتى Google وMicrosoft Forms) وتابع طلباتك بالعربية أو الإنجليزية. أنت من يضغط إرسال."
+  },
+  "actionTitle": {
+    "message": "افتح وظيفتي AI"
+  },
+  "cmdFill": {
+    "message": "املأ نموذج التقديم في هذه الصفحة (أنت تراجع وترسل)"
+  },
+  "notifFollowTitle": {
+    "message": "تذكير بالمتابعة"
+  },
+  "notifFollowBody": {
+    "message": "حان وقت متابعة طلبك لوظيفة $ROLE$ في $COMPANY$.",
+    "placeholders": {
+      "ROLE": {
+        "content": "$1"
+      },
+      "COMPANY": {
+        "content": "$2"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Data Analyst – Tamara Careers</title>
+<style>body{font:15px system-ui;max-width:640px;margin:20px auto;padding:0 16px}label{display:block;margin:12px 0 4px;font-weight:600}input,textarea,select{width:100%;padding:8px;box-sizing:border-box}.row{display:flex;gap:12px}.row>div{flex:1}</style></head>
+<body>
+<h1>Apply: Data Analyst</h1>
+<form id="apply" onsubmit="event.preventDefault(); window.__submitted = true;">
+  <div class="row"><div><label for="fn">First name</label><input id="fn" name="first_name"></div><div><label for="ln">Last name</label><input id="ln" name="last_name"></div></div>
+  <label for="em">Email</label><input id="em" name="email" type="email">
+  <label for="ph">Phone</label><input id="ph" name="phone" type="tel">
+  <label for="cv">Resume/CV</label><input id="cv" name="resume" type="file" accept=".pdf,.doc,.docx">
+  <label for="cl">Cover letter</label><textarea id="cl" name="cover_letter" rows="5"></textarea>
+  <label for="q1">Are you legally authorised to work in Saudi Arabia?</label><input id="q1" name="q_auth">
+  <label for="q2">What is your notice period?</label><input id="q2" name="q_notice">
+  <label for="q3">Do you hold a valid SCFHS licence?</label><input id="q3" name="q_scfhs">
+  <label><input id="consent" type="checkbox" style="width:auto"> I agree to the privacy policy</label>
+  <button id="submit" type="submit">Submit application</button>
+</form>
+<script>document.getElementById('cv').addEventListener('change', (e) => { window.__cvChange = (e.target.files[0] || {}).name || ''; });</script>
+</body></html>

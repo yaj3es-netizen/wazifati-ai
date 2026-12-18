@@ -1,0 +1,10 @@
+/* Wazifati AI – toolbar popup (compact). */
+body.popup { width: 340px; min-width: 340px; padding-block-end: 0; }
+body.popup main { padding: 12px 14px 4px; }
+.pp-hello { font-size: 15px; font-weight: 600; margin: 2px 0 10px; }
+body.popup .bigbtn { min-height: 76px; margin-block-end: 8px; }
+body.popup .bigbtn strong { font-size: 16.5px; }
+.pp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+.pp-actions button { font-size: 13px; }
+.pp-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px 12px; border-block-start: 1px solid var(--line); margin-block-start: 8px; }
+body.popup .lead { color: var(--text); }

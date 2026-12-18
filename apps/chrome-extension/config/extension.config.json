@@ -1,0 +1,7 @@
+{
+  "_comment": "Operator defaults baked into the extension by `node tools/build.mjs` (copied to extension/config.json). backendUrl: public origin of your Wazifati backend, e.g. https://wazifati.example.com (https only; http allowed for localhost). dashboardUrl: where users open the dashboard (defaults to backendUrl). googleClientId: optional fallback when /api/config has no google_extension_client_id. Users can still change the backend address in Options.",
+  "backendUrl": "",
+  "dashboardUrl": "",
+  "googleClientId": "",
+  "googleAuthUrl": "https://accounts.google.com/o/oauth2/v2/auth"
+}

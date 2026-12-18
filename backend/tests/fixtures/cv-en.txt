@@ -1,0 +1,29 @@
+SARA AL-QAHTANI
+Riyadh, Saudi Arabia | +966 55 123 4567 | sara.qahtani@example.com
+linkedin.com/in/sara-qahtani | github.com/saraq | https://saraq.dev
+
+Professional Summary
+Fresh Computer Science graduate passionate about data analysis and software development.
+
+Education
+Bachelor of Science in Computer Science, King Saud University, Riyadh
+2019 - 2023
+GPA: 4.6/5.0
+
+Experience
+Data Analyst Intern – Saudi Telecom Company (stc), Riyadh
+Jun 2022 - Aug 2022
+- Built Power BI dashboards for customer churn
+Teaching Assistant – King Saud University
+2023 - 2024
+
+Skills
+Python, SQL, Power BI, Excel, Tableau, JavaScript, Git, Machine Learning
+
+Certifications
+Google Data Analytics Certificate
+
+Languages
+Arabic (native), English (fluent)
+
+Nationality: Saudi

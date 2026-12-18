@@ -1,0 +1,263 @@
+{
+ "verified": "2026-12-17",
+ "boards": [
+  {
+   "provider": "greenhouse",
+   "token": "tamara",
+   "name": "Tamara",
+   "region": "GCC"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "careem",
+   "name": "Careem",
+   "region": "GCC"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "deliveroo",
+   "name": "Deliveroo",
+   "region": "GCC/EU"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "stripe",
+   "name": "Stripe",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "airbnb",
+   "name": "Airbnb",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "gitlab",
+   "name": "GitLab",
+   "region": "Remote"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "figma",
+   "name": "Figma",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "cloudflare",
+   "name": "Cloudflare",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "databricks",
+   "name": "Databricks",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "datadog",
+   "name": "Datadog",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "mongodb",
+   "name": "MongoDB",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "elastic",
+   "name": "Elastic",
+   "region": "Remote"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "okta",
+   "name": "Okta",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "canonical",
+   "name": "Canonical",
+   "region": "Remote"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "celonis",
+   "name": "Celonis",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "hellofresh",
+   "name": "HelloFresh",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "coinbase",
+   "name": "Coinbase",
+   "region": "Remote"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "reddit",
+   "name": "Reddit",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "twilio",
+   "name": "Twilio",
+   "region": "Remote"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "vercel",
+   "name": "Vercel",
+   "region": "Remote"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "zscaler",
+   "name": "Zscaler",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "samsara",
+   "name": "Samsara",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "duolingo",
+   "name": "Duolingo",
+   "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "dropbox",
+   "name": "Dropbox",
+   "region": "Remote"
+  },
+  {
+   "provider": "lever",
+   "token": "palantir",
+   "name": "Palantir",
+   "region": "Global"
+  },
+  {
+   "provider": "lever",
+   "token": "zoox",
+   "name": "Zoox",
+   "region": "Global"
+  },
+  {
+   "provider": "lever",
+   "token": "binance",
+   "name": "Binance",
+   "region": "Remote"
+  },
+  {
+   "provider": "lever",
+   "token": "metabase",
+   "name": "Metabase",
+   "region": "Remote"
+  },
+  {
+   "provider": "lever",
+   "token": "outreach",
+   "name": "Outreach",
+   "region": "Global"
+  },
+  {
+   "provider": "lever",
+   "token": "ro",
+   "name": "Ro",
+   "region": "US"
+  },
+  {
+   "provider": "smartrecruiters",
+   "token": "DeliveryHero",
+   "name": "Delivery Hero (HungerStation, talabat)",
+   "region": "GCC"
+  },
+  {
+   "provider": "smartrecruiters",
+   "token": "BoschGroup",
+   "name": "Bosch",
+   "region": "Global/GCC"
+  },
+  {
+   "provider": "smartrecruiters",
+   "token": "Veolia",
+   "name": "Veolia",
+   "region": "Global/GCC"
+  },
+  {
+   "provider": "smartrecruiters",
+   "token": "Devoteam",
+   "name": "Devoteam",
+   "region": "Global/GCC"
+  },
+  {
+   "provider": "smartrecruiters",
+   "token": "AbbVie",
+   "name": "AbbVie",
+   "region": "Global/GCC"
+  },
+  {
+   "provider": "smartrecruiters",
+   "token": "Accor",
+   "name": "Accor",
+   "region": "Global"
+  },
+  {
+   "provider": "smartrecruiters",
+   "token": "Sodexo",
+   "name": "Sodexo",
+   "region": "Global"
+  },
+  {
+   "provider": "smartrecruiters",
+   "token": "Experian",
+   "name": "Experian",
+   "region": "Global"
+  },
+  {
+   "provider": "smartrecruiters",
+   "token": "WesternDigital",
+   "name": "Western Digital",
+   "region": "Global"
+  },
+  {
+   "provider": "smartrecruiters",
+   "token": "Canva",
+   "name": "Canva",
+   "region": "Global"
+  },
+  {
+   "provider": "workable",
+   "token": "salla",
+   "name": "Salla",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "foodics",
+   "name": "Foodics",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "lucidya",
+   "name": "Lucidya",
+   "region": "GCC"
+  }
+ ]
+}

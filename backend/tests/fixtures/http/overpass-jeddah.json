@@ -1,0 +1,41 @@
+{
+ "version": 0.6,
+ "elements": [
+  {
+   "type": "node",
+   "id": 9001,
+   "lat": 21.5433,
+   "lon": 39.1728,
+   "tags": {
+    "name": "Red Sea Trading Co.",
+    "name:ar": "شركة البحر الأحمر للتجارة",
+    "office": "company",
+    "website": "https://www.redsea-trading.sa",
+    "phone": "+966 12 555 0100"
+   }
+  },
+  {
+   "type": "way",
+   "id": 9002,
+   "center": {
+    "lat": 21.5602,
+    "lon": 39.169
+   },
+   "tags": {
+    "name": "Al Andalus Medical Center",
+    "amenity": "hospital",
+    "email": "info@andalus-med.sa"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9003,
+   "lat": 21.5,
+   "lon": 39.2,
+   "tags": {
+    "name": "Jeddah Logistics Hub",
+    "office": "logistics"
+   }
+  }
+ ]
+}

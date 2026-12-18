@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SmartRecruiters mock (shadow DOM web components)</title></head>
+<body><oneclick-ui><form onsubmit="window.__submitted=true;return false;">
+<spl-form-field id="sr-first"></spl-form-field><spl-form-field id="sr-last"></spl-form-field>
+<spl-form-field id="sr-email"></spl-form-field><spl-form-field id="sr-confirm"></spl-form-field>
+<spl-form-field id="sr-phone"></spl-form-field><spl-form-field id="sr-loc"></spl-form-field>
+<spl-form-field id="sr-li"></spl-form-field>
+<button type="submit">Send</button></form></oneclick-ui>
+<script>
+const defs = { 'sr-first': ['first-name-input', 'First name'], 'sr-last': ['last-name-input', 'Last name'], 'sr-email': ['email-input', 'Email'], 'sr-confirm': ['confirm-email-input', 'Confirm your email'], 'sr-phone': ['phone-number-input', 'Phone number'], 'sr-loc': ['location-input', 'City'], 'sr-li': ['linkedin-input', 'LinkedIn profile'] };
+for (const [host, [id, label]] of Object.entries(defs)) {
+  const el = document.getElementById(host); const sh = el.attachShadow({ mode: 'open' });
+  sh.innerHTML = `<label for="${id}">${label}</label><input id="${id}" type="text">`;
+}
+</script></body></html>

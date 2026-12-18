@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>وظيفتي AI | Wazifati AI</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/options.css">
+  <script type="module" src="js/options.js"></script>
+</head>
+<body class="options">
+  <header class="topbar">
+    <img src="icons/icon48.png" alt="" width="30" height="30" class="logo-sm">
+    <div class="brand"><strong data-i18n="appName">وظيفتي AI</strong><span class="muted small" data-i18n="tagline"></span></div>
+    <a href="help.html" class="ghost icon" data-i18n-title="help" data-i18n-aria="help">?</a>
+  </header>
+  <main class="op-main">
+    <h1 data-i18n="opTitle"></h1>
+    <section class="op-section">
+      <h2 data-i18n="opGeneral"></h2>
+      <div class="grid">
+        <label><span data-i18n="stLanguage"></span><select id="opLang"><option value="ar">العربية</option><option value="en">English</option></select></label>
+        <label><span data-i18n="stTheme"></span><select id="opTheme"><option value="system" data-i18n="thSystem"></option><option value="light" data-i18n="thLight"></option><option value="dark" data-i18n="thDark"></option></select></label>
+      </div>
+    </section>
+    <section class="op-section op-cloud">
+      <div id="opCloudCard"></div>
+    </section>
+    <section class="op-section">
+      <h2 data-i18n="opData"></h2>
+      <p class="small" data-i18n="opDataText"></p>
+      <p class="muted small" data-i18n="opMore"></p>
+      <button id="opPanel" class="ghost" type="button" data-i18n="opOpenPanel"></button>
+      <p class="small op-links"><a href="privacy.html" data-i18n="stPrivacyPolicy"></a> · <a href="help.html" data-i18n="stHelp"></a> · <span id="opVersion" class="muted"></span></p>
+    </section>
+  </main>
+</body>
+</html>

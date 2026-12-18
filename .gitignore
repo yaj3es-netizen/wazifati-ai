@@ -1,0 +1,17 @@
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+.env
+.env*.local
+.next/
+out/
+test-results/
+playwright-report/
+*.tsbuildinfo
+*.log
+*.db
+dump.rdb
+tmp/
+apps/web/test-output/*.log
+apps/chrome-extension/test-output/

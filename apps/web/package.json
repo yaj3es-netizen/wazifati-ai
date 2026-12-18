@@ -1,0 +1,37 @@
+{
+  "name": "@wazifati/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "mock": "node mock/server.mjs",
+    "test:e2e": "playwright test",
+    "bundle": "node scripts/bundle-size.mjs",
+    "check": "npm run typecheck && npm run lint && npm run build && npm run bundle && npm run test:e2e"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans-arabic": "5.3.1",
+    "next": "16.5.3",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^22",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,30 @@
+{
+ "query": "x",
+ "results": [
+  {
+   "title": "Financial Accountant - Careem",
+   "url": "https://job-boards.greenhouse.io/careem/jobs/7000001",
+   "content": "Dubai"
+  },
+  {
+   "title": "Almarai hiring Accountant in Jeddah, Makkah, Saudi Arabia | LinkedIn",
+   "url": "https://sa.linkedin.com/jobs/view/accountant-at-almarai-4012345678",
+   "content": "Accountant - Jeddah, Saudi Arabia"
+  },
+  {
+   "title": "وظائف شاغرة - محاسب - جدة",
+   "url": "https://careers.hijaz-holding.sa/jobs/accountant-jeddah",
+   "content": "قدم الآن"
+  },
+  {
+   "title": "Best CV templates",
+   "url": "https://example.org/blog",
+   "content": "not a job"
+  },
+  {
+   "title": "Accounting jobs in Jeddah - Bayt.com",
+   "url": "https://www.bayt.com/en/saudi-arabia/jobs/accounting-jobs-in-jeddah/",
+   "content": "list page"
+  }
+ ]
+}

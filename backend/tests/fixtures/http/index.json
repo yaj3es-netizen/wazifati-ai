@@ -1,0 +1,312 @@
+[
+ {
+  "method": "GET",
+  "match": "boards-api\\.greenhouse\\.io/v1/boards/tamara/jobs",
+  "file": "gh-tamara.json"
+ },
+ {
+  "method": "GET",
+  "match": "boards-api\\.greenhouse\\.io/v1/boards/careem/jobs",
+  "file": "gh-careem.json"
+ },
+ {
+  "method": "GET",
+  "match": "api\\.lever\\.co/v0/postings/palantir",
+  "file": "lever-palantir.json"
+ },
+ {
+  "method": "GET",
+  "match": "apply\\.workable\\.com/api/v1/widget/accounts/salla",
+  "file": "workable-salla.json"
+ },
+ {
+  "method": "GET",
+  "match": "api\\.smartrecruiters\\.com/v1/companies/DeliveryHero/postings\\?limit=100&offset=0",
+  "file": "smartrecruiters-deliveryhero-sa.json"
+ },
+ {
+  "method": "GET",
+  "match": "api\\.ashbyhq\\.com/posting-api/job-board/ramp",
+  "file": "ashby-ramp.json"
+ },
+ {
+  "method": "POST",
+  "match": "overpass-api\\.de/api/interpreter",
+  "file": "overpass-jeddah.json"
+ },
+ {
+  "method": "GET",
+  "match": "^https://www\\.redsea-trading\\.sa/?$",
+  "file": "redsea-home.html",
+  "content_type": "text/html; charset=utf-8"
+ },
+ {
+  "method": "GET",
+  "match": "^https://www\\.redsea-trading\\.sa/careers",
+  "file": "redsea-careers.html",
+  "content_type": "text/html; charset=utf-8"
+ },
+ {
+  "method": "GET",
+  "match": "^https://www\\.redsea-trading\\.sa/contact",
+  "file": "redsea-contact.html",
+  "content_type": "text/html; charset=utf-8"
+ },
+ {
+  "method": "GET",
+  "match": "^https://careers\\.hijaz-holding\\.sa/jobs/",
+  "file": "hijaz-job.html",
+  "content_type": "text/html; charset=utf-8"
+ },
+ {
+  "method": "GET",
+  "match": "^http://searxng\\.test/search",
+  "file": "searx-results.json"
+ },
+ {
+  "method": "POST",
+  "match": "^https://oauth2\\.googleapis\\.com/token",
+  "body": {
+   "access_token": "ya29.test-access",
+   "refresh_token": "1//test-refresh",
+   "expires_in": 3599,
+   "scope": "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/gmail.send",
+   "token_type": "Bearer",
+   "id_token": "x"
+  }
+ },
+ {
+  "method": "GET",
+  "match": "^https://openidconnect\\.googleapis\\.com/v1/userinfo",
+  "body": {
+   "sub": "1098765432100",
+   "email": "mohammed.otaibi@gmail.com",
+   "email_verified": true,
+   "name": "محمد العتيبي"
+  }
+ },
+ {
+  "method": "GET",
+  "match": "^https://oauth2\\.googleapis\\.com/tokeninfo",
+  "body": {
+   "aud": "ext-client.apps.googleusercontent.com",
+   "azp": "ext-client.apps.googleusercontent.com",
+   "sub": "1098765432100",
+   "email": "mohammed.otaibi@gmail.com",
+   "expires_in": "3500"
+  }
+ },
+ {
+  "method": "POST",
+  "match": "^https://oauth2\\.googleapis\\.com/revoke",
+  "body": {}
+ },
+ {
+  "method": "POST",
+  "match": "^https://gmail\\.googleapis\\.com/gmail/v1/users/me/messages/send",
+  "body": {
+   "id": "18d0f1c2a3b4c5d6",
+   "threadId": "18d0f1c2a3b4c5d6",
+   "labelIds": [
+    "SENT"
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "match": "^https://gmail\\.googleapis\\.com/gmail/v1/users/me/messages\\?",
+  "body": {
+   "messages": [
+    {
+     "id": "r1",
+     "threadId": "18d0f1c2a3b4c5d6"
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "match": "^https://gmail\\.googleapis\\.com/gmail/v1/users/me/messages/r1",
+  "body": {
+   "id": "r1",
+   "threadId": "18d0f1c2a3b4c5d6",
+   "snippet": "نود دعوتك لإجراء مقابلة يوم الأحد القادم",
+   "payload": {
+    "headers": [
+     {
+      "name": "From",
+      "value": "HR <careers@redsea-trading.sa>"
+     },
+     {
+      "name": "Subject",
+      "value": "دعوة لمقابلة - محاسب"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "method": "POST",
+  "match": "^https://graph\\.facebook\\.com/v\\d+\\.0/\\d+/messages",
+  "body": {
+   "messaging_product": "whatsapp",
+   "contacts": [
+    {
+     "input": "966501234567",
+     "wa_id": "966501234567"
+    }
+   ],
+   "messages": [
+    {
+     "id": "wamid.HBgLTEST"
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "match": "^https://api\\.hunter\\.io/v2/domain-search",
+  "body": {
+   "data": {
+    "domain": "redsea-trading.sa",
+    "emails": [
+     {
+      "value": "noura.hr@redsea-trading.sa",
+      "type": "personal",
+      "confidence": 94,
+      "first_name": "Noura",
+      "last_name": "Alharbi",
+      "position": "Talent Acquisition Specialist",
+      "department": "hr",
+      "sources": [
+       {
+        "domain": "redsea-trading.sa",
+        "uri": "https://www.redsea-trading.sa/team"
+       }
+      ],
+      "verification": {
+       "status": "valid"
+      }
+     },
+     {
+      "value": "guess@redsea-trading.sa",
+      "type": "generic",
+      "confidence": 40,
+      "position": null,
+      "sources": [],
+      "verification": {
+       "status": "unknown"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "method": "POST",
+  "match": "^https://api\\.apollo\\.io/api/v1/mixed_people/api_search",
+  "body": {
+   "people": [
+    {
+     "id": "p1",
+     "name": "Khalid A.",
+     "title": "Recruitment Manager"
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "match": "^https://places\\.googleapis\\.com/v1/places/ChIJ",
+  "body": {
+   "id": "ChIJTEST",
+   "formattedAddress": "Al Rawdah, Jeddah Saudi Arabia",
+   "location": {
+    "latitude": 21.5641,
+    "longitude": 39.1542
+   },
+   "addressComponents": [
+    {
+     "longText": "Jeddah",
+     "shortText": "Jeddah",
+     "types": [
+      "locality"
+     ]
+    },
+    {
+     "longText": "Saudi Arabia",
+     "shortText": "SA",
+     "types": [
+      "country"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "method": "POST",
+  "match": "^https://places\\.googleapis\\.com/v1/places:autocomplete",
+  "body": {
+   "suggestions": [
+    {
+     "placePrediction": {
+      "placeId": "ChIJTEST",
+      "text": {
+       "text": "الروضة، جدة السعودية"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "method": "POST",
+  "match": "^https://places\\.googleapis\\.com/v1/places:searchText",
+  "body": {
+   "places": [
+    {
+     "id": "PL1",
+     "displayName": {
+      "text": "Red Sea Trading Co."
+     },
+     "formattedAddress": "Jeddah",
+     "location": {
+      "latitude": 21.5433,
+      "longitude": 39.1728
+     },
+     "websiteUri": "https://www.redsea-trading.sa",
+     "nationalPhoneNumber": "012 555 0100",
+     "primaryType": "corporate_office"
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "match": "^https://nominatim\\.openstreetmap\\.org/search",
+  "body": [
+   {
+    "osm_type": "relation",
+    "osm_id": 1,
+    "lat": "21.5641",
+    "lon": "39.1542",
+    "display_name": "الروضة، جدة، منطقة مكة المكرمة، السعودية",
+    "address": {
+     "city": "Jeddah",
+     "country_code": "sa"
+    }
+   }
+  ]
+ },
+ {
+  "method": "GET",
+  "match": "^https://nominatim\\.openstreetmap\\.org/reverse",
+  "body": {
+   "display_name": "حي الشاطئ، جدة، السعودية",
+   "address": {
+    "city": "Jeddah",
+    "country_code": "sa"
+   }
+  }
+ }
+]

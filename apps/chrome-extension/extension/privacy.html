@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>وظيفتي AI | Wazifati AI – Privacy policy</title><link rel="stylesheet" href="css/page.css"></head>
+<body><div class="page"><section>
+<h1 id="وظيفتي-ai--wazifati-ai--privacy-policy-chrome-extension">وظيفتي
+AI | Wazifati AI – Privacy Policy (Chrome extension)</h1>
+<p><strong>Effective date:</strong> 18 December 2026 · <strong>Applies
+to:</strong> the "Wazifati AI" Chrome extension, version 1.0.0 and
+later.</p>
+<p>Wazifati AI helps job seekers in Saudi Arabia and the Gulf find jobs,
+fill job applications faster and track them, in Arabic and English. It
+works <strong>fully on your device</strong> by default. Connecting it to
+a Wazifati cloud account is <strong>optional</strong>.</p>
+<h2 id="1-summary">1. Summary</h2>
+<ul>
+<li>Without a cloud connection the extension has <strong>no servers, no
+accounts, no analytics, no advertising and no tracking</strong>.
+Everything you enter is stored <strong>only in your browser</strong>
+(<code>chrome.storage.local</code>).</li>
+<li>Your CV file is read <strong>locally</strong> in your browser and is
+never uploaded by the extension.</li>
+<li>The extension <strong>never submits job applications</strong> and
+<strong>never sends emails or WhatsApp messages for you</strong>. It
+fills fields when you press a button (or the shortcut, or a step of a
+form you switched "auto-fill each step" on for), highlights them, and
+<strong>you</strong> review and press Submit / Send.</li>
+<li><strong>Optional Wazifati cloud:</strong> only if you press "Sign in
+with Google" or enter a pairing code, the extension connects to the
+Wazifati server address shown in Settings (set by the service operator,
+or typed by you). See section 4.</li>
+<li><strong>Optional AI</strong> is off by default. Chrome's built-in AI
+runs on your device. Cloud AI providers are used only with <strong>your
+own key</strong> and only when you press an AI button. No shared keys
+are bundled.</li>
+<li>The answer bank saves an answer you typed into a form <strong>only
+after you agree</strong> (or automatically, if you choose that), and
+never stores passwords, card numbers or ID/Iqama numbers.</li>
+</ul>
+<h2 id="2-data-the-extension-handles">2. Data the extension handles</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Data</th>
+<th>Where it is kept</th>
+<th>Who it is sent to</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CV file</td>
+<td>Neither the file nor its full text is stored; only the profile
+fields extracted from it.</td>
+<td>Nobody (parsed locally with pdf.js / mammoth.js)</td>
+</tr>
+<tr class="even">
+<td>Profile (name, email, phone, city, nationality, ID/Iqama type,
+notice period, expected salary, education, GPA, skills, experience,
+links, optional gender, cover letter)</td>
+<td><code>chrome.storage.local</code></td>
+<td>Only to the web page <strong>you</strong> choose to fill, at the
+moment you fill it</td>
+</tr>
+<tr class="odd">
+<td>Keywords and chosen locations</td>
+<td><code>chrome.storage.local</code></td>
+<td>Put into search links <strong>you</strong> open (e.g. a Bayt or
+LinkedIn search page)</td>
+</tr>
+<tr class="even">
+<td>Tracked applications, notes, reminders, answer bank</td>
+<td><code>chrome.storage.local</code></td>
+<td>The page you fill; the AI provider you enabled, only when you press
+an AI button</td>
+</tr>
+<tr class="odd">
+<td>Settings, optional AI keys</td>
+<td><code>chrome.storage.local</code> (keys and the cloud session are
+excluded from backup files)</td>
+<td>Each AI key only to its own provider</td>
+</tr>
+<tr class="even">
+<td><strong>Cloud session</strong> (only if you connect): server
+address, a session token, your account email/name, last sync time</td>
+<td><code>chrome.storage.local</code></td>
+<td>Only to that Wazifati server</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-network-requests">3. Network requests</h2>
+<ol type="1">
+<li><strong>Public job feeds:</strong> when you look for jobs (and once
+a day for the optional "new jobs" message), the extension downloads
+public listings from <code>boards-api.greenhouse.io</code>,
+<code>api.lever.co</code> and <code>api.smartrecruiters.com</code>.
+These requests contain <strong>no personal data</strong>.</li>
+<li><strong>Optional AI:</strong> Chrome built-in AI runs on-device.
+Cloud providers you enable (Google AI Studio, Groq, OpenRouter,
+Cerebras, Mistral or your own OpenAI-compatible endpoint) receive a
+short prompt (a summary of your profile plus the question, job or text
+concerned) only when you press an AI button, using your own key. Their
+own privacy policies apply.</li>
+<li><strong>Optional Wazifati cloud:</strong> see section 4.</li>
+<li><strong>Pages you open</strong> (search links, Gmail compose,
+<code>wa.me</code>) open in normal tabs and are governed by those sites'
+policies.</li>
+</ol>
+<p>The extension loads <strong>no remote code</strong> and makes no
+other requests.</p>
+<h2 id="4-optional-wazifati-cloud-connection">4. Optional Wazifati cloud
+connection</h2>
+<p>Nothing in this section happens unless you connect.</p>
+<ul>
+<li><strong>Sign-in:</strong> "Sign in with Google" opens Google's own
+sign-in window through <code>chrome.identity.launchWebAuthFlow</code>
+and asks only for your basic profile and email
+(<code>openid email profile</code>). The short-lived Google access token
+is sent once to the Wazifati server
+(<code>POST /api/auth/extension/token</code>), which checks it with
+Google and returns a Wazifati session token. Alternatively you can type
+a 6-character pairing code shown on your Wazifati dashboard
+(<code>POST /api/auth/extension/exchange</code>). The extension never
+sees your Google password.</li>
+<li><strong>What is sent to the Wazifati server, and when:</strong>
+<ul>
+<li>when you connect or press "Sync profile": a request for your account
+and profile (<code>GET /api/me</code>, <code>GET /api/profile</code>) —
+the extension <strong>receives</strong> data and fills only empty fields
+of your local profile; nothing you typed locally is overwritten;</li>
+<li>when you press "Fill this page" (or the shortcut / auto-fill step)
+on an application page: the <strong>address of that page</strong>
+(<code>GET /api/extension/prepared?url=…</code>) so the server can
+return the application it prepared for that job; if it returns your CV
+file, the extension downloads it
+(<code>GET /api/extension/resume/…</code>) and attaches it to the page's
+CV upload field;</li>
+<li>after a fill: a small event (<code>filled</code>, the page address,
+the application id, a time) — and <code>submitted</code> <strong>only
+when you press "I submitted it"</strong>
+(<code>POST /api/extension/sync</code>);</li>
+<li>when you disconnect: a sign-out request
+(<code>POST /api/auth/logout</code>), then the session token is deleted
+from your browser.</li>
+</ul></li>
+<li>The extension <strong>never</strong> asks the server about LinkedIn,
+Indeed, Bayt, GulfTalent, Naukrigulf or Jadarat pages, and does not fill
+them.</li>
+<li>What the Wazifati server stores and does with your data is described
+in the <strong>Wazifati service privacy policy</strong> published by the
+operator of that server (PDPL consent, export and deletion are available
+from the dashboard).</li>
+<li><strong>Permissions:</strong> connecting asks Chrome for access to
+that one server address and for the <code>identity</code> permission
+(Google sign-in). Both are optional and requested only when you press
+the button.</li>
+</ul>
+<h2 id="5-permissions-and-why-they-are-needed">5. Permissions and why
+they are needed</h2>
+<ul>
+<li><code>storage</code>: save your profile, keywords, tracker and
+settings on your device.</li>
+<li><code>sidePanel</code>: show the full Wazifati AI app in Chrome's
+side panel.</li>
+<li><code>activeTab</code> + <code>scripting</code>: when
+<strong>you</strong> press "Fill this page" (toolbar popup, side panel)
+or the shortcut, inject the autofill script into the current tab only;
+with "auto-fill each step" switched on for a tab, only that tab, until
+you switch it off or close it.</li>
+<li><code>alarms</code> + <code>notifications</code>: follow-up
+reminders and the optional daily "new jobs match you" message.</li>
+<li>Host access to <code>boards-api.greenhouse.io</code>,
+<code>api.lever.co</code>, <code>api.smartrecruiters.com</code>:
+download public job listings.</li>
+<li><strong>Optional, requested at runtime only:</strong> access to
+employer application sites you choose (Greenhouse, Lever, Workday,
+SmartRecruiters, Google Forms, Microsoft Forms or a specific careers
+site); the AI providers you enable; your Wazifati server address; and
+<code>identity</code> for Google sign-in.</li>
+</ul>
+<h2 id="6-what-the-extension-does-not-do">6. What the extension does not
+do</h2>
+<ul>
+<li>It does not sell, rent or share your data, or use it for advertising
+or credit decisions.</li>
+<li>It does not read, scrape or automate LinkedIn, Indeed, Bayt,
+GulfTalent, Naukrigulf or Jadarat; it only opens their search pages for
+you.</li>
+<li>It does not read your email, messages or browsing history, and never
+ticks consent/terms boxes for you.</li>
+</ul>
+<h2 id="7-your-control">7. Your control</h2>
+<ul>
+<li><strong>Export:</strong> Settings → "Download backup (JSON)";
+Tracker → JSON or CSV.</li>
+<li><strong>Delete:</strong> Settings → "Delete all my data" deletes
+everything stored by the extension (and signs out of the cloud).
+Uninstalling also deletes it. Cloud data is exported or deleted from the
+Wazifati dashboard (Privacy).</li>
+<li><strong>Disconnect:</strong> Options → Wazifati cloud → Disconnect,
+at any time. The extension keeps working on your device.</li>
+</ul>
+<h2 id="8-children">8. Children</h2>
+<p>Intended for job seekers aged 16 and over.</p>
+<h2 id="9-chrome-web-store-limited-use">9. Chrome Web Store Limited
+Use</h2>
+<p>The use of information received from Google APIs and Chrome extension
+APIs will adhere to the Chrome Web Store User Data Policy, including the
+Limited Use requirements.</p>
+<h2 id="10-changes-and-contact">10. Changes and contact</h2>
+<p>Changes are published with a new effective date and noted in the
+release notes. Questions: <a
+href="https://github.com/yaj3es-netizen/wazifati-ai/issues">https://github.com/yaj3es-netizen/wazifati-ai/issues</a>,
+or the contact address of the Wazifati service you use.</p>
+<hr />
+<div dir="rtl" lang="ar"><h2 id="سياسة-الخصوصية-ملخص-بالعربية">سياسة الخصوصية (ملخص
+بالعربية)</h2>
+<ul>
+<li><strong>تعمل الإضافة على جهازك بالكامل</strong> افتراضيًا: لا خوادم
+ولا حسابات ولا تحليلات ولا إعلانات. كل بياناتك محفوظة في متصفحك فقط
+(<code>chrome.storage.local</code>).</li>
+<li>تُقرأ سيرتك الذاتية <strong>محليًا</strong> ولا تُرفع من الإضافة.</li>
+<li><strong>لا تُرسل الإضافة طلبات التوظيف أبدًا</strong> ولا ترسل بريدًا
+أو رسائل واتساب نيابةً عنك؛ تعبّئ الحقول عند ضغطك، وأنت من يراجع ويضغط
+«إرسال».</li>
+<li><strong>سحابة وظيفتي اختيارية:</strong> فقط إذا ضغطت «تسجيل الدخول
+عبر Google» أو أدخلت رمز الربط، تتصل الإضافة بعنوان خادم وظيفتي الظاهر
+في الإعدادات. عندها تُرسل: طلب ملفك (لتعبئة الحقول الفارغة فقط)،
+و<strong>عنوان صفحة التقديم</strong> عند ضغطك «عبّئ هذه الصفحة» لجلب
+الطلب المجهّز وسيرتك، وحدثًا صغيرًا بعد التعبئة، وحدث «قُدّم» <strong>فقط
+عندما تضغط «قدّمت الطلب»</strong>. لا تسأل الخادم أبدًا عن صفحات LinkedIn
+وIndeed وبيت.كوم وGulfTalent وNaukrigulf وجدارات.</li>
+<li>تسجيل الدخول عبر Google يتم في نافذة Google نفسها؛ لا ترى الإضافة
+كلمة مرورك. يمكنك قطع الاتصال في أي وقت، وتبقى الإضافة تعمل على
+جهازك.</li>
+<li><strong>الذكاء الاصطناعي اختياري</strong> ومغلق افتراضيًا، ويعمل
+بمفاتيحك أنت فقط عند ضغط زر الذكاء الاصطناعي.</li>
+<li>التصدير والحذف: الإعدادات ← «تنزيل نسخة احتياطية» و«حذف جميع
+بياناتي». بيانات السحابة تُصدَّر أو تُحذف من لوحة وظيفتي (الخصوصية).</li>
+</ul>
+</div></section></div></body></html>
