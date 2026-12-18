@@ -32,10 +32,33 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 
+const SVGNS = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  bookmark: ['M18 21l-6-4-6 4V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z'],
+  external: ['M14 4h6v6', 'M20 4 11 13', 'M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10'],
+  search: ['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z', 'm20 20-3.5-3.5'],
+  inbox: ['M3 13h5l1.5 3h5L16 13h5', 'M5.5 5h13L21 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5V13z'],
+  chat: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
+  mail: ['M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'm3.5 7 8.5 6 8.5-6'],
+  trash: ['M4 7h16', 'M10 11v6M14 11v6', 'M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7', 'M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7'],
+  bell: ['M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z', 'M10 20a2 2 0 0 0 4 0'],
+};
+/** Inline stroke icon (static path data only – never user data). */
+function icon(name, size = 16) {
+  const svg = document.createElementNS(SVGNS, 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) svg.setAttribute(k, String(v));
+  for (const d of ICONS[name] || []) { const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d); svg.append(p); }
+  return svg;
+}
+/** Empty state: small icon + one line + (optionally) one button. */
+function emptyState(ic, text, btn) {
+  return h('li', { class: 'empty' }, h('span', { class: 'e-icon' }, icon(ic, 20)), h('span', { text }), btn ? h('button', { type: 'button', class: 'small', text: btn.text, onclick: btn.onclick }) : null);
+}
+
 const state = {
   dict: null, starterBoards: [], profile: {}, keywords: [], locations: ['saudi', 'remote'], tracker: [], settings: { ...DEFAULT_SETTINGS },
   customBoards: [], removedBoards: [], jobsCache: null, rawJobs: null, onboardingDone: false, trFilter: 'all', pendingOrigin: null, fetching: false, boardCache: new Map(),
-  answers: [], view: 'advanced', prevView: 'advanced', kit: null, aiOk: false, wzFamilies: new Set(), simpleSub: '',
+  answers: [], view: 'advanced', prevView: 'advanced', tab: 'profile', kit: null, aiOk: false, wzFamilies: new Set(), simpleSub: '', job: null, jobFrom: 'home',
 };
 
 function status(el, msg, kind = '') {
@@ -83,12 +106,13 @@ async function boot() {
   setLang(state.settings.lang || detectLang(navigator.language));
   applyTheme();
   wire();
+  state.tab = 'profile';
   renderAll();
   const params = new URLSearchParams(location.search);
   if (!state.onboardingDone) { showView('wizard'); wzGo(1); }
   else if (params.get('tab')) { showView('advanced'); switchTab(params.get('tab')); }
   else if (state.settings.simpleMode) { showView('home'); if (params.get('view') === 'jobs') startSimpleJobs(); }
-  else showView('advanced');
+  else switchTab('profile');
   refreshAiOk();
   refreshAutoStep();
 }
@@ -97,6 +121,8 @@ function applyTheme() {
   const th = state.settings.theme;
   const dark = th === 'dark' || (th === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const lbl = $('#themeLabel');
+  if (lbl) lbl.textContent = t(dark ? 'menuLight' : 'menuDark');
 }
 
 async function saveSettings(patch) {
@@ -106,7 +132,7 @@ async function saveSettings(patch) {
 
 function renderAll() {
   applyI18n(document, getLang());
-  ['#cvStatus', '#kwStatus', '#searchStatus', '#trStatus', '#orStatus', '#stStatus', '#boardStatus', '#aiStatus', '#homeStatus', '#kitStatus', '#ansStatus', '#nudgeStatus', '#wzCvStatus', '#wzStatus3'].forEach((s) => status(s, ''));
+  ['#cvStatus', '#kwStatus', '#searchStatus', '#trStatus', '#orStatus', '#stStatus', '#boardStatus', '#aiStatus', '#homeStatus', '#kitStatus', '#ansStatus', '#nudgeStatus', '#wzCvStatus', '#wzStatus3', '#wzGoStatus'].forEach((s) => status(s, ''));
   $('#versionText').textContent = t('version', { v: chrome.runtime.getManifest().version });
   renderProfile();
   renderKeywords();
@@ -120,36 +146,63 @@ function renderAll() {
   renderAnswers();
   renderHome();
   wzLabels();
+  applyTheme();
+  if (state.view === 'job' && state.job) renderJobView();
 }
 
-// ---------------- Tabs & onboarding ----------------
+// ---------------- Navigation ----------------
+// Bottom nav: Home · Search · Tracker · Profile · Settings. Keywords, Outreach and Answers are sub-pages of Search,
+// Tracker and Profile (their parent stays highlighted). Job detail and the apply kit are focused pages without the nav.
+const PARENT_TAB = { keywords: 'jobs', outreach: 'tracker', answers: 'profile' };
+
+function markNav(top) {
+  $$('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === top)));
+}
+
 function switchTab(name) {
+  if (name === 'home') { showSimpleSub(''); showView('home'); return; }
+  state.tab = name;
   if (state.view !== 'advanced') showView('advanced');
-  $$('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
-  $$('main > section[role=tabpanel]').forEach((s) => { s.hidden = s.id !== `tab-${name}`; });
+  else { $$('main > section[role=tabpanel]').forEach((s) => { s.hidden = s.id !== `tab-${name}`; }); markNav(PARENT_TAB[name] || name); window.scrollTo(0, 0); }
   if (name === 'jobs') renderJobsControls();
   if (name === 'outreach') { renderOutreachJobs(); if (!$('#orBody').value) regenOutreach(); }
   if (name === 'tracker') renderTracker();
   if (name === 'answers') renderAnswers();
 }
 
-/** Views: 'wizard' (first run), 'home' (simple mode), 'advanced' (tabs), 'kit' (apply kit). */
+/** Views: 'wizard' (first run), 'home', 'advanced' (Search/Tracker/Profile/Settings pages), 'job' (job detail), 'kit' (apply kit). */
 function showView(view) {
-  if (view !== state.view && view === 'kit') state.prevView = state.view;
+  if (view !== state.view && (view === 'kit' || view === 'job')) state.prevView = state.view;
   state.view = view;
+  closeMenu();
+  const focused = view === 'wizard' || view === 'kit' || view === 'job';
   document.body.classList.toggle('wz', view === 'wizard');
-  document.body.classList.toggle('simple', view === 'home' || view === 'kit' && state.prevView === 'home');
+  document.body.classList.toggle('nonav', focused);
   $('#wizard').hidden = view !== 'wizard';
   $('#home').hidden = view !== 'home';
   $('#kit').hidden = view !== 'kit';
+  $('#jobView').hidden = view !== 'job';
   const adv = view === 'advanced';
-  $$('main > section[role=tabpanel]').forEach((s) => { s.hidden = !adv || s.id !== `tab-${$('.tabs button[aria-selected="true"]')?.dataset.tab || 'profile'}`; });
-  $('.tabs').hidden = !adv;
-  $('.fillbar').hidden = !adv;
-  $('#modeToggle').hidden = view !== 'advanced';
-  $('#dashBtn').hidden = view === 'wizard';
+  $$('main > section[role=tabpanel]').forEach((s) => { s.hidden = !adv || s.id !== `tab-${state.tab}`; });
+  $('.tabs').hidden = focused;
+  $('.topbar').hidden = view === 'wizard';
+  markNav(view === 'home' ? 'home' : adv ? PARENT_TAB[state.tab] || state.tab : '');
   if (view === 'home') renderHome();
   window.scrollTo(0, 0);
+}
+
+function closeMenu() {
+  const m = $('#menu');
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  $('#menuBtn').setAttribute('aria-expanded', 'false');
+}
+function toggleMenu() {
+  const m = $('#menu');
+  const open = m.hidden;
+  m.hidden = !open;
+  $('#menuBtn').setAttribute('aria-expanded', String(open));
+  if (open) m.querySelector('[role=menuitem]')?.focus();
 }
 
 // ---------------- First run: one CV, one location, one click ----------------
@@ -345,6 +398,7 @@ function renderProfile() {
   const dl = $('#cityList');
   dl.replaceChildren(...state.dict.locations.filter((l) => l.id !== 'remote').map((l) => h('option', { value: getLang() === 'ar' ? l.ar : l.en })));
   renderCompleteness();
+  $('#cvName').textContent = p.cvFileName || t('cvTitle');
 }
 
 function readProfileForm() {
@@ -438,11 +492,11 @@ const SRC_LABEL = { cv: 'srcCv', dictionary: 'srcDictionary', graduate: 'srcGrad
 
 function renderKeywords() {
   const box = $('#kwChips');
-  if (!state.keywords.length) { box.replaceChildren(h('p', { class: 'muted small', text: t('kwEmpty') })); return; }
-  box.replaceChildren(...state.keywords.map((k, i) => h('span', { class: `chip${k.on ? ' on' : ''}`, role: 'button', tabindex: '0', 'aria-pressed': String(!!k.on), dir: 'auto',
+  if (!state.keywords.length) { box.replaceChildren(h('p', { class: 'subtle', text: t('kwEmpty') })); return; }
+  box.replaceChildren(...state.keywords.map((k, i) => h('span', { class: `chip${k.on ? ' on' : ''}`, role: 'button', tabindex: '0', 'aria-pressed': String(!!k.on), dir: 'auto', title: t(SRC_LABEL[k.source] || 'srcManual'),
     onclick: (e) => { if (e.target.closest('.x')) return; k.on = !k.on; saveKeywords(); },
     onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); k.on = !k.on; saveKeywords(); } } },
-  k.term, h('span', { class: 'src', text: t(SRC_LABEL[k.source] || 'srcManual') }),
+  k.term,
   h('button', { class: 'x', type: 'button', 'aria-label': `${t('remove')} ${k.term}`, text: '×', onclick: () => { state.keywords.splice(i, 1); saveKeywords(); } }))));
 }
 
@@ -496,7 +550,7 @@ function renderJobsControls() {
   const locs = [...sel, ...allLocations().filter((l) => !sel.includes(l))];
   ls.replaceChildren(...locs.map((l) => h('option', { value: l.id, text: ar ? l.ar : l.en })));
   if (prevL) ls.value = prevL;
-  $('#boardButtons').replaceChildren(...Object.keys(BOARD_LABELS).map((key) => h('button', { type: 'button', class: 'ghost', dataset: { board: key }, text: `↗ ${BOARD_LABELS[key]}`, onclick: () => openBoardSearch(key) })));
+  $('#boardButtons').replaceChildren(...Object.keys(BOARD_LABELS).map((key) => h('button', { type: 'button', dataset: { board: key }, text: BOARD_LABELS[key], onclick: () => openBoardSearch(key) })));
   $('#liveHint').textContent = t('liveHint', { n: activeBoards().length });
 }
 
@@ -531,31 +585,43 @@ function renderJobs() {
   if (!state.rawJobs && !state.jobsCache) { list.replaceChildren(); return; }
   if (!state.fetching) {
     const errs = state.jobsCache?.errors || 0;
-    status('#jobsStatus', ranked.length ? `${t('results', { n: ranked.length })}${state.jobsCache?.at ? ' · ' + t('lastUpdated', { t: fmtDate(state.jobsCache.at) }) : ''}${errs ? ' · ' + t('fetchErrors', { n: errs }) : ''}` : t('noResults'), ranked.length ? 'ok' : '');
+    status('#jobsStatus', ranked.length ? [t('results', { n: ranked.length }), state.jobsCache?.at ? fmtDate(state.jobsCache.at) : '', errs ? t('fetchErrors', { n: errs }) : ''].filter(Boolean).join(' · ') : '', '');
   }
-  list.replaceChildren(...ranked.slice(0, 150).map((j) => {
-    const tracked = isTracked(state.tracker, j.url);
-    const s = j.match?.score ?? 0;
-    return h('li', { class: 'card' },
-      h('div', { class: 'title' }, h('span', { dir: 'auto', text: j.title }), h('span', { class: `score${jobScoreClass(s)}`, title: t('match'), text: `${s}%` })),
-      h('div', { class: 'meta', dir: 'auto', text: [j.company, j.location, j.date ? fmtDate(j.date) : ''].filter(Boolean).join(' · ') }),
-      j.match?.keywordHits?.length || j.match?.skills?.length ? h('div', { class: 'tags' }, ...[...new Set([...(j.match.keywordHits || []), ...(j.match.skills || [])])].slice(0, 5).map((x) => h('span', { class: 'tag', dir: 'auto', text: x }))) : null,
-      h('div', { class: 'actions' },
-        h('button', { type: 'button', class: 'ghost small', text: t('open'), onclick: () => openTab(j.url) }),
-        h('button', { type: 'button', class: `small ${tracked ? 'ghost' : 'primary'}`, text: tracked ? t('savedTracker') : t('saveTracker'), disabled: tracked, onclick: (e) => saveJobToTracker(j, e.target) }),
-        h('button', { type: 'button', class: 'ghost small kit-btn', text: t('applyKit'), onclick: () => openKit(j) }),
-        h('button', { type: 'button', class: 'ghost small', text: t('shareWa'), onclick: () => openTab(whatsappUrl(jobShareText(j, getLang()))) }),
-        h('span', { class: 'muted small', text: PROVIDERS[j.source]?.label || '' })));
-  }));
+  if (!ranked.length && !state.fetching) { list.replaceChildren(emptyState('search', t('noResults'), { text: t('tabKeywords'), onclick: () => switchTab('keywords') })); return; }
+  list.replaceChildren(...ranked.slice(0, 150).map((j) => jobRow(j, 'jobs')));
+}
+
+/**
+ * One compact job row: title, company · city and a match pill. Clicking the row opens the job page (primary action
+ * "Prepare application" lives there); quiet icon actions (save, open) appear on hover/focus and stay visible on touch.
+ */
+function jobRow(j, from) {
+  const tracked = isTracked(state.tracker, j.url);
+  const s = j.match?.score ?? 0;
+  const save = h('button', { type: 'button', class: 'icon sm save-btn', 'aria-pressed': String(tracked), 'aria-label': `${tracked ? t('savedTracker') : t('saveTracker')} – ${j.title}`, title: tracked ? t('savedTracker') : t('saveTracker'),
+    onclick: (e) => { e.stopPropagation(); saveJobToTracker(j, e.currentTarget); } }, icon('bookmark', 16));
+  return h('li', { class: 'card jrow' },
+    h('button', { type: 'button', class: 'jrow-main', onclick: () => openJob(j, from) },
+      h('span', { class: 'title' }, h('span', { class: 't', dir: 'auto', text: j.title }), h('span', { class: `score${jobScoreClass(s)}`, title: t('match'), text: `${s}%` })),
+      h('span', { class: 'meta', dir: 'auto', text: [j.company, shortLoc(j.location)].filter(Boolean).join(' · ') })),
+    h('div', { class: 'jrow-actions' }, save,
+      h('button', { type: 'button', class: 'icon sm open-btn', 'aria-label': `${t('open')} – ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 16))));
+}
+
+/** "Riyadh, Riyadh Province, Saudi Arabia" → "Riyadh, Saudi Arabia" (keeps rows on one line). */
+function shortLoc(loc) {
+  const parts = String(loc || '').split(/\s*,\s*/).filter(Boolean);
+  return parts.length > 2 ? `${parts[0]}, ${parts[parts.length - 1]}` : parts.join(', ');
 }
 
 async function saveJobToTracker(job, btn) {
   const r = addJob(state.tracker, job);
-  if (!r.added) { toast(t('trDuplicate')); return; }
+  if (!r.added) { toast(t('trDuplicate')); if (btn) btn.setAttribute('aria-pressed', 'true'); return; }
   state.tracker = r.list;
   await save({ tracker: state.tracker });
-  if (btn) { btn.textContent = t('savedTracker'); btn.disabled = true; btn.className = 'ghost small'; }
+  if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.title = t('savedTracker'); }
   toast(t('trAdded'));
+  renderHome();
   renderOutreachJobs();
 }
 
@@ -585,6 +651,7 @@ async function doFetchJobs() {
   $('#bigFind').disabled = true;
   $('#sjList').querySelectorAll('.empty').forEach((x) => x.remove());
   $('#sjSkeleton').hidden = !!$('#sjList .card');
+  $('#sjRefresh').disabled = true;
   try {
     const res = await fetchAllBoards(selectedLocations(), (d, total) => st(t('fetching', { done: d, total })));
     const errors = res.filter((r) => r.error).length;
@@ -601,6 +668,7 @@ async function doFetchJobs() {
     $('#fetchJobs').disabled = false;
     $('#bigFind').disabled = false;
     $('#sjSkeleton').hidden = true;
+    $('#sjRefresh').disabled = false;
     renderJobs();
     renderSimpleJobs();
     if (state.fetchError) { st(t('errGeneric', { e: state.fetchError }), 'err'); state.fetchError = ''; }
@@ -612,11 +680,11 @@ function renderBoards() {
   const all = [...state.starterBoards.map((b) => ({ ...b, starter: true })), ...state.customBoards];
   $('#boardList').replaceChildren(...all.filter((b) => !removed.has(`${b.provider}:${b.token}`)).map((b) => h('li', {},
     h('span', { text: `${b.name || b.token} · ${PROVIDERS[b.provider]?.label || b.provider}` }),
-    h('button', { type: 'button', class: 'ghost small', text: t('boardRemove'), onclick: async () => {
+    h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('boardRemove')} – ${b.name || b.token}`, title: t('boardRemove'), onclick: async () => {
       if (b.starter) { state.removedBoards.push(`${b.provider}:${b.token}`); await save({ removedBoards: state.removedBoards }); }
       else { state.customBoards = state.customBoards.filter((x) => !(x.provider === b.provider && x.token === b.token)); await save({ customBoards: state.customBoards }); }
       renderBoards(); renderJobsControls();
-    } }))));
+    } }, icon('trash', 14)))));
 }
 
 // ---------------- Tracker ----------------
@@ -630,39 +698,55 @@ function renderTracker() {
   $('#goalText').textContent = t('trGoal', { n: today, g: goal });
   $('#goalBar').style.width = `${Math.min(100, Math.round((today / goal) * 100))}%`;
   const counts = countsByStatus(state.tracker);
-  $('#trFilters').replaceChildren(...['all', ...STATUSES].map((s) => h('button', { type: 'button', class: `chip${state.trFilter === s ? ' on' : ''}`, onclick: () => { state.trFilter = s; renderTracker(); } },
+  $('#trFilters').replaceChildren(...['all', ...STATUSES].map((s) => h('button', { type: 'button', class: `chip${state.trFilter === s ? ' on' : ''}`, 'aria-pressed': String(state.trFilter === s), onclick: () => { state.trFilter = s; renderTracker(); } },
     t(s === 'all' ? 'all' : ST_LABEL[s]), h('span', { class: 'count', text: String(s === 'all' ? state.tracker.length : counts[s] || 0) }))));
+  const due = new Set(dueFollowUps(state.tracker).map((j) => j.id));
   const items = state.tracker.filter((j) => state.trFilter === 'all' || j.status === state.trFilter)
-    .sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  if (!items.length) { $('#trList').replaceChildren(h('li', { class: 'empty small', text: t('trEmpty') })); return; }
-  $('#trList').replaceChildren(...items.map((j) => {
-    const sel = h('select', { 'aria-label': 'status', onchange: async (e) => { state.tracker = setStatus(state.tracker, j.id, e.target.value, { reminderDays: Number(state.settings.reminderDays) || 0 }); const u = state.tracker.find((x) => x.id === j.id); if (u?.followUpAt) scheduleFollowUp(u); await saveTracker(); } },
-      ...STATUSES.map((s) => h('option', { value: s, text: t(ST_LABEL[s]), selected: s === j.status })));
-    const follow = h('input', { type: 'date', value: (j.followUpAt || '').slice(0, 10), 'aria-label': t('trFollow'), style: 'width:auto' });
-    const notes = h('textarea', { rows: '2', placeholder: t('trNotes'), dir: 'auto', onchange: async (e) => { state.tracker = updateJob(state.tracker, j.id, { notes: e.target.value }); await save({ tracker: state.tracker }); } });
-    notes.value = j.notes || '';
-    return h('li', { class: `card st-${j.status}` },
-      h('div', { class: 'title' }, h('span', { dir: 'auto', text: j.title }), sel),
-      h('div', { class: 'meta', dir: 'auto', text: [j.company, j.location, j.matchScore !== '' && j.matchScore !== undefined ? `${j.matchScore}%` : ''].filter(Boolean).join(' · ') }),
-      h('div', { class: 'meta', text: [t('trSavedOn', { d: fmtDate(j.savedAt) }), j.appliedAt ? t('trAppliedOn', { d: fmtDate(j.appliedAt) }) : ''].filter(Boolean).join(' · ') }),
-      h('div', { class: 'actions' },
-        h('span', { class: 'small muted', text: t('trFollow') }), follow,
-        h('button', { type: 'button', class: 'ghost small', text: t('trRemind'), onclick: async () => {
-          if (!follow.value) return;
-          const when = new Date(`${follow.value}T09:00:00`).toISOString();
-          state.tracker = updateJob(state.tracker, j.id, { followUpAt: when, notifiedAt: '', followUpDone: false });
-          scheduleFollowUp({ ...j, followUpAt: when });
-          await saveTracker();
-          toast(t('trReminderSet', { d: fmtDate(when) }));
-        } })),
-      h('details', {}, h('summary', { text: t('trNotes') }), notes),
-      h('div', { class: 'actions' },
-        j.url ? h('button', { type: 'button', class: 'ghost small', text: t('open'), onclick: () => openTab(j.url) }) : null,
-        h('button', { type: 'button', class: 'ghost small', text: t('trEmail'), onclick: () => { switchTab('outreach'); $('#orJob').value = j.id; onOutreachJobChange(); if (j.status === 'applied') { $('#orTemplate').value = 'followup'; } else if (j.status === 'interview') { $('#orTemplate').value = 'thankyou'; } regenOutreach(); } }),
-        h('button', { type: 'button', class: 'ghost small', text: t('shareWa'), onclick: () => openTab(whatsappUrl(jobShareText(j, getLang()))) }),
-        h('span', { class: 'spacer' }),
-        h('button', { type: 'button', class: 'danger small', text: t('trDelete'), onclick: async () => { if (confirm(t('trConfirmDelete'))) { state.tracker = removeJob(state.tracker, j.id); await saveTracker(); } } })));
-  }));
+    .sort((a, b) => (due.has(b.id) - due.has(a.id)) || STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  if (!items.length) { $('#trList').replaceChildren(emptyState('inbox', t('trEmpty'), state.tracker.length ? null : { text: t('bigFind'), onclick: () => { switchTab('home'); startSimpleJobs(); } })); return; }
+  state.trOpen = state.trOpen || new Set();
+  $('#trList').replaceChildren(...items.map((j) => trackerRow(j, due.has(j.id))));
+}
+
+/** Compact tracker row: title + company and a status pill; details (follow-up, notes, actions) expand in place. */
+function trackerRow(j, isDue) {
+  const open = state.trOpen.has(j.id);
+  const sel = h('select', { class: 'st-select', 'aria-label': t('statusFor', { role: j.title }), onchange: async (e) => { state.tracker = setStatus(state.tracker, j.id, e.target.value, { reminderDays: Number(state.settings.reminderDays) || 0 }); const u = state.tracker.find((x) => x.id === j.id); if (u?.followUpAt) scheduleFollowUp(u); await saveTracker(); renderHome(); } },
+    ...STATUSES.map((s) => h('option', { value: s, text: t(ST_LABEL[s]), selected: s === j.status })));
+  const bodyId = `tr-body-${j.id}`;
+  const meta = [j.company, shortLoc(j.location), j.matchScore !== '' && j.matchScore !== undefined ? `${j.matchScore}%` : ''].filter(Boolean).join(' · ');
+  const li = h('li', { class: `card trow st-${j.status}` },
+    h('div', { class: 'tr-head' },
+      h('button', { type: 'button', class: 'tr-main', 'aria-expanded': String(open), 'aria-controls': bodyId, onclick: () => { if (state.trOpen.has(j.id)) state.trOpen.delete(j.id); else state.trOpen.add(j.id); renderTracker(); } },
+        h('span', { class: 'title' }, isDue ? h('span', { class: 'due-dot', title: t('dueNow') }) : null, h('span', { class: 't', dir: 'auto', text: j.title })),
+        h('span', { class: 'meta', dir: 'auto', text: meta || '—' })),
+      sel));
+  if (!open) return li;
+  const follow = h('input', { type: 'date', value: (j.followUpAt || '').slice(0, 10), 'aria-label': t('trFollow') });
+  const notes = h('textarea', { rows: '2', placeholder: t('trNotes'), 'aria-label': t('trNotes'), dir: 'auto', onchange: async (e) => { state.tracker = updateJob(state.tracker, j.id, { notes: e.target.value }); await save({ tracker: state.tracker }); } });
+  notes.value = j.notes || '';
+  const followUp = () => { const r = renderTemplate('followup', getLang(), state.profile, j, j.contactName || ''); openTab(gmailComposeUrl({ to: j.contactEmail || '', subject: r.subject, body: r.body })); };
+  li.append(h('div', { class: 'tr-body', id: bodyId },
+    h('div', { class: 'tr-line' }, h('span', { text: [t('trSavedOn', { d: fmtDate(j.savedAt) }), j.appliedAt ? t('trAppliedOn', { d: fmtDate(j.appliedAt) }) : ''].filter(Boolean).join(' · ') })),
+    h('div', { class: 'tr-line' }, h('span', { text: t('trFollow') }), follow,
+      h('button', { type: 'button', class: 'small', text: t('trRemind'), onclick: async () => {
+        if (!follow.value) return;
+        const when = new Date(`${follow.value}T09:00:00`).toISOString();
+        state.tracker = updateJob(state.tracker, j.id, { followUpAt: when, notifiedAt: '', followUpDone: false });
+        scheduleFollowUp({ ...j, followUpAt: when });
+        await saveTracker();
+        toast(t('trReminderSet', { d: fmtDate(when) }));
+      } })),
+    notes,
+    h('div', { class: 'tr-acts' },
+      isDue ? h('button', { type: 'button', class: 'primary small', text: t('dueNow'), onclick: followUp }) : null,
+      j.url ? h('button', { type: 'button', class: 'ghost small', text: t('open'), onclick: () => openTab(j.url) }) : null,
+      h('button', { type: 'button', class: 'ghost small', text: t('applyKitShort'), onclick: () => openKit(j) }),
+      h('button', { type: 'button', class: 'ghost small', text: t('trEmail'), onclick: () => { switchTab('outreach'); $('#orJob').value = j.id; onOutreachJobChange(); if (j.status === 'applied') { $('#orTemplate').value = 'followup'; } else if (j.status === 'interview') { $('#orTemplate').value = 'thankyou'; } regenOutreach(); } }),
+      h('button', { type: 'button', class: 'ghost small', text: t('shareWa'), onclick: () => openTab(whatsappUrl(jobShareText(j, getLang()))) }),
+      h('span', { class: 'spacer' }),
+      h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('trDelete')} – ${j.title}`, title: t('trDelete'), onclick: async () => { if (confirm(t('trConfirmDelete'))) { state.tracker = removeJob(state.tracker, j.id); await saveTracker(); renderHome(); } } }, icon('trash', 16)))));
+  return li;
 }
 
 function scheduleFollowUp(job) {
@@ -801,12 +885,12 @@ function renderSettings() {
 
 // ---------------- Fill ----------------
 async function doFill() {
-  $('#grantBtn').hidden = true; $('#homeGrant').hidden = true;
+  $('#homeGrant').hidden = true;
   const p = state.profile;
-  if (!p || (!p.email && !p.name)) { status('#fillStatus', t('fillNoProfile'), 'err'); status('#homeStatus', t('fillNoProfile'), 'err'); if (state.view === 'advanced') switchTab('profile'); return; }
+  if (!p || (!p.email && !p.name)) { status('#homeStatus', t('fillNoProfile'), 'err'); return; }
   const tab = await getActiveTab();
-  if (!tab || !tab.id) { status('#fillStatus', t('fillNoTab'), 'err'); status('#homeStatus', t('fillNoTab'), 'err'); return; }
-  if (tab.url && /^https?:/.test(tab.url) && isBlockedUrl(tab.url)) { status('#fillStatus', t('fillBlocked'), 'err'); status('#homeStatus', t('fillBlocked'), 'err'); return; }
+  if (!tab || !tab.id) { status('#homeStatus', t('fillNoTab'), 'err'); return; }
+  if (tab.url && /^https?:/.test(tab.url) && isBlockedUrl(tab.url)) { status('#homeStatus', t('fillBlocked'), 'err'); return; }
   const l = getLang();
   const res = await fillTab(tab, p, {
     lang: l, overwrite: state.settings.overwrite, answers: state.answers, capture: state.settings.captureAnswers || 'ask', watch: $('#autoStep').checked, toastStep: t('toastStep', {}, l),
@@ -823,16 +907,14 @@ function showFillResult(res, tab) {
     state.pendingOrigin = tab ? originOf(tab.url) : null;
     msg = t('fillNoAccess'); kind = 'err';
   } else { msg = t('fillNoTab'); kind = 'err'; }
-  status('#fillStatus', msg, kind);
   status('#homeStatus', msg, kind);
-  $('#grantBtn').hidden = !(res.noAccess && state.pendingOrigin);
   $('#homeGrant').hidden = !(res.noAccess && state.pendingOrigin);
 }
 
 function grantAndFill() {
   if (!state.pendingOrigin) return;
   // Called directly from the click so Chrome shows its permission prompt.
-  chrome.permissions.request({ origins: [state.pendingOrigin] }).then((ok) => { if (ok) { $('#grantBtn').hidden = true; $('#homeGrant').hidden = true; doFill(); } }).catch((e) => status('#fillStatus', t('errGeneric', { e: e.message }), 'err'));
+  chrome.permissions.request({ origins: [state.pendingOrigin] }).then((ok) => { if (ok) { $('#homeGrant').hidden = true; doFill(); } }).catch((e) => status('#homeStatus', t('errGeneric', { e: e.message }), 'err'));
 }
 
 async function refreshAutoStep() {
@@ -872,25 +954,24 @@ async function doAiDrafts() {
   status('#homeStatus', n ? t('aiDraftsDone', { n }) : t('stAiFail', { e: aiErr(lastErr) }), n ? 'ok' : 'err');
 }
 
-// ---------------- Simple home ----------------
+// ---------------- Home ----------------
 function renderHome() {
   if (!$('#home')) return;
   const first = (state.profile.firstName || (state.profile.name || '').split(/\s+/)[0] || '').trim();
   $('#homeHello').textContent = first ? t('homeHello', { name: first }) : t('homeHelloAnon');
   const due = dueFollowUps(state.tracker).length;
-  $('#bigTrackSub').textContent = t('bigTrackSub', { n: state.tracker.length, d: due });
+  $('#bigTrackSub').textContent = state.tracker.length ? (due ? t('bigTrackSub', { n: state.tracker.length, d: due }) : String(state.tracker.length)) : '';
+  const cached = state.jobsCache?.ranked?.filter((j) => !j.match?.senior).length || 0;
+  $('#bigFindSub').textContent = cached ? String(Math.min(cached, 30)) : '';
   $('#aiDrafts').hidden = !state.aiOk;
   $('#detailsCard').hidden = !!(state.profile.name && state.profile.phone && state.profile.email);
   if (state.simpleSub === 'jobs') renderSimpleJobs();
-  if (state.simpleSub === 'track') renderSimpleTrack();
 }
 
 function showSimpleSub(sub) {
   state.simpleSub = sub;
   $('#homeMain').hidden = !!sub;
   $('#simpleJobs').hidden = sub !== 'jobs';
-  $('#simpleTrack').hidden = sub !== 'track';
-  $('#homeHello').hidden = !!sub;
   window.scrollTo(0, 0);
 }
 
@@ -898,7 +979,7 @@ async function startSimpleJobs() {
   showSimpleSub('jobs');
   if (!state.keywords.length) {
     if (state.profile.skills?.length || state.profile.titles?.length || state.profile.degree) suggestKeywords(true);
-    if (!state.keywords.length) { status('#sjStatus', t('kwEmpty'), 'err'); return; }
+    if (!state.keywords.length) { renderSimpleJobs(); return; }
   }
   if (!activeKeywords().length) { state.keywords.slice(0, 8).forEach((k) => { k.on = true; }); await saveKeywords(); }
   renderSimpleJobs();
@@ -925,40 +1006,53 @@ function renderSimpleJobs() {
   const ar = getLang() === 'ar';
   const where = primary ? (ar ? primary.ar : primary.en) : '';
   const country = countryOf(primary, allLocations());
-  $('#sjWhere').textContent = !where ? '' : state.simpleWidened && country && country !== primary ? t('ocWidened', { place: where, country: ar ? country.ar : country.en }) : t('ocWhere', { place: where });
+  const remote = ar ? 'عن بعد' : 'remote';
+  $('#sjWhere').textContent = !where ? '' : state.simpleWidened && country && country !== primary ? t('ocWidened', { place: where, country: ar ? country.ar : country.en, remote }) : where;
   const kw = activeKeywords()[0] || state.keywords[0];
   const loc = selectedLocations().find((l) => l.id !== 'remote') || allLocations()[0];
-  $('#sjBoards').replaceChildren(...(kw ? Object.keys(BOARD_LABELS).map((key) => h('button', { type: 'button', class: 'ghost', text: `↗ ${BOARD_LABELS[key]}`, onclick: () => { const urls = buildSearchUrls(kw.term, loc, toEnglish(kw.term, state.dict)); if (key === 'jadarat') { try { navigator.clipboard.writeText(kw.term).catch(() => {}); } catch (_) { /* no clipboard */ } } openTab(urls[key]); } })) : []));
+  $('#sjBoards').replaceChildren(...(kw ? Object.keys(BOARD_LABELS).map((key) => h('button', { type: 'button', text: BOARD_LABELS[key], onclick: () => { const urls = buildSearchUrls(kw.term, loc, toEnglish(kw.term, state.dict)); if (key === 'jadarat') { try { navigator.clipboard.writeText(kw.term).catch(() => {}); } catch (_) { /* no clipboard */ } } openTab(urls[key]); } })) : []));
   if (!state.fetching && !ranked.length) {
     status('#sjStatus', '');
-    $('#sjList').replaceChildren(h('li', { class: 'empty' }, h('strong', { text: state.rawJobs || state.jobsCache ? t('noResults') : t('simpleJobsEmpty') }), h('span', { class: 'small muted', text: t('emptyJobsHint') })));
+    const noKw = !state.keywords.length;
+    $('#sjList').replaceChildren(noKw
+      ? emptyState('search', t('kwEmpty'), { text: t('tabProfile'), onclick: () => switchTab('profile') })
+      : emptyState('search', state.rawJobs || state.jobsCache ? t('noResults') : t('simpleJobsEmpty'), { text: state.rawJobs || state.jobsCache ? t('tabKeywords') : t('fetchJobs'), onclick: () => (state.rawJobs || state.jobsCache ? switchTab('keywords') : doFetchJobs()) }));
     return;
   }
-  if (!state.fetching) status('#sjStatus', t('results', { n: ranked.length }), 'ok');
-  $('#sjList').replaceChildren(...ranked.map((j) => {
-    const s = j.match?.score ?? 0;
-    return h('li', { class: 'card' },
-      h('div', { class: 'title' }, h('span', { dir: 'auto', text: j.title }), h('span', { class: `score${jobScoreClass(s)}`, text: `${s}%` })),
-      h('div', { class: 'meta', dir: 'auto', text: [j.company, j.location].filter(Boolean).join(' · ') }),
-      h('div', { class: 'actions' },
-        h('button', { type: 'button', class: 'primary kit-btn', text: t('applyKit'), onclick: () => openKit(j) }),
-        h('button', { type: 'button', class: 'ghost', text: t('open'), onclick: () => openTab(j.url) })));
-  }));
+  if (!state.fetching) status('#sjStatus', t('results', { n: ranked.length }));
+  $('#sjList').replaceChildren(...ranked.map((j) => jobRow(j, 'home')));
 }
 
-function renderSimpleTrack() {
-  const due = new Set(dueFollowUps(state.tracker).map((j) => j.id));
-  const items = [...state.tracker].sort((a, b) => (due.has(b.id) - due.has(a.id)) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  if (!items.length) { $('#stList').replaceChildren(h('li', { class: 'empty', text: t('trEmpty') })); return; }
-  $('#stList').replaceChildren(...items.map((j) => h('li', { class: `card st-${j.status}` },
-    h('div', { class: 'title' }, h('span', { dir: 'auto', text: j.title }),
-      h('select', { 'aria-label': 'status', onchange: async (e) => { state.tracker = setStatus(state.tracker, j.id, e.target.value, { reminderDays: Number(state.settings.reminderDays) || 0 }); const u = state.tracker.find((x) => x.id === j.id); if (u?.followUpAt) scheduleFollowUp(u); await saveTracker(); renderHome(); } },
-        ...STATUSES.map((st) => h('option', { value: st, text: t(ST_LABEL[st]), selected: st === j.status })))),
-    h('div', { class: 'meta', dir: 'auto', text: [j.company, j.followUpAt ? `${t('trFollow')}: ${fmtDate(j.followUpAt)}` : ''].filter(Boolean).join(' · ') }),
-    h('div', { class: 'actions' },
-      due.has(j.id) ? h('button', { type: 'button', class: 'primary', text: t('dueNow'), onclick: () => { const r = renderTemplate('followup', getLang(), state.profile, j, j.contactName || ''); openTab(gmailComposeUrl({ to: j.contactEmail || '', subject: r.subject, body: r.body })); } }) : null,
-      h('button', { type: 'button', class: 'ghost', text: t('applyKit'), onclick: () => openKit(j) }),
-      j.url ? h('button', { type: 'button', class: 'ghost', text: t('open'), onclick: () => openTab(j.url) }) : null))));
+// ---------------- Job detail ----------------
+function openJob(job, from) {
+  state.job = job;
+  state.jobFrom = from;
+  renderJobView();
+  showView('job');
+  $('#jvKit').focus({ preventScroll: true });
+}
+
+function renderJobView() {
+  const j = state.job;
+  if (!j) return;
+  const s = j.match?.score ?? 0;
+  $('#jvTitle').textContent = j.title;
+  $('#jvMeta').textContent = [j.company, j.location, j.date ? fmtDate(j.date) : ''].filter(Boolean).join(' · ');
+  $('#jvScore').textContent = `${s}%`;
+  $('#jvScore').className = `score${jobScoreClass(s)}`;
+  $('#jvScore').title = t('match');
+  const tags = [...new Set([...(j.match?.keywordHits || []), ...(j.match?.skills || [])])].slice(0, 6);
+  $('#jvTags').replaceChildren(...tags.map((x) => h('span', { class: 'tag', dir: 'auto', text: x })));
+  $('#jvTags').hidden = !tags.length;
+  $('#jvSrc').textContent = PROVIDERS[j.source]?.label ? t('viaSource', { s: PROVIDERS[j.source].label }) : '';
+  const tracked = isTracked(state.tracker, j.url);
+  $('#jvSave').setAttribute('aria-pressed', String(tracked));
+  $('#jvSaveLabel').textContent = tracked ? t('savedTracker') : t('saveTracker');
+}
+
+function closeJob() {
+  if (state.jobFrom === 'jobs') { switchTab('jobs'); renderJobs(); }
+  else { showView('home'); showSimpleSub('jobs'); }
 }
 
 // ---------------- Apply kit ----------------
@@ -972,6 +1066,7 @@ async function openKit(job) {
   state.kit = { ...kit, entryId: r.entry.id };
   $('#kitJob').textContent = [job.title, job.company, job.location].filter(Boolean).join(' · ');
   $('#kitSaved').textContent = t('kitSaved', { d: KIT_FOLLOWUP_DAYS });
+  $('#kitJob').title = job.url || '';
   $('#kitCover').value = kit.coverLetter; $('#kitCover').classList.remove('draft');
   $('#kitSubject').value = kit.email.subject; $('#kitBody').value = kit.email.body;
   $('#kitQs').replaceChildren(...kit.questions.map((x) => {
@@ -992,10 +1087,17 @@ async function openKit(job) {
   $('#kitCoverAi').disabled = !state.aiOk;
   $('#kitTranslate').disabled = !state.aiOk;
   status('#kitStatus', '');
+  state.kitFrom = state.view === 'kit' ? state.kitFrom : state.view;
   showView('kit');
 }
 
-function closeKit() { showView(state.prevView === 'kit' ? 'home' : state.prevView || 'home'); renderTracker(); renderHome(); }
+function closeKit() {
+  const back = state.kitFrom || 'home';
+  renderTracker();
+  if (back === 'job') { showView('job'); renderJobView(); }
+  else if (back === 'advanced') switchTab(state.tab);
+  else { showView('home'); renderHome(); }
+}
 
 // ---------------- Answers ----------------
 async function saveAnswer(q, a, statusSel = '#ansStatus') {
@@ -1013,21 +1115,40 @@ function renderAnswers() {
   const lang = getLang();
   const have = new Set(state.answers.map((x) => norm(x.q)));
   $('#ansCommon').replaceChildren(...COMMON_QUESTIONS[lang === 'ar' ? 'ar' : 'en'].filter((q) => !have.has(norm(q))).map((q) => h('button', { type: 'button', class: 'chip', dir: 'auto', text: q, onclick: () => { $('#ansQ').value = q; $('#ansA').focus(); } })));
-  if (!state.answers.length) { $('#ansList').replaceChildren(h('li', { class: 'empty small', text: t('ansEmpty') })); return; }
+  if (!state.answers.length) { $('#ansList').replaceChildren(emptyState('chat', t('ansEmpty'))); return; }
   $('#ansList').replaceChildren(...state.answers.map((x) => {
-    const ta = h('textarea', { rows: '2', dir: 'auto', onchange: async (e) => { state.answers = editAnswer(state.answers, x.id, { a: e.target.value }); await save({ answers: state.answers }); status('#ansStatus', t('ansUpdated'), 'ok'); } });
+    const ta = h('textarea', { rows: '2', dir: 'auto', 'aria-label': x.q, onchange: async (e) => { state.answers = editAnswer(state.answers, x.id, { a: e.target.value }); await save({ answers: state.answers }); status('#ansStatus', t('ansUpdated'), 'ok'); } });
     ta.value = x.a;
     return h('li', { class: 'card ans' },
       h('div', { class: 'title' }, h('span', { class: 'q', dir: 'auto', text: x.q }),
-        h('button', { type: 'button', class: 'danger small', text: t('ansDelete'), onclick: async () => { state.answers = removeAnswer(state.answers, x.id); await save({ answers: state.answers }); renderAnswers(); } })),
+        h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('ansDelete')} – ${x.q}`, title: t('ansDelete'), onclick: async () => { state.answers = removeAnswer(state.answers, x.id); await save({ answers: state.answers }); renderAnswers(); } }, icon('trash', 15))),
       ta,
-      h('div', { class: 'meta', text: [x.uses ? t('ansUses', { n: x.uses }) : '', x.source === 'captured' ? '✦' : ''].filter(Boolean).join(' ') }));
+      x.uses ? h('div', { class: 'meta', text: t('ansUses', { n: x.uses }) }) : null);
   }));
 }
 
 // ---------------- Wiring ----------------
 function wire() {
-  $$('.tabs button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  $$('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  $$('[data-back]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.back)));
+  $('#menuBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
+  $('#menu').addEventListener('click', (e) => { if (e.target.closest('[role=menuitem]')) closeMenu(); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) closeMenu(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#menu').hidden) { closeMenu(); $('#menuBtn').focus(); return; }
+    if (!$('#menu').hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const items = $$('#menu [role=menuitem]');
+      const i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+    }
+  });
+  // job detail
+  $('#jvBack').addEventListener('click', closeJob);
+  $('#jvKit').addEventListener('click', () => { if (state.job) openKit(state.job); });
+  $('#jvOpen').addEventListener('click', () => { if (state.job?.url) openTab(state.job.url); });
+  $('#jvShare').addEventListener('click', () => { if (state.job) openTab(whatsappUrl(jobShareText(state.job, getLang()))); });
+  $('#jvSave').addEventListener('click', async () => { if (state.job) { await saveJobToTracker(state.job); renderJobView(); } });
   $('#langToggle').addEventListener('click', async () => { setLang(getLang() === 'ar' ? 'en' : 'ar'); await saveSettings({ lang: getLang() }); renderAll(); });
   $('#themeToggle').addEventListener('click', async () => { const dark = document.documentElement.dataset.theme === 'dark'; await saveSettings({ theme: dark ? 'light' : 'dark' }); applyTheme(); renderSettings(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
@@ -1054,7 +1175,7 @@ function wire() {
     catch (err) { status('#wzGoStatus', t('errGeneric', { e: err.message }), 'err'); }
     e.target.value = '';
   });
-  $('#wzSkip').addEventListener('click', async () => { await finishWizard(); showView(state.settings.simpleMode ? 'home' : 'advanced'); if (!state.settings.simpleMode) switchTab('profile'); });
+  $('#wzSkip').addEventListener('click', async () => { await finishWizard(); if (state.settings.simpleMode) showView('home'); else switchTab('profile'); });
   $('#wzNext3').addEventListener('click', async () => {
     const name = $('#wzName').value.trim();
     if (!name) { status('#wzStatus3', t('wzNeedName'), 'err'); $('#wzName').focus(); return; }
@@ -1070,16 +1191,15 @@ function wire() {
   // simple home
   $('#bigFind').addEventListener('click', startSimpleJobs);
   $('#bigFill').addEventListener('click', doFill);
-  $('#bigTrack').addEventListener('click', () => { showSimpleSub('track'); renderSimpleTrack(); });
+  $('#bigTrack').addEventListener('click', () => switchTab('tracker'));
+  $('#sjRefresh').addEventListener('click', () => { state.boardCache.clear(); doFetchJobs(); });
   $('#bigDash').addEventListener('click', openDashboard);
   $('#dashBtn').addEventListener('click', openDashboard);
-  $('#detailsBtn').addEventListener('click', () => { showView('advanced'); switchTab('profile'); $('#profileForm').elements[state.profile.name ? (state.profile.phone ? 'email' : 'phone') : 'name']?.focus(); });
+  $('#detailsBtn').addEventListener('click', () => { switchTab('profile'); $('#profileForm').elements[state.profile.name ? (state.profile.phone ? 'email' : 'phone') : 'name']?.focus(); });
   $$('.sj-back').forEach((b) => b.addEventListener('click', () => { showSimpleSub(''); renderHome(); }));
   $('#autoStep').addEventListener('change', (e) => toggleAutoStep(e.target.checked));
   $('#aiDrafts').addEventListener('click', doAiDrafts);
   $('#homeGrant').addEventListener('click', grantAndFill);
-  $('#toAdvanced').addEventListener('click', async () => { await saveSettings({ simpleMode: false }); showView('advanced'); switchTab('profile'); renderSettings(); });
-  $('#modeToggle').addEventListener('click', async () => { await saveSettings({ simpleMode: true }); showSimpleSub(''); showView('home'); renderSettings(); });
   chrome.tabs.onActivated.addListener(() => refreshAutoStep());
 
   // apply kit
@@ -1259,7 +1379,7 @@ function wire() {
   $('#stReminder').addEventListener('change', async (e) => { await saveSettings({ reminderDays: Math.max(0, Number(e.target.value) || 0) }); });
   $('#stOverwrite').addEventListener('change', async (e) => { await saveSettings({ overwrite: e.target.checked }); });
   $('#stAtsBtn').addEventListener('click', () => { chrome.permissions.request({ origins: ATS_ORIGINS }).then(() => renderSettings()).catch(() => {}); });
-  $('#stSimple').addEventListener('change', async (e) => { await saveSettings({ simpleMode: e.target.checked }); if (e.target.checked) { showSimpleSub(''); showView('home'); } });
+  $('#stSimple').addEventListener('change', async (e) => { await saveSettings({ simpleMode: e.target.checked }); });
   $('#stNudge').addEventListener('change', (e) => saveSettings({ dailyNudge: e.target.checked }));
   $('#stNudgeNow').addEventListener('click', async () => {
     status('#nudgeStatus', '…');
@@ -1294,8 +1414,6 @@ function wire() {
   });
 
   // fill
-  $('#fillBtn').addEventListener('click', doFill);
-  $('#grantBtn').addEventListener('click', grantAndFill);
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === 'fill-result') showFillResult(msg.result, null);
     else if (msg?.type === 'step-result' && msg.result?.ok && msg.result.filled) status('#homeStatus', t('toastStep', { n: msg.result.filled }).replace('{n}', String(msg.result.filled)), 'ok');

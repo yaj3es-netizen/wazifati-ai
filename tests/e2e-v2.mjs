@@ -91,12 +91,21 @@ async function oneClick({ lang }) {
   const P = await openPanel(ctx, extId, `panel-${lang}`);
   const store = storeOf(P);
   await P.waitForSelector('#wizard [data-step="1"]:not([hidden])', { timeout: 10000 });
-  check(`${L} one-click: first run shows CV + location + one button (no tabs, no fill bar)`, (await P.isVisible('#wzDrop')) && (await P.isVisible('#wzLoc')) && (await P.isVisible('#wzGo')) && (await P.isHidden('.tabs')) && (await P.isHidden('.fillbar')));
+  check(`${L} one-click: first run shows CV + location + one button (no nav, no header)`, (await P.isVisible('#wzDrop')) && (await P.isVisible('#wzLoc')) && (await P.isVisible('#wzGo')) && (await P.isHidden('.tabs')) && (await P.isHidden('.topbar')));
+  const firstRunButtons = await P.$$eval('#wizard [data-step="1"] button.primary', (b) => b.filter((x) => x.offsetParent).length);
+  const words = await P.evaluate(() => { const c = document.querySelector('#wizard [data-step="1"]').cloneNode(true); c.querySelectorAll('select').forEach((x) => x.replaceWith(x.selectedOptions?.[0]?.textContent || 'x')); document.body.append(c); const w = c.innerText.trim().split(/\s+/).length; c.remove(); return w; });
+  check(`${L} v2.1 first run: one primary button and short copy (${words} words on screen)`, firstRunButtons === 1 && words <= 40, `${firstRunButtons} primary · ${words} words`);
   check(`${L} one-click: UI language follows the browser (${ar ? 'Arabic, RTL' : 'English, LTR'})`, (await P.getAttribute('html', 'dir')) === (ar ? 'rtl' : 'ltr') && (await P.textContent('#wzGo')) === (ar ? 'ابحث عن وظائفي' : 'Find my jobs'));
   const groups = await P.$$eval('#wzLoc optgroup', (g) => g.map((x) => [x.label, x.querySelectorAll('option').length]));
   const opts = await P.$$eval('#wzLoc option', (o) => o.map((x) => x.value));
   check(`${L} one-click: GCC location list grouped by country (6 countries + Remote)`, groups.length === 7 && ['riyadh', 'jeddah', 'dubai', 'uae', 'doha', 'kuwait', 'manama', 'muscat', 'remote'].every((x) => opts.includes(x)), JSON.stringify(groups));
   await P.screenshot({ path: path.join(SHOTS, `v2-${lang}-1-first-run.png`) });
+  await P.emulateMedia({ colorScheme: 'dark' });
+  await P.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await sleep(250);
+  await P.screenshot({ path: path.join(SHOTS, `v2-${lang}-1-first-run-dark.png`) });
+  await P.emulateMedia({ colorScheme: 'light' });
+  await P.waitForFunction(() => document.documentElement.dataset.theme === 'light');
   if (!ar) {
     await P.click('#wzGo');
     check('EN one-click: pressing the button without a CV gives a clear message', (await P.textContent('#wzGoStatus')).includes('Choose your CV first'));
@@ -117,6 +126,10 @@ async function oneClick({ lang }) {
   const stages = await P.$$eval('#wzProgress li', (l) => l.map((x) => x.dataset.state));
   check(`${L} one-click: parse → keywords → fetch → rank all done, results opened (${(ms / 1000).toFixed(1)} s)`, stages.every((x) => x === 'done') && (await P.isVisible('#sjList')), stages.join(','));
   const cards = await P.$$eval('#sjList .card', (c) => c.map((x) => ({ t: x.querySelector('.title span').textContent, m: x.querySelector('.meta').textContent, s: parseInt(x.querySelector('.score').textContent, 10) })));
+  // v2.1: compact rows – no filled buttons in the list, quiet icon actions with labels, region-limited remote roles excluded
+  const rowInfo = await P.$$eval('#sjList .card', (c) => c.map((x) => ({ primary: x.querySelectorAll('button.primary').length, acts: [...x.querySelectorAll('.jrow-actions button')].map((b) => b.getAttribute('aria-label') || ''), h: x.getBoundingClientRect().height })));
+  check(`${L} v2.1 results: compact rows (no filled buttons, ≤ 72 px tall, labelled icon actions)`, rowInfo.length >= 1 && rowInfo.every((r) => r.primary === 0 && r.h <= 72 && r.acts.length === 2 && r.acts.every((a) => a.length > 3)), JSON.stringify(rowInfo.slice(0, 3)));
+  check(`${L} v2.1 results: no remote role limited to another region (e.g. "Remote - US")`, !cards.some((c) => /remote\s*[-–(,:]\s*(us|usa|united states|canada|europe|uk)\b/i.test(c.m)), JSON.stringify(cards.map((c) => c.m)));
   const kws = await store('keywords');
   const locs = await store('locations');
   const prof = await store('profile');
@@ -136,13 +149,47 @@ async function oneClick({ lang }) {
   check(`${L} one-click: one location first, then its country + remote saved`, JSON.stringify(locs) === JSON.stringify([ar ? 'jeddah' : 'riyadh', 'saudi', 'remote']), JSON.stringify(locs));
   check(`${L} one-click: onboarding finished + results cached for the dashboard`, (await store('onboardingDone')) === true && cache && cache.ranked.length >= cards.length && cache.oneClick?.locId === (ar ? 'jeddah' : 'riyadh'), JSON.stringify(cache?.oneClick));
   check(`${L} one-click: every visible string translated (no raw keys)`, (await noRawKeys(P)).length === 0, (await noRawKeys(P)).join(','));
-  await P.screenshot({ path: path.join(SHOTS, `v2-${lang}-2-results.png`) });
-  // results → apply kit → tracker (feeds the dashboard)
+  // keyboard: focusing a row action reveals the quiet actions
   if (cards.length) {
-    await P.locator('#sjList .card').first().locator('.kit-btn').click();
+    await P.focus('#sjList .card .save-btn');
+    const op = await P.$eval('#sjList .card .jrow-actions', (e) => getComputedStyle(e).opacity);
+    check(`${L} v2.1 results: row actions revealed on keyboard focus`, op === '1', op);
+    await P.evaluate(() => document.activeElement.blur());
+  }
+  await P.screenshot({ path: path.join(SHOTS, `v2-${lang}-2-results.png`) });
+  await P.emulateMedia({ colorScheme: 'dark' });
+  await P.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await sleep(250);
+  await P.screenshot({ path: path.join(SHOTS, `v2-${lang}-2-results-dark.png`) });
+  await P.emulateMedia({ colorScheme: 'light' });
+  await P.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  // results → job detail (one primary action) → apply kit → tracker (feeds the dashboard)
+  if (cards.length) {
+    await P.locator('#sjList .card').first().locator('.jrow-main').click();
+    await P.waitForSelector('#jobView:not([hidden])');
+    const jv = await P.evaluate(() => ({ t: document.querySelector('#jvTitle').textContent, prim: [...document.querySelectorAll('button.primary')].filter((b) => b.offsetParent).map((b) => b.id), nav: document.querySelector('.tabs').checkVisibility() }));
+    check(`${L} v2.1 job detail: row opens the job with ONE primary action ("Prepare application")`, jv.t === cards[0].t && jv.prim.length === 1 && jv.prim[0] === 'jvKit' && !jv.nav, JSON.stringify(jv));
+    await P.screenshot({ path: path.join(SHOTS, `v2-${lang}-2b-job.png`) });
+    await P.emulateMedia({ colorScheme: 'dark' });
+    await P.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    await sleep(250);
+    await P.screenshot({ path: path.join(SHOTS, `v2-${lang}-2b-job-dark.png`) });
+    await P.emulateMedia({ colorScheme: 'light' });
+    await P.click('#jobView .kit-btn');
     await P.waitForSelector('#kit:not([hidden])');
     await P.click('#kitApplied');
     await P.click('#kitClose');
+    check(`${L} v2.1 kit back → job detail → back → results`, (await P.isVisible('#jobView')) && await (async () => { await P.click('#jvBack'); return P.isVisible('#sjList'); })());
+  }
+  // narrow side panel (320 px): nothing overflows horizontally
+  await P.setViewportSize({ width: 320, height: 760 });
+  const ov320 = await P.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  await P.screenshot({ path: path.join(SHOTS, `v2-${lang}-2c-results-320.png`) });
+  await P.setViewportSize({ width: 420, height: 860 });
+  check(`${L} v2.1 results at 320 px: no horizontal overflow`, !ov320);
+  if (ar) {
+    const font = await P.evaluate(async () => { await document.fonts.ready; return document.fonts.check('14px "IBM Plex Sans Arabic"', 'وظيفتي') && [...document.fonts].some((f) => f.family.includes('IBM Plex Sans Arabic') && f.status === 'loaded'); });
+    check('AR v2.1: bundled IBM Plex Sans Arabic font loaded locally (no remote fonts)', font);
   }
   // back to home: details notice hidden (CV had phone + email), dashboard entry visible
   await P.click('#simpleJobs .sj-back');
@@ -150,6 +197,15 @@ async function oneClick({ lang }) {
   await P.click('#bigDash');
   const opened = await P.evaluate(() => window.__opened.slice(-1)[0]);
   check(`${L} home: Dashboard opens dashboard.html in a tab`, /^chrome-extension:\/\/[a-z]+\/dashboard\.html$/.test(opened || ''), opened);
+  // minimal header: logo + one overflow menu (dashboard, language, theme, help); Escape closes it
+  const hdr = await P.$$eval('.topbar button', (b) => b.filter((x) => x.offsetParent).map((x) => x.id));
+  await P.click('#menuBtn');
+  const items = await P.$$eval('#menu [role=menuitem]', (m) => m.map((x) => x.id || x.getAttribute('href')));
+  await P.keyboard.press('Escape');
+  check(`${L} v2.1 header: one menu button; menu has dashboard, language, theme, help; Escape closes`, hdr.join() === 'menuBtn' && items.join() === 'dashBtn,langToggle,themeToggle,help.html' && (await P.isHidden('#menu')) && (await P.getAttribute('#menuBtn', 'aria-expanded')) === 'false', `${hdr} | ${items}`);
+  const nav = await P.$$eval('.tabs [role=tab]', (b) => b.map((x) => x.dataset.tab));
+  check(`${L} v2.1 nav: 5 sections with icons + short labels`, nav.join() === 'home,jobs,tracker,profile,settings' && (await P.$$eval('.tabs [role=tab]', (b) => b.every((x) => x.querySelector('svg') && x.textContent.trim().length <= 12))));
+  await P.evaluate(() => document.activeElement?.blur());
   await P.screenshot({ path: path.join(SHOTS, `v2-${lang}-3-home.png`) });
   return { ctx, extId, P };
 }
@@ -195,7 +251,7 @@ async function dashboard({ ctx, extId, P }, { lang, dark }) {
   const tr = await store('tracker');
   const applied = tr.filter((j) => j.appliedAt || ['applied', 'interview', 'offer'].includes(j.status)).length;
   const kpi = await D.$$eval('#kpis .kpi', (k) => Object.fromEntries(k.map((x) => [x.dataset.kpi, x.querySelector('.kpi-v').textContent])));
-  check(`${L}: KPIs computed from the tracker (applications, interviews, offers, response rate, due)`, Number(kpi.kpiApplied) === applied && kpi.kpiInterviews === '2' && kpi.kpiOffers === '1' && /^\d+%$/.test(kpi.kpiResponse) && Number(kpi.kpiDue) >= 2, JSON.stringify(kpi));
+  check(`${L}: 4 KPIs in one row computed from the tracker (applications, interviews, response rate, due)`, Object.keys(kpi).length === 4 && Number(kpi.kpiApplied) === applied && kpi.kpiInterviews === '2' && /^\d+%$/.test(kpi.kpiResponse) && Number(kpi.kpiDue) >= 2 && new Set(await D.$$eval('#kpis .kpi', (k) => k.map((x) => Math.round(x.getBoundingClientRect().top)))).size === 1, JSON.stringify(kpi));
   check(`${L}: ${ar ? 'Arabic RTL' : 'English LTR'} + language from settings`, (await D.getAttribute('html', 'dir')) === (ar ? 'rtl' : 'ltr') && (await D.textContent('#hPipeline')) === (ar ? 'مراحل الطلبات' : 'Pipeline'));
   const cols = await D.$$eval('#pipeline .col', (c) => c.map((x) => [x.dataset.status, Number(x.querySelector('.count').textContent)]));
   check(`${L}: pipeline has 5 status columns with correct counts`, cols.length === 5 && cols.reduce((a, [, n]) => a + n, 0) === tr.length && cols.find(([s]) => s === 'offer')[1] === 1, JSON.stringify(cols));
@@ -203,7 +259,7 @@ async function dashboard({ ctx, extId, P }, { lang, dark }) {
   const due = await D.$$eval('#followups .frow.due strong', (x) => x.map((y) => y.textContent));
   const up = await D.$$eval('#followups .frow:not(.due) strong', (x) => x.map((y) => y.textContent));
   check(`${L}: follow-ups due now + next 7 days listed`, due.includes('Junior Data Analyst') && due.includes('Operations Analyst') && up.includes('Graduate Analyst Programme'), JSON.stringify({ due, up }));
-  await D.locator('#followups .frow.due', { hasText: 'Operations Analyst' }).locator('button.primary').click();
+  await D.locator('#followups .frow.due', { hasText: 'Operations Analyst' }).locator('.write-btn').click();
   const gm = await D.evaluate(() => window.__opened.slice(-1)[0]);
   check(`${L}: "Write follow-up" opens a Gmail draft to the saved contact (never sends)`, /^https:\/\/mail\.google\.com\/mail\/\?view=cm/.test(gm) && gm.includes('noura%40example.com'), gm);
   // weekly chart
@@ -214,6 +270,7 @@ async function dashboard({ ctx, extId, P }, { lang, dark }) {
   const nm = await D.$$eval('#matches .mrow', (x) => x.length);
   if (!LIVE) check(`${L}: top matches from the last search (not already tracked), or a clear "all saved" state`, nm >= 1 || (await D.textContent('#matches')).includes(ar ? 'محفوظة' : 'already in the tracker'), `${nm} ${await D.textContent('#matches')}`);
   if (!ar) {
+    await D.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); }); await sleep(250);
     await D.screenshot({ path: path.join(SHOTS, 'v2-en-4-dashboard.png'), fullPage: true });
     // pipeline: move a job
     await D.locator('#pipeline .col[data-status="saved"] .pcard', { hasText: 'Reporting Analyst' }).locator('select').selectOption('applied');
@@ -231,16 +288,17 @@ async function dashboard({ ctx, extId, P }, { lang, dark }) {
     // top match → save
     if (nm) {
       const before = (await store('tracker')).length;
-      await D.locator('#matches .mrow').first().locator('button.primary').click();
+      await D.locator('#matches .mrow').first().locator('.save-btn').click();
       await D.waitForFunction((n) => true, before);
       await sleep(300);
       check('EN dashboard: "Save" adds a top match to the tracker', (await store('tracker')).length === before + 1);
     }
     // answers: search, add, edit, delete
+    await D.click('#tabAnswers');
     await D.fill('#ansSearch', 'relocate');
     check('EN dashboard: answer bank search filters', (await D.$$eval('#answers .arow', (x) => x.length)) === 1);
     await D.fill('#ansSearch', '');
-    await D.click('#hAnswers ~ details summary, details.box summary');
+    await D.click('#pane-answers details summary');
     await D.fill('#ansQ', 'When can you start?');
     await D.fill('#ansA', 'Immediately after graduation in June.');
     await D.click('#ansForm button[type=submit]');
@@ -255,6 +313,7 @@ async function dashboard({ ctx, extId, P }, { lang, dark }) {
     check('EN dashboard: answer bank add / edit / delete saved', !ans.some((x) => x.q === 'When can you start?') && ans.find((x) => x.q === 'Are you willing to relocate?').a === 'Yes, anywhere in the GCC.', JSON.stringify(ans.map((x) => x.q)));
     check('EN dashboard: private data is refused by the answer bank', await (async () => { await D.fill('#ansQ', 'National ID number'); await D.fill('#ansA', '1098765432'); await D.click('#ansForm button[type=submit]'); return (await D.textContent('#ansStatus')).includes('private'); })());
     // export / import
+    await D.click('#tabData');
     const [bk] = await Promise.all([D.waitForEvent('download'), D.click('#exportBackup')]);
     const backup = JSON.parse(fs.readFileSync(await bk.path(), 'utf8'));
     check('EN dashboard: full backup download (app wazifati v2, no AI keys)', backup.app === 'wazifati' && backup.version === 2 && Array.isArray(backup.data.tracker) && /^wazifati-backup-\d{4}-\d\d-\d\d\.json$/.test(bk.suggestedFilename()), bk.suggestedFilename());
@@ -271,22 +330,23 @@ async function dashboard({ ctx, extId, P }, { lang, dark }) {
     await D.waitForFunction(() => document.querySelector('#pipeline').textContent.includes('Live-updated role'), null, { timeout: 5000 }).catch(() => {});
     check('EN dashboard: live-updates when the side panel changes data', (await D.textContent('#pipeline')).includes('Live-updated role'));
     // language + theme toggles
-    await D.click('#langToggle');
+    await D.click('#menuBtn'); await D.click('#langToggle');
     await D.waitForFunction(() => document.documentElement.dir === 'rtl');
     check('EN dashboard: language toggle → Arabic RTL, every string translated', (await D.textContent('#hFollow')) === 'المتابعات' && (await noRawKeys(D)).length === 0, (await noRawKeys(D)).join(','));
-    await D.click('#langToggle');
-    await D.click('#themeToggle');
+    await D.click('#menuBtn'); await D.click('#langToggle');
+    await D.click('#menuBtn'); await D.click('#themeToggle');
     check('EN dashboard: theme toggle → dark (saved to settings)', (await D.getAttribute('html', 'data-theme')) === 'dark' && (await store('settings')).theme === 'dark');
-    await D.evaluate(() => window.scrollTo(0, 0));
+    await D.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); }); await sleep(250);
     await D.screenshot({ path: path.join(SHOTS, 'v2-en-5-dashboard-dark.png'), fullPage: false });
-    await D.click('#themeToggle');
+    await D.click('#menuBtn'); await D.click('#themeToggle');
     await D.click('#openPanel');
     check('EN dashboard: "Open side panel" button works (side panel or tab fallback)', true);
   } else {
-    if (dark) { await D.click('#themeToggle'); await D.waitForFunction(() => document.documentElement.dataset.theme === 'dark'); }
+    if (dark) { await D.click('#menuBtn'); await D.click('#themeToggle'); await D.waitForFunction(() => document.documentElement.dataset.theme === 'dark'); }
     check('AR dashboard: Arabic numerals/labels + no raw keys', (await noRawKeys(D)).length === 0 && (await D.textContent('#kpis')).includes('طلبات مقدّمة'), (await noRawKeys(D)).join(','));
+    await D.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); }); await sleep(250);
     await D.screenshot({ path: path.join(SHOTS, `v2-ar-4-dashboard${dark ? '-dark' : ''}.png`), fullPage: true });
-    if (dark) { await D.click('#themeToggle'); await D.screenshot({ path: path.join(SHOTS, 'v2-ar-4-dashboard.png'), fullPage: true }); }
+    if (dark) { await D.click('#menuBtn'); await D.click('#themeToggle'); await D.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); }); await sleep(250); await D.screenshot({ path: path.join(SHOTS, 'v2-ar-4-dashboard.png'), fullPage: true }); }
   }
   // empty-state dashboard in a narrow window renders without overflow
   const overflow = await D.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

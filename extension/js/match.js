@@ -24,7 +24,7 @@ export function locationMatches(job, locations) {
   if (!locations || !locations.length) return true;
   const hay = norm(`${job.location || ''} ${job.country || ''} ${job.remote ? 'remote' : ''}`);
   for (const loc of locations) {
-    if (loc.id === 'remote') { if (job.remote || /remote|anywhere|عن بعد/.test(hay)) return true; continue; }
+    if (loc.id === 'remote') { if ((job.remote || /remote|anywhere|عن بعد/.test(hay)) && remoteFitsGcc(job)) return true; continue; }
     const isCountry = loc.id === 'saudi' || loc.kind === 'country';
     const terms = isCountry ? (COUNTRY_TERMS[loc.cc] || [loc.en, loc.ar]) : [loc.en, loc.ar, ...(loc.aliases || [])];
     if (terms.some((x) => containsTerm(hay, x))) return true;
@@ -96,14 +96,25 @@ export function filterAndRank(jobs, opts = {}) {
   return out.sort((a, b) => b.match.score - a.match.score || String(b.date || '').localeCompare(String(a.date || '')));
 }
 
-const FOREIGN_ONLY = /\b(usa|u\.s\.?|us only|us-based|united states|canada|uk|u\.k\.|united kingdom|ireland|germany|france|spain|portugal|netherlands|poland|romania|india|brazil|mexico|argentina|colombia|latam|americas|north america|south america|apac|asia pacific|australia|new zealand|japan|korea|singapore|philippines|indonesia|china)\b/i;
-const GCC_FRIENDLY = /emea|middle east|mena|gcc|gulf|global|worldwide|anywhere|international|saudi|ksa|uae|emirates|dubai|abu dhabi|riyadh|jeddah|qatar|doha|kuwait|bahrain|oman|muscat|الخليج|السعودية|الإمارات/i;
+// Regions/countries a GCC-based candidate cannot work from. "Remote - US: Select locations", "Remote (Canada)", "EU only"…
+const FOREIGN_ONLY = /\b(us|usa|u\.s\.a?\.?|us only|us-based|united states|canada|uk|u\.k\.|united kingdom|ireland|eu|europe|european union|germany|france|spain|portugal|italy|netherlands|poland|romania|india|pakistan|brazil|mexico|argentina|colombia|latam|americas|north america|south america|apac|asia pacific|australia|new zealand|japan|korea|singapore|philippines|indonesia|china|africa|nigeria|kenya|south africa|egypt|turkey|israel)\b/i;
+const GCC_FRIENDLY = /\b(emea|middle east|mena|gcc|gulf|global|globally|worldwide|international|saudi|ksa|uae|emirates|dubai|abu dhabi|riyadh|jeddah|dammam|khobar|qatar|doha|kuwait|bahrain|manama|oman|muscat)\b|الخليج|السعودية|الإمارات|الشرق الأوسط/i;
+// Words that say "remote" without naming a place; anything left after removing them names a region.
+const REMOTE_WORDS = /\b(remote|remotely|fully|work from home|wfh|anywhere|hybrid|full[- ]time|part[- ]time|contract|select|selected|location|locations|flexible|first|only|based|team|office)\b|عن بعد/gi;
+const GCC_CC = new Set(['sa', 'ae', 'qa', 'kw', 'bh', 'om']);
 
-/** A remote role someone in the GCC can realistically take: not limited to a non-GCC country or region. */
+/**
+ * A remote role someone in the GCC can realistically take: global, EMEA/Middle East or GCC-compatible. Remote roles limited
+ * to another country or region ("Remote - US: Select locations", "Remote (Canada)", "Remote – Europe") are excluded.
+ */
 export function remoteFitsGcc(job) {
-  const where = `${job.location || ''} ${job.country && job.country.length > 2 ? job.country : ''}`;
+  const loc = String(job.location || '');
+  const cc = String(job.country || '').trim().toLowerCase();
+  const where = `${loc} ${cc.length > 2 ? cc : ''}`;
   if (GCC_FRIENDLY.test(where)) return true;
-  return !FOREIGN_ONLY.test(where);
+  if (cc.length === 2 && !GCC_CC.has(cc)) return false;
+  if (FOREIGN_ONLY.test(where)) return false;
+  return !where.replace(REMOTE_WORDS, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
 /** The country-level location for a city (Riyadh → Saudi Arabia); the location itself when it is already a country. */

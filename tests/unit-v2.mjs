@@ -110,6 +110,22 @@ export async function runV2(test, assert, { ext, root }) {
     const r = rankForLocation(jobs, loc('riyadh'), { keywords: kw }, dict.locations, 5);
     assert.ok(!r.ranked.some((j) => j.url === 'u7'));
   });
+  await test('v2.1 region-limited remote roles (Dropbox "Remote - US: Select locations") never reach GCC results', () => {
+    for (const l of ['Remote - US: Select locations', 'US-Remote', 'Remote - United States', 'Remote (US & Canada)', 'Remote - Europe', 'Remote - Kenya', 'Remote - LATAM']) assert.equal(remoteFitsGcc({ location: l, remote: true }), false, l);
+    assert.equal(remoteFitsGcc({ location: 'Remote', country: 'US', remote: true }), false, 'Lever/SmartRecruiters country code outside the GCC');
+    for (const l of ['Remote - EMEA', 'Remote – Worldwide', 'Remote - Middle East', 'Remote, Saudi Arabia', 'Anywhere', 'Remote']) assert.equal(remoteFitsGcc({ location: l, remote: true }), true, l);
+    assert.equal(remoteFitsGcc({ location: 'Remote', country: 'sa', remote: true }), true);
+    const dropbox = { url: 'd1', title: 'Backend Product Software Engineer, Data Analyst Platform', company: 'Dropbox', location: 'Remote - US: Select locations', remote: true };
+    const global = { url: 'g1', title: 'Data Analyst', company: 'Metabase', location: 'Global Remote', remote: true };
+    const pool = [...jobs, dropbox, global];
+    const wide = rankForLocation(pool, loc('riyadh'), { keywords: kw }, dict.locations, 5).ranked.map((j) => j.url);
+    assert.ok(!wide.includes('d1') && wide.includes('g1'), JSON.stringify(wide));
+    const rem = rankForLocation(pool, loc('remote'), { keywords: kw }, dict.locations, 5).ranked.map((j) => j.url);
+    assert.ok(!rem.includes('d1') && rem.includes('g1'), JSON.stringify(rem));
+    // advanced search with "Remote" ticked: the same rule applies
+    const adv = filterAndRank(pool, { keywords: kw, locations: [loc('riyadh'), loc('remote')] }).map((j) => j.url);
+    assert.ok(!adv.includes('d1') && !adv.includes('u7') && adv.includes('g1') && adv.includes('u3'), JSON.stringify(adv));
+  });
 
   // ---------- storage migration with a mocked chrome.storage.local ----------
   const mem = {};
@@ -162,14 +178,14 @@ export async function runV2(test, assert, { ext, root }) {
   // ---------- rebrand, i18n coverage, DOM safety ----------
   await test('v2 rebrand: user-facing names are Wazifati AI / وظيفتي (Fursa only named for migration)', () => {
     const m = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
-    assert.equal(m.version, '2.0.0');
+    assert.equal(m.version, '2.1.0');
     const en = JSON.parse(fs.readFileSync(path.join(ext, '_locales/en/messages.json'), 'utf8'));
     const ar = JSON.parse(fs.readFileSync(path.join(ext, '_locales/ar/messages.json'), 'utf8'));
     assert.match(en.extName.message, /^Wazifati AI/); assert.equal(en.extShortName.message, 'Wazifati AI');
     assert.match(ar.extName.message, /^وظيفتي/);
     assert.equal(STRINGS.en.appName, 'Wazifati AI'); assert.equal(STRINGS.ar.appName, 'وظيفتي');
     const fursaKeys = Object.keys(STRINGS.en).filter((k) => /fursa/i.test(STRINGS.en[k]) || /فرصة/.test(STRINGS.ar[k]) && !/فرصة (وظيفية|لمناقشة)/.test(STRINGS.ar[k]));
-    assert.deepEqual(fursaKeys.sort(), ['dbImportBackup', 'ocRestore']);
+    assert.deepEqual(fursaKeys.sort(), ['restoreTip']); // the restore tooltip (first run + dashboard) names Fursa backups
     for (const f of ['sidepanel.html', 'dashboard.html', 'onboarding.html', 'background.js', 'js/sidepanel.js', 'js/dashboard.js', 'js/outreach.js', 'content/autofill.js', 'privacy.html']) {
       // code comments may explain the Fursa heritage; user-visible text and strings may not (privacy policy: migration notes only)
       const s = fs.readFileSync(path.join(ext, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -191,6 +207,31 @@ export async function runV2(test, assert, { ext, root }) {
     }
     for (const k of Object.keys(STRINGS.en)) { assert.ok(STRINGS.en[k].trim(), `empty en ${k}`); assert.ok(STRINGS.ar[k].trim(), `empty ar ${k}`); }
     assert.ok(/[\u0600-\u06FF]/.test(STRINGS.ar.ocTitle) && /[\u0600-\u06FF]/.test(STRINGS.ar.dbPipeline));
+  });
+  await test('v2.1 copy: no dead strings – every EN/AR key is used by a page, a script or a dynamic key family', () => {
+    let src = '';
+    for (const f of ['sidepanel.html', 'dashboard.html']) src += fs.readFileSync(path.join(ext, f), 'utf8');
+    const walk = (dir) => { for (const f of fs.readdirSync(dir)) { const p = path.join(dir, f); if (fs.statSync(p).isDirectory()) { if (!['lib', 'fonts'].includes(f)) walk(p); } else if (p.endsWith('.js') && !p.endsWith('i18n.js')) src += fs.readFileSync(p, 'utf8'); } };
+    walk(ext);
+    const used = new Set([...src.matchAll(/data-i18n(?:-placeholder|-title|-aria)?="([\w-]+)"/g), ...src.matchAll(/'([A-Za-z_][\w-]*)'/g)].map((m) => m[1]));
+    const dynamic = /^(aiStatus_|aiErr_|aiFree_)/; // built as t(`aiStatus_${status}`) etc.
+    const dead = Object.keys(STRINGS.en).filter((k) => !used.has(k) && !dynamic.test(k));
+    assert.deepEqual(dead, []);
+  });
+  await test('v2.1 copy: short labels – nav/menu/buttons ≤ 3 words, first-run strings short (EN + AR)', () => {
+    const labels = ['tabHome', 'tabJobs', 'tabTracker', 'tabProfile', 'tabSettings', 'tabKeywords', 'tabOutreach', 'tabAnswers', 'ocGo', 'ocLoc', 'ocCvDrop', 'wzNoCv', 'ocRestore', 'wzSkip', 'bigFill', 'bigFind', 'bigTrack', 'dashOpen', 'applyKit', 'fetchJobs', 'kitApplied', 'save', 'saveTracker', 'open', 'menuDark', 'menuLight', 'help', 'kpiApplied', 'kpiInterviews', 'kpiResponse', 'kpiDue', 'dbPipeline', 'dbFollow', 'dbMatches', 'dbAnswers', 'dbData'];
+    for (const l of ['en', 'ar']) for (const k of labels) assert.ok(STRINGS[l][k].trim().split(/\s+/).length <= 3, `${l}.${k}: ${STRINGS[l][k]}`);
+    for (const l of ['en', 'ar']) for (const k of ['ocTitle', 'ocCvHint', 'results', 'ocWidened', 'cvParsed']) assert.ok(STRINGS[l][k].length <= 45, `${l}.${k}`);
+    // nothing on the main screens reads like a paragraph
+    const long = Object.entries(STRINGS.en).filter(([k, v]) => v.length > 120 && !['fillBlocked', 'stConfirmDelete', 'autoStepTip'].includes(k)).map(([k]) => k);
+    assert.deepEqual(long, []);
+  });
+  await test('v2.1 fonts: IBM Plex Sans Arabic bundled locally (WOFF2) with its OFL licence; CSS loads no remote fonts', () => {
+    for (const w of ['Regular', 'Medium', 'SemiBold']) { const b = fs.readFileSync(path.join(ext, `fonts/IBMPlexSansArabic-${w}.woff2`)); assert.equal(b.subarray(0, 4).toString('latin1'), 'wOF2'); }
+    assert.match(fs.readFileSync(path.join(ext, 'licenses/IBMPlexSansArabic-OFL.txt'), 'utf8'), /SIL Open Font License, Version 1\.1/);
+    assert.match(fs.readFileSync(path.join(root, 'licenses/IBMPlexSansArabic-OFL.txt'), 'utf8'), /Reserved Font Name "Plex"/);
+    for (const f of ['css/app.css', 'css/dashboard.css', 'css/page.css']) { const css = fs.readFileSync(path.join(ext, f), 'utf8'); assert.ok(!/@import\s+url\(\s*['"]?https?:|url\(\s*['"]?https?:/i.test(css), f); }
+    assert.match(fs.readFileSync(path.join(ext, 'css/app.css'), 'utf8'), /url\("\.\.\/fonts\/IBMPlexSansArabic-Regular\.woff2"\)/);
   });
   await test('v2 security: no innerHTML/outerHTML/insertAdjacentHTML/document.write in extension code', () => {
     const files = [];

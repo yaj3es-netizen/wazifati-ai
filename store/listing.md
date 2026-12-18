@@ -17,7 +17,7 @@ Wazifati AI (وظيفتي, "my job") is a free, private, Arabic-first job assist
 ONE CV, ONE LOCATION, ONE CLICK
 • Choose your CV (PDF, Word or text), pick your city – any Saudi city, another GCC city or country, or Remote – and press "Find my jobs".
 • Wazifati AI reads the CV on your device, builds job titles in Arabic and English from your titles, skills and major, checks the public career pages of 40 companies and ranks the openings for your location. If your city has only a few, roles from the rest of the country and remote roles are added below them – and the app tells you so.
-• No CV file? Enter your name and pick job types from big buttons instead.
+• No CV file? Enter your name and pick your job types instead.
 
 YOUR DASHBOARD
 • A full-page dashboard: applications, interviews, offers and response rate; your pipeline by status (move a job by changing its status); follow-ups due now and this week (Gmail draft, snooze, done); applications per week; top matches from your last search; your answer bank; export and import. Arabic and English, light and dark.
@@ -73,8 +73,8 @@ Certifications to tick: data is not sold to third parties; not used or transferr
 
 ## Reviewer notes (paste into "Notes for reviewer")
 No login or account is needed. To test:
-1) Click the toolbar icon to open the side panel. The first screen asks for a CV, a location and one button: choose any CV (PDF/DOCX/TXT), keep "Riyadh", press "Find my jobs". The CV is parsed locally, public Greenhouse/Lever/SmartRecruiters APIs are queried, and ranked results open. ("No CV file? Enter your details" and "Skip" also work.)
-2) The grid button at the top (or "Dashboard" on the home screen) opens dashboard.html: pipeline, follow-ups, weekly chart, top matches, answer bank, export/import.
+1) Click the toolbar icon to open the side panel. The first screen asks for a CV, a location and one button: choose any CV (PDF/DOCX/TXT), keep "Riyadh", press "Find my jobs". The CV is parsed locally, public Greenhouse/Lever/SmartRecruiters APIs are queried, and ranked results open. ("No CV?" and "Skip" also work.)
+2) The ⋯ menu at the top (or "Dashboard" on Home) opens dashboard.html: pipeline, follow-ups, weekly chart, top matches, answer bank, export/import.
 3) Autofill: open any Greenhouse job application, for example a job at https://job-boards.eu.greenhouse.io/tamara, click "Apply", then press "Fill this page" and allow the site when Chrome asks. Fields are filled and highlighted; nothing is submitted.
-4) "Advanced mode ⚙" shows Profile, Keywords, Jobs, Tracker, Outreach, Answers and Settings. "Open in Gmail" only opens a compose window.
+4) The bottom bar has Home, Search (with Keywords), Tracker (with Outreach), Profile (with Answers) and Settings. Tapping a job opens its page with "Prepare application". "Open in Gmail" only opens a compose window.
 The optional AI feature uses Chrome's on-device AI when available or the reviewer's own free key and is not required for any core function.

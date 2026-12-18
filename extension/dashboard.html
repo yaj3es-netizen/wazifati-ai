@@ -11,26 +11,35 @@
 </head>
 <body class="dashboard">
   <header class="db-top">
-    <img src="icons/icon48.png" alt="" width="32" height="32">
-    <div class="brand"><strong data-i18n="appName">Wazifati AI</strong><span class="muted small" data-i18n="dbTitle"></span></div>
-    <span id="dbUpdated" class="small muted db-updated" role="status"></span>
-    <button id="openPanel" class="primary small" type="button" data-i18n="dbOpenPanel"></button>
-    <button id="langToggle" class="ghost small" type="button" data-i18n="langToggle">العربية</button>
-    <button id="themeToggle" class="ghost icon" type="button" data-i18n-title="themeToggle" data-i18n-aria="themeToggle"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg></button>
+    <div class="db-bar">
+      <img class="logo" src="icons/icon48.png" alt="" width="24" height="24">
+      <strong class="wordmark" data-i18n="appName">Wazifati AI</strong>
+      <span class="db-crumb" aria-hidden="true">/</span>
+      <span class="db-title" data-i18n="dbTitle"></span>
+      <span class="spacer"></span>
+      <button id="openPanel" class="small" type="button" data-i18n="dbOpenPanel"></button>
+      <div class="menu-wrap">
+        <button id="menuBtn" class="icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" data-i18n-aria="menu" data-i18n-title="menu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button>
+        <div id="menu" class="menu" role="menu" hidden>
+          <button id="langToggle" type="button" role="menuitem"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i18n="langToggle"></span></button>
+          <button id="themeToggle" type="button" role="menuitem"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span id="themeLabel"></span></button>
+          <hr>
+          <a href="help.html" target="_blank" role="menuitem"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.9"/><path d="M12 17h.01"/></svg><span data-i18n="help"></span></a>
+        </div>
+      </div>
+    </div>
   </header>
 
   <main class="db">
-    <section id="welcome" class="db-card welcome" hidden>
-      <div>
-        <h1 data-i18n="dbWelcomeTitle"></h1>
-        <p class="lead" data-i18n="dbWelcomeText"></p>
-      </div>
+    <section id="welcome" class="db-welcome" hidden>
+      <span class="e-icon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
+      <h1 data-i18n="dbWelcomeTitle"></h1>
       <button id="welcomeOpen" class="primary" type="button" data-i18n="dbOpenPanel"></button>
     </section>
 
-    <section id="kpis" class="kpi-grid" data-i18n-aria="dbKpis"></section>
+    <section id="kpis" class="kpis" data-i18n-aria="dbKpis"></section>
 
-    <section class="db-card" aria-labelledby="hPipeline">
+    <section class="db-sec" aria-labelledby="hPipeline">
       <div class="db-head"><h2 id="hPipeline" data-i18n="dbPipeline"></h2><span id="pipeCount" class="badge"></span></div>
       <div id="pipeline" class="pipeline"></div>
     </section>
@@ -41,41 +50,45 @@
         <div id="followups"></div>
       </section>
       <section class="db-card" aria-labelledby="hWeekly">
-        <div class="db-head"><h2 id="hWeekly" data-i18n="dbWeekly"></h2><span id="weeklyTotal" class="small muted"></span></div>
+        <div class="db-head"><h2 id="hWeekly" data-i18n="dbWeekly"></h2><span id="weeklyTotal" class="subtle"></span></div>
         <div id="weekly" class="chart"></div>
       </section>
     </div>
 
-    <div class="db-grid">
-      <section class="db-card" aria-labelledby="hMatches">
-        <div class="db-head"><h2 id="hMatches" data-i18n="dbMatches"></h2><span id="matchesAt" class="small muted"></span></div>
-        <ul id="matches" class="db-list"></ul>
-      </section>
-      <section class="db-card" aria-labelledby="hAnswers">
-        <div class="db-head"><h2 id="hAnswers" data-i18n="dbAnswers"></h2><span id="ansCount" class="badge"></span></div>
-        <input id="ansSearch" type="search" data-i18n-placeholder="dbAnsSearch" dir="auto">
-        <ul id="answers" class="db-list"></ul>
-        <details class="box">
-          <summary data-i18n="ansAdd"></summary>
-          <form id="ansForm" class="grid">
-            <label class="full"><span data-i18n="ansQ"></span><input id="ansQ" dir="auto" maxlength="300" required></label>
-            <label class="full"><span data-i18n="ansA"></span><textarea id="ansA" rows="3" dir="auto" maxlength="3000" required></textarea></label>
-            <div class="row full"><span id="ansStatus" class="status small" role="status"></span><span class="spacer"></span><button class="primary small" type="submit" data-i18n="ansAdd"></button></div>
-          </form>
-        </details>
-      </section>
-    </div>
-
-    <section class="db-card" aria-labelledby="hData">
-      <div class="db-head"><h2 id="hData" data-i18n="dbData"></h2></div>
-      <p class="small muted" data-i18n="dbDataNote"></p>
-      <div class="row wrap">
-        <button id="exportBackup" class="ghost small" type="button" data-i18n="dbExportBackup"></button>
-        <button id="exportCsv" class="ghost small" type="button" data-i18n="dbExportCsv"></button>
-        <label class="ghost small button" tabindex="0"><input id="importBackup" type="file" accept=".json,application/json" hidden><span data-i18n="dbImportBackup"></span></label>
-        <label class="ghost small button" tabindex="0"><input id="importTracker" type="file" accept=".json,.csv,application/json,text/csv" hidden><span data-i18n="dbImportTracker"></span></label>
+    <section class="db-card" aria-label="More">
+      <div class="db-head">
+        <div class="seg db-tabs" role="tablist">
+          <button id="tabMatches" type="button" role="tab" data-dbtab="matches" aria-selected="true" aria-controls="pane-matches" data-i18n="dbMatches"></button>
+          <button id="tabAnswers" type="button" role="tab" data-dbtab="answers" aria-selected="false" aria-controls="pane-answers" data-i18n="dbAnswers"></button>
+          <button id="tabData" type="button" role="tab" data-dbtab="data" aria-selected="false" aria-controls="pane-data" data-i18n="dbData"></button>
+        </div>
       </div>
-      <p id="dataStatus" class="status" role="status" aria-live="polite"></p>
+      <div id="pane-matches" role="tabpanel" aria-labelledby="tabMatches">
+        <p id="matchesAt" class="subtle db-sub"></p>
+        <ul id="matches" class="db-list"></ul>
+      </div>
+      <div id="pane-answers" role="tabpanel" aria-labelledby="tabAnswers" hidden>
+        <div class="row" style="margin-top:0"><input id="ansSearch" type="search" data-i18n-placeholder="dbAnsSearch" data-i18n-aria="dbAnsSearch" dir="auto"><span id="ansCount" class="badge"></span></div>
+        <ul id="answers" class="db-list"></ul>
+        <details class="disclosure">
+          <summary data-i18n="ansAdd"></summary>
+          <div class="disc-body">
+            <form id="ansForm" class="grid">
+              <label class="full"><span data-i18n="ansQ"></span><input id="ansQ" dir="auto" maxlength="300" required></label>
+              <label class="full"><span data-i18n="ansA"></span><textarea id="ansA" rows="3" dir="auto" maxlength="3000" required></textarea></label>
+              <div class="row full" style="margin:0"><span id="ansStatus" class="status small" role="status" style="margin:0"></span><span class="spacer"></span><button class="primary small" type="submit" data-i18n="ansAdd"></button></div>
+            </form>
+          </div>
+        </details>
+      </div>
+      <div id="pane-data" role="tabpanel" aria-labelledby="tabData" hidden>
+        <div class="group">
+          <div class="srow"><span data-i18n="dbExportLabel"></span><span class="row" style="margin:0;gap:4px"><button id="exportBackup" class="ghost small" type="button" data-i18n="dbExportBackup"></button><button id="exportCsv" class="ghost small" type="button" data-i18n="dbExportCsv"></button></span></div>
+          <div class="srow"><span data-i18n="dbImportLabel"></span><span class="row" style="margin:0;gap:4px"><label class="ghost small button" tabindex="0" data-i18n-title="restoreTip"><input id="importBackup" type="file" accept=".json,application/json" hidden><span data-i18n="dbImportBackup"></span></label><label class="ghost small button" tabindex="0"><input id="importTracker" type="file" accept=".json,.csv,application/json,text/csv" hidden><span data-i18n="dbImportTracker"></span></label></span></div>
+        </div>
+        <p class="note" data-i18n="dbDataNote"></p>
+        <p id="dataStatus" class="status" role="status" aria-live="polite"></p>
+      </div>
     </section>
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

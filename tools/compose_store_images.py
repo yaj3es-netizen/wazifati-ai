@@ -13,7 +13,7 @@ OUT = os.path.join(ROOT, "store", "screenshots")
 NOTO = "/usr/share/fonts/truetype/noto/"
 B, R, AB = NOTO + "NotoSans-Bold.ttf", NOTO + "NotoSans-Regular.ttf", NOTO + "NotoSansArabic-Bold.ttf"
 W, H = 1280, 800
-TEAL, INK, SLATE = (8, 94, 88), (15, 23, 42), (51, 65, 85)
+TEAL, INK, SLATE = (13, 122, 109), (17, 20, 24), (86, 93, 104)
 
 
 def raw(name, prefer_live=False):
@@ -23,12 +23,8 @@ def raw(name, prefer_live=False):
 
 
 def bg():
-    im = Image.new("RGB", (W, H))
-    d = ImageDraw.Draw(im)
-    for y in range(H):
-        t = y / H
-        d.line([(0, y), (W, y)], fill=(int(238 - 14 * t), int(248 - 8 * t), int(245 - 6 * t)))
-    return im
+    # calm, neutral canvas (v2.1 design system: neutral greys, one accent)
+    return Image.new("RGB", (W, H), (243, 244, 246))
 
 
 def fit_h(im, h):
@@ -41,7 +37,7 @@ def fit_w(im, w):
 
 def shadow_paste(base, im, x, y, r=16):
     sh = Image.new("RGBA", (im.width + 40, im.height + 40), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle([20, 26, im.width + 20, im.height + 22], r + 2, fill=(15, 23, 42, 38))
+    ImageDraw.Draw(sh).rounded_rectangle([20, 24, im.width + 20, im.height + 22], r + 2, fill=(17, 20, 24, 26))
     base.paste(sh, (x - 20, y - 20), sh)
     mask = Image.new("L", im.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, im.width - 1, im.height - 1], r, fill=255)
@@ -50,8 +46,8 @@ def shadow_paste(base, im, x, y, r=16):
 
 def caption(im, title, sub, ar=None):
     d = ImageDraw.Draw(im)
-    d.text((48, 26), title, font=ImageFont.truetype(B, 36), fill=TEAL)
-    d.text((48, 78), sub, font=ImageFont.truetype(R, 20), fill=SLATE)
+    d.text((48, 34), title, font=ImageFont.truetype(B, 34), fill=INK)
+    d.text((48, 84), sub, font=ImageFont.truetype(R, 19), fill=SLATE)
     if ar:
         d.text((W - 48, 30), ar, font=ImageFont.truetype(AB, 30), fill=INK, direction="rtl", language="ar", anchor="ra")
 
@@ -71,40 +67,40 @@ def save(im, n):
     print(os.path.relpath(p, ROOT))
 
 
-# 1 – the promise
+# 1 – the promise: first run → ranked jobs (EN) and Arabic dark
 im = bg()
-caption(im, "One CV, one location, one click", "Reads your CV on your device, builds Arabic + English job titles, ranks live jobs for your city.", "سيرة واحدة، مدينة واحدة، ضغطة واحدة")
-row(im, [raw("v2-en-1-first-run"), raw("v2-en-2-results", prefer_live=True), raw("v2-ar-1-first-run")])
+caption(im, "One CV, one location, one click", "Your CV stays on your device. Jobs ranked for your city.", "سيرة واحدة، مدينة واحدة، ضغطة واحدة")
+row(im, [raw("v2-en-1-first-run"), raw("v2-en-2-results", prefer_live=True), raw("v2-ar-1-first-run-dark")])
 save(im, 1)
 
-# 2 – dashboard (English)
+# 2 – one job, one primary action
 im = bg()
-caption(im, "Your job search at a glance", "Pipeline by status, follow-ups due, applications per week, top matches, answer bank, export/import.")
-dash = raw("v2-en-4-dashboard")
-dash = fit_w(dash.crop((0, 0, dash.width, min(dash.height, int(dash.width * 0.66)))), 1160)
-shadow_paste(im, dash.crop((0, 0, dash.width, min(dash.height, 640))), 60, 132)
+caption(im, "Open a job. Prepare. Apply.", "Cover letter, screening answers and a follow-up reminder – ready in one tap.")
+row(im, [raw("v2-en-2b-job", prefer_live=True), raw("v11-en-kit"), raw("v2-ar-2b-job-dark", prefer_live=True)])
 save(im, 2)
 
-# 3 – Arabic first (dark dashboard + Arabic home)
+# 3 – dashboard (English)
 im = bg()
-caption(im, "Arabic first – light and dark", "Full right-to-left Arabic interface, Arabic CV parsing and Arabic templates.", "بالعربية أولًا")
+caption(im, "Your search at a glance", "Pipeline, follow-ups and weekly progress.")
+dash = raw("v2-en-4-dashboard")
+dash = fit_w(dash.crop((0, 0, dash.width, min(dash.height, int(dash.width * 0.62)))), 1160)
+shadow_paste(im, dash.crop((0, 0, dash.width, min(dash.height, 640))), 60, 132)
+save(im, 3)
+
+# 4 – Arabic first, light and dark
+im = bg()
+caption(im, "Arabic first – light and dark", "Right-to-left interface, Arabic CV parsing and templates.", "بالعربية أولًا")
 dark = raw("v2-ar-4-dashboard-dark")
 dark = fit_w(dark.crop((0, 0, dark.width, int(dark.width * 0.62))), 820)
 shadow_paste(im, dark.crop((0, 0, dark.width, min(dark.height, 640))), 40, 132)
 shadow_paste(im, fit_h(raw("v2-ar-3-home"), 640), 900, 132)
-save(im, 3)
+save(im, 4)
 
-# 4 – fill any application form
+# 5 – fill any application form
 im = bg()
-caption(im, "Fill application forms – you press Submit", "Greenhouse, Lever, Workday, SmartRecruiters, Google Forms, Microsoft Forms and more. Never submits for you.")
+caption(im, "Fill this page – you press Submit", "Greenhouse, Lever, Workday, SmartRecruiters, Google and Microsoft Forms.")
 form = raw("form-filled")
 f = fit_h(form, 640)
 shadow_paste(im, f.crop((0, 0, min(f.width, 700), 640)), 80, 132)
 shadow_paste(im, fit_h(raw("v2-en-3-home"), 640), 860, 132)
-save(im, 4)
-
-# 5 – apply kit, answers, free AI
-im = bg()
-caption(im, "Apply kit, answer bank, free AI", "Cover letter + screening answers + follow-up email · your answers reused in Arabic and English · optional free AI.")
-row(im, [raw("v11-ar-kit"), raw("v11-ar-answers"), raw("v11-ar-settings-ai")])
 save(im, 5)

@@ -13,5 +13,5 @@ node tests/run-unit.mjs > test-output/pass$N-unit.log 2>&1
 WAZIFATI_EXT=/tmp/wazifati-zip node tests/e2e.mjs > test-output/pass$N-e2e.log 2>&1
 WAZIFATI_EXT=/tmp/wazifati-zip node tests/e2e-v11.mjs > test-output/pass$N-e2e11.log 2>&1
 WAZIFATI_EXT=/tmp/wazifati-zip node tests/e2e-v2.mjs > test-output/pass$N-e2e2.log 2>&1
-echo "pass $N $(date -u +%H:%M:%SZ) v$V build=$([ $B = 0 ] && echo ok || echo FAIL) | $(tail -1 test-output/pass$N-unit.log) | $(tail -1 test-output/pass$N-e2e.log) | $(tail -1 test-output/pass$N-e2e11.log) | $(tail -1 test-output/pass$N-e2e2.log) | sha256=$(sha256sum dist/wazifati-ai-$V.zip | cut -c1-16)" >> test-output/passes-v2.txt
-tail -1 test-output/passes-v2.txt
+echo "pass $N $(date -u +%H:%M:%SZ) v$V build=$([ $B = 0 ] && echo ok || echo FAIL) | $(tail -1 test-output/pass$N-unit.log) | $(tail -1 test-output/pass$N-e2e.log) | $(tail -1 test-output/pass$N-e2e11.log) | $(tail -1 test-output/pass$N-e2e2.log) | sha256=$(sha256sum dist/wazifati-ai-$V.zip | cut -c1-16)" >> test-output/passes-v$V.txt
+tail -1 test-output/passes-v$V.txt

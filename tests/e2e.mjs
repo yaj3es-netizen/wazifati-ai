@@ -96,8 +96,8 @@ async function main() {
   check('English: html dir=ltr', (await P.getAttribute('html', 'dir')) === 'ltr');
   await P.click('#wzSkip');
   check('wizard skipped → simple home with 3 big buttons', (await P.isHidden('#wizard')) && (await P.isVisible('#bigFind')) && (await P.isVisible('#bigFill')) && (await P.isVisible('#bigTrack')));
-  await P.click('#toAdvanced');
-  check('advanced mode → profile tab shown', (await P.isVisible('#tab-profile')) && (await P.isVisible('.tabs')));
+  await P.click('[data-tab="profile"]');
+  check('nav → profile page shown (bottom nav visible)', (await P.isVisible('#tab-profile')) && (await P.isVisible('.tabs')));
 
   // ---- Profile: PDF (EN)
   await P.setInputFiles('#cvFile', fx('cv-en.pdf'));
@@ -130,8 +130,11 @@ async function main() {
   const stored = await P.evaluate(() => chrome.storage.local.get('profile'));
   check('profile saved to chrome.storage.local with GCC fields', stored.profile?.idType === 'Saudi National ID' && stored.profile?.expectedSalary === 9000 && stored.profile?.relocate === 'yes', JSON.stringify(stored.profile).slice(0, 200));
   check('completeness meter updates', /\d+%/.test(await P.textContent('#completeness')));
+  await P.evaluate(() => window.scrollTo(0, 0));
+  await P.screenshot({ path: path.join(root, 'store/screenshots/raw/v21-en-profile.png') });
 
-  // ---- Keywords
+  // ---- Keywords (sub-page of Search)
+  await P.click('[data-tab="jobs"]');
   await P.click('[data-tab="keywords"]');
   await P.click('#kwSuggest');
   const kwCount = await P.$$eval('#kwChips .chip', (c) => c.length);
@@ -150,7 +153,8 @@ async function main() {
   check('AI button disabled without key', await P.isDisabled('#kwAi'));
 
   // ---- Jobs: search links
-  await P.click('[data-tab="jobs"]');
+  await P.click('[data-back="jobs"]');
+  await P.click('#sitesBox summary');
   const boardBtns = await P.$$eval('#boardButtons button', (b) => b.map((x) => x.dataset.board));
   check('7 job-board search buttons', boardBtns.length === 7, boardBtns.join(','));
   await P.selectOption('#sLocation', 'riyadh');
@@ -167,12 +171,13 @@ async function main() {
   if (jobCount) {
     const score = await P.textContent('#jobsList .card .score');
     check('match score shown', /^\d+%$/.test(score.trim()), score);
-    await P.click('#jobsList .card >> nth=0 >> button.primary');
+    await P.click('#jobsList .card >> nth=0 >> .save-btn');
     await P.waitForTimeout(300);
     check('save job to tracker', (await P.evaluate(() => chrome.storage.local.get('tracker'))).tracker.length === 1);
   }
   // custom board
-  await P.click('#tab-jobs details summary');
+  await P.screenshot({ path: path.join(root, 'store/screenshots/raw/v21-en-search.png') });
+  await P.click('#boardsBox summary');
   await P.fill('#boardInput', 'https://boards.greenhouse.io/figma');
   await P.click('#boardForm button');
   await P.waitForFunction(() => document.querySelector('#boardStatus').textContent.length > 2 && document.querySelector('#boardStatus').textContent !== '…', null, { timeout: 20000 });
@@ -184,7 +189,7 @@ async function main() {
 
   // ---- Tracker
   await P.click('[data-tab="tracker"]');
-  await P.click('#tab-tracker details summary');
+  await P.click('#trAdd summary');
   await P.fill('#trForm [name=title]', 'Junior Accountant');
   await P.fill('#trForm [name=company]', 'Example Co');
   await P.fill('#trForm [name=url]', 'https://jobs.example.com/123?utm_source=x');
@@ -220,11 +225,15 @@ async function main() {
   const tr2 = (await P.evaluate(() => chrome.storage.local.get('tracker'))).tracker.find((j) => j.id === tr.id);
   check('due follow-up triggers notification (notifiedAt stamped)', !!tr2.notifiedAt, JSON.stringify(tr2));
 
-  // ---- Outreach
+  // ---- Outreach (expand the row, then Email)
+  await card.locator('.tr-main').click();
+  check('tracker row expands in place (follow-up, notes, actions)', await card.locator('.tr-body').isVisible());
+  await P.screenshot({ path: path.join(root, 'store/screenshots/raw/v21-en-tracker.png') });
   await card.locator('button', { hasText: 'Email' }).click();
   check('Email from tracker opens Outreach with follow-up template', (await P.isVisible('#tab-outreach')) && (await P.inputValue('#orTemplate')) === 'followup' && (await P.inputValue('#orCompany')) === 'Example Co');
   check('template variables filled', (await P.inputValue('#orBody')).includes('Example Co') && (await P.inputValue('#orBody')).includes('Sara Al-Qahtani') && !(await P.inputValue('#orBody')).includes('{'));
   await P.selectOption('#orLang', 'ar');
+  await P.screenshot({ path: path.join(root, 'store/screenshots/raw/v21-en-outreach.png') });
   check('Arabic template + RTL textarea', /[\u0600-\u06FF]/.test(await P.inputValue('#orBody')) && (await P.getAttribute('#orBody', 'dir')) === 'rtl');
   await P.fill('#orEmail', 'hr@example.com');
   await P.click('#orGmail');
@@ -233,6 +242,7 @@ async function main() {
   await P.click('#orWa');
   const wa = await lastOpened();
   check('WhatsApp share URL', /^https:\/\/wa\.me\/\?text=/.test(wa), wa.slice(0, 80));
+  await P.click('#tab-outreach details summary');
   await P.fill('#orMyWa', '966551234567');
   await P.dispatchEvent('#orMyWa', 'change');
   await P.click('#orSummary');
@@ -243,6 +253,7 @@ async function main() {
 
   // ---- Settings
   await P.click('[data-tab="settings"]');
+  await P.screenshot({ path: path.join(root, 'store/screenshots/raw/v21-en-settings.png'), fullPage: true });
   await P.selectOption('#stTheme', 'dark');
   await P.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 5000 }).catch(() => {});
   check('dark theme applied', (await P.getAttribute('html', 'data-theme')) === 'dark');
@@ -297,9 +308,10 @@ async function main() {
   const blocked = await P.evaluate(async () => { const { fillTab } = await import('./js/fill.js'); return fillTab({ id: 999999, url: 'https://www.linkedin.com/jobs/view/1' }, {}, {}); });
   check('autofill refuses LinkedIn before injecting', blocked.blocked === true, JSON.stringify(blocked));
   // Side-panel fill button on a page without permission shows the grant button
-  await P.click('#fillBtn');
+  await P.click('[data-tab="home"]');
+  await P.click('#bigFill');
   await P.waitForTimeout(400);
-  check('fill button gives feedback', (await P.textContent('#fillStatus')).length > 5, await P.textContent('#fillStatus'));
+  check('fill button gives feedback', (await P.textContent('#homeStatus')).length > 5, await P.textContent('#homeStatus'));
 
   // ---- Static pages
   for (const pg of ['onboarding.html', 'help.html', 'privacy.html']) {
@@ -314,6 +326,7 @@ async function main() {
 
   // ---- Delete all
   P.once('dialog', (d) => d.accept());
+  await P.click('[data-tab="settings"]');
   await P.click('#stDelete');
   await P.waitForTimeout(1200);
   const after = await P.evaluate(() => chrome.storage.local.get(null));

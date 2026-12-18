@@ -15,7 +15,21 @@ const st = { tracker: [], answers: [], profile: {}, jobsCache: null, settings: {
 
 const locale = () => (getLang() === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB');
 const fmtDate = (iso, opts = { day: 'numeric', month: 'short' }) => { if (!iso) return ''; try { return new Date(iso).toLocaleDateString(locale(), opts); } catch (_) { return String(iso).slice(0, 10); } };
-const fmtTime = (d) => d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+const SVGNS = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  external: ['M14 4h6v6', 'M20 4 11 13', 'M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10'],
+  bookmark: ['M18 21l-6-4-6 4V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z'],
+  trash: ['M4 7h16', 'M10 11v6M14 11v6', 'M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7', 'M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7'],
+  bell: ['M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z', 'M10 20a2 2 0 0 0 4 0'],
+  chart: ['M4 20V10M10 20V4M16 20v-7M22 20H2'],
+  search: ['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z', 'm20 20-3.5-3.5'],
+  chat: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
+};
+/** Inline stroke icon (static path data only). */
+function icon(name, size = 16) {
+  return s('svg', { viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, ...(ICONS[name] || []).map((d) => s('path', { d })));
+}
+const empty = (ic, text, btn) => h('li', { class: 'empty' }, h('span', { class: 'e-icon' }, icon(ic, 20)), h('span', { text }), btn || null);
 
 function status(sel, msg, kind = '') {
   const el = $(sel);
@@ -45,6 +59,7 @@ function applyTheme() {
   const th = st.settings.theme;
   const dark = th === 'dark' || (th === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('#themeLabel').textContent = t(dark ? 'menuLight' : 'menuDark');
 }
 
 async function saveTracker(list, msg) {
@@ -61,18 +76,16 @@ function scheduleFollowUp(job) {
 // ---------------- KPIs ----------------
 function renderKpis() {
   const k = kpis(st.tracker);
-  const items = [
-    ['kpiApplied', k.applied, 'brand'], ['kpiWeek', k.appliedThisWeek], ['kpiInterviews', k.interviews], ['kpiOffers', k.offers, 'gold'],
-    ['kpiResponse', `${k.responseRate}%`], ['kpiDue', k.followUpsDue, k.followUpsDue ? 'warn' : ''],
-  ];
+  // four numbers, one calm row (offers and this week's count live in the pipeline and the chart)
+  const items = [['kpiApplied', k.applied], ['kpiInterviews', k.interviews], ['kpiResponse', `${k.responseRate}%`], ['kpiDue', k.followUpsDue, k.followUpsDue ? 'warn' : '']];
   $('#kpis').replaceChildren(...items.map(([key, v, tone]) => h('div', { class: `kpi${tone ? ' ' + tone : ''}`, dataset: { kpi: key } },
-    h('span', { class: 'kpi-v', text: String(v) }), h('span', { class: 'kpi-l', text: t(key) }))));
+    h('span', { class: 'kpi-l', text: t(key) }), h('span', { class: 'kpi-v', text: String(v) }))));
   $('#welcome').hidden = !!(st.tracker.length || st.jobsCache?.ranked?.length);
 }
 
 // ---------------- Pipeline ----------------
 function statusSelect(j) {
-  return h('select', { 'aria-label': t('dbStatusFor', { role: j.title }), onchange: async (e) => {
+  return h('select', { 'aria-label': t('statusFor', { role: j.title }), onchange: async (e) => {
     const list = setStatus(st.tracker, j.id, e.target.value, { reminderDays: Number(st.settings.reminderDays) || 0 });
     scheduleFollowUp(list.find((x) => x.id === j.id));
     await saveTracker(list, t('dbMoved', { s: t(ST_LABEL[e.target.value]) }));
@@ -87,17 +100,17 @@ function renderPipeline() {
     cols[stt].length
       ? h('ul', {}, ...cols[stt].slice(0, 30).map((j) => h('li', { class: 'pcard' },
         h('div', { class: 'pt', dir: 'auto', text: j.title }),
-        h('div', { class: 'pm small muted', dir: 'auto', text: [j.company, j.appliedAt ? t('trAppliedOn', { d: fmtDate(j.appliedAt) }) : t('trSavedOn', { d: fmtDate(j.savedAt) })].filter(Boolean).join(' · ') }),
-        h('div', { class: 'pa' }, statusSelect(j), j.url ? h('button', { type: 'button', class: 'ghost small', text: t('open'), onclick: () => openTab(j.url) }) : null))))
-      : h('p', { class: 'col-empty small muted', text: t('dbColEmpty') }))));
+        h('div', { class: 'pm', dir: 'auto', text: [j.company, j.appliedAt ? t('trAppliedOn', { d: fmtDate(j.appliedAt) }) : t('trSavedOn', { d: fmtDate(j.savedAt) })].filter(Boolean).join(' · ') }),
+        h('div', { class: 'pa' }, statusSelect(j), j.url ? h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')} – ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 15)) : null))))
+      : h('p', { class: 'col-empty', text: '—' }))));
 }
 
 // ---------------- Follow-ups ----------------
 function followRow(j, isDue) {
   return h('li', { class: `frow${isDue ? ' due' : ''}` },
-    h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: j.title }), h('span', { class: 'small muted', dir: 'auto', text: [j.company, t('dbFollowOn', { d: fmtDate(j.followUpAt, { weekday: 'short', day: 'numeric', month: 'short' }) })].filter(Boolean).join(' · ') })),
+    h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: j.title }), h('span', { dir: 'auto', text: [j.company, t('dbFollowOn', { d: fmtDate(j.followUpAt, { weekday: 'short', day: 'numeric', month: 'short' }) })].filter(Boolean).join(' · ') })),
     h('div', { class: 'fact' },
-      h('button', { type: 'button', class: isDue ? 'primary small' : 'ghost small', text: t('dbWriteFollow'), onclick: () => {
+      h('button', { type: 'button', class: `write-btn small${isDue ? '' : ' ghost'}`, text: t('dbWriteFollow'), onclick: () => {
         const r = renderTemplate('followup', getLang(), st.profile, j, j.contactName || '');
         openTab(gmailComposeUrl({ to: j.contactEmail || '', subject: r.subject, body: r.body }));
       } }),
@@ -114,7 +127,8 @@ function renderFollowUps() {
   const { due, upcoming } = followUps(st.tracker);
   $('#dueCount').textContent = t('dbDueN', { n: due.length });
   $('#dueCount').classList.toggle('warn', due.length > 0);
-  if (!due.length && !upcoming.length) { $('#followups').replaceChildren(h('p', { class: 'empty small', text: t('dbFollowEmpty') })); return; }
+  $('#dueCount').hidden = !due.length;
+  if (!due.length && !upcoming.length) { $('#followups').replaceChildren(h('ul', { class: 'db-list' }, empty('bell', t('dbFollowEmpty')))); return; }
   $('#followups').replaceChildren(
     due.length ? h('h3', { text: t('dbDue') }) : null, due.length ? h('ul', { class: 'flist' }, ...due.map((j) => followRow(j, true))) : null,
     upcoming.length ? h('h3', { text: t('dbUpcoming') }) : null, upcoming.length ? h('ul', { class: 'flist' }, ...upcoming.map((j) => followRow(j, false))) : null);
@@ -125,15 +139,15 @@ function renderWeekly() {
   const weeks = weeklyApplications(st.tracker, { weeks: 8, weekStart: 0 });
   const total = weeks.reduce((a, w) => a + w.count, 0);
   $('#weeklyTotal').textContent = t('dbWeeklyTotal', { n: total });
-  if (!total) { $('#weekly').replaceChildren(h('p', { class: 'empty small', text: t('dbWeeklyEmpty') })); return; }
-  const W = 560, H = 190, pad = 26, bw = (W - pad * 2) / weeks.length, max = Math.max(...weeks.map((w) => w.count), 1);
+  if (!total) { $('#weekly').replaceChildren(h('ul', { class: 'db-list' }, empty('chart', t('dbWeeklyEmpty')))); return; }
+  const W = 560, H = 180, pad = 20, bw = (W - pad * 2) / weeks.length, max = Math.max(...weeks.map((w) => w.count), 1);
   const rtl = getLang() === 'ar';
   const bars = weeks.map((w, i) => {
     const idx = rtl ? weeks.length - 1 - i : i;
     const x = pad + idx * bw + bw * 0.2, bh = Math.round(((H - 58) * w.count) / max), y = H - 30 - bh;
-    return s('g', { class: i === weeks.length - 1 ? 'bar now' : 'bar' },
+    return s('g', { class: `bar${w.count ? ' has' : ' zero'}${i === weeks.length - 1 ? ' now' : ''}` },
       s('title', {}, `${t('dbWeekOf', { d: fmtDate(w.start) })}: ${w.count}`),
-      s('rect', { x, y, width: bw * 0.6, height: Math.max(bh, w.count ? 2 : 0), rx: 5 }),
+      s('rect', { x: x + bw * 0.12, y: w.count ? y : H - 32, width: bw * 0.36, height: w.count ? Math.max(bh, 2) : 2, rx: 3 }),
       s('text', { x: x + bw * 0.3, y: y - 6, 'text-anchor': 'middle', class: 'v' }, String(w.count)),
       s('text', { x: x + bw * 0.3, y: H - 10, 'text-anchor': 'middle', class: 'l' }, fmtDate(w.start, { day: 'numeric', month: 'short' })));
   });
@@ -145,23 +159,23 @@ function renderWeekly() {
 function renderMatches() {
   const ranked = st.jobsCache?.ranked || [];
   const list = topMatches(ranked, st.tracker, 8, normalizeUrl);
-  $('#matchesAt').textContent = st.jobsCache?.at ? t('dbMatchesAt', { d: fmtDate(st.jobsCache.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : '';
+  $('#matchesAt').textContent = st.jobsCache?.at && list.length ? t('dbMatchesAt', { d: fmtDate(st.jobsCache.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : '';
   if (!list.length) {
-    $('#matches').replaceChildren(h('li', { class: 'empty small' }, h('span', { text: ranked.length ? t('dbMatchesAllSaved') : t('dbMatchesEmpty') }), ' ', h('button', { type: 'button', class: 'ghost small', text: t('dbOpenPanel'), onclick: openPanel })));
+    $('#matches').replaceChildren(empty('search', ranked.length ? t('dbMatchesAllSaved') : t('dbMatchesEmpty'), h('button', { type: 'button', class: 'small', text: t('dbOpenPanel'), onclick: openPanel })));
     return;
   }
   $('#matches').replaceChildren(...list.map((j) => {
     const sc = j.match?.score ?? 0;
     return h('li', { class: 'mrow' },
       h('span', { class: `score${sc >= 60 ? '' : sc >= 40 ? ' mid' : ' low'}`, text: `${sc}%` }),
-      h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: j.title }), h('span', { class: 'small muted', dir: 'auto', text: [j.company, j.location].filter(Boolean).join(' · ') })),
+      h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: j.title }), h('span', { dir: 'auto', text: [j.company, j.location].filter(Boolean).join(' · ') })),
       h('div', { class: 'fact' },
-        h('button', { type: 'button', class: 'primary small', text: t('saveTracker'), onclick: async () => {
+        h('button', { type: 'button', class: 'icon sm save-btn', 'aria-label': `${t('saveTracker')} – ${j.title}`, title: t('saveTracker'), onclick: async () => {
           const r = addJob(st.tracker, j);
           if (!r.added) { toast(t('trDuplicate')); return; }
           await saveTracker(r.list, t('trAdded'));
-        } }),
-        h('button', { type: 'button', class: 'ghost small', text: t('open'), onclick: () => openTab(j.url) })));
+        } }, icon('bookmark', 16)),
+        h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')} – ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 16))));
   }));
 }
 
@@ -170,15 +184,15 @@ function renderAnswers() {
   const q = norm($('#ansSearch').value || '');
   const items = st.answers.filter((x) => !q || norm(`${x.q} ${x.a}`).includes(q));
   $('#ansCount').textContent = String(st.answers.length);
-  if (!st.answers.length) { $('#answers').replaceChildren(h('li', { class: 'empty small', text: t('ansEmpty') })); return; }
-  if (!items.length) { $('#answers').replaceChildren(h('li', { class: 'empty small', text: t('dbNoAnsMatch') })); return; }
+  if (!st.answers.length) { $('#answers').replaceChildren(empty('chat', t('ansEmpty'))); return; }
+  if (!items.length) { $('#answers').replaceChildren(empty('search', t('dbNoAnsMatch'))); return; }
   $('#answers').replaceChildren(...items.map((x) => {
     const ta = h('textarea', { rows: '2', dir: 'auto', 'aria-label': x.q, onchange: async (e) => { st.answers = editAnswer(st.answers, x.id, { a: e.target.value }); await save({ answers: st.answers }); toast(t('ansUpdated')); } });
     ta.value = x.a;
     return h('li', { class: 'arow' },
       h('div', { class: 'row between' }, h('strong', { class: 'q', dir: 'auto', text: x.q }),
-        h('span', { class: 'row' }, x.uses ? h('span', { class: 'small muted', text: t('ansUses', { n: x.uses }) }) : null,
-          h('button', { type: 'button', class: 'danger small', text: t('ansDelete'), onclick: async () => { st.answers = removeAnswer(st.answers, x.id); await save({ answers: st.answers }); renderAnswers(); toast(t('dbAnsDeleted')); } }))),
+        h('span', { class: 'row' }, x.uses ? h('span', { class: 'subtle', text: t('ansUses', { n: x.uses }) }) : null,
+          h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('ansDelete')} – ${x.q}`, title: t('ansDelete'), onclick: async () => { st.answers = removeAnswer(st.answers, x.id); await save({ answers: st.answers }); renderAnswers(); toast(t('dbAnsDeleted')); } }, icon('trash', 15)))),
       ta);
   }));
 }
@@ -193,7 +207,7 @@ function render() {
   renderWeekly();
   renderMatches();
   if (!document.activeElement || !$('#answers').contains(document.activeElement)) renderAnswers();
-  $('#dbUpdated').textContent = t('dbUpdated', { t: fmtTime(new Date()) });
+  applyTheme();
 }
 
 function openPanel() {
@@ -201,7 +215,27 @@ function openPanel() {
   chrome.windows.getCurrent().then((w) => chrome.sidePanel.open({ windowId: w.id })).catch(() => openTab(chrome.runtime.getURL('sidepanel.html')));
 }
 
+function showPane(name) {
+  document.querySelectorAll('[data-dbtab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.dbtab === name)));
+  ['matches', 'answers', 'data'].forEach((p) => { $(`#pane-${p}`).hidden = p !== name; });
+}
+
+function closeMenu() { if (!$('#menu').hidden) { $('#menu').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); } }
+
 function wire() {
+  $('#menuBtn').addEventListener('click', (e) => { e.stopPropagation(); const open = $('#menu').hidden; $('#menu').hidden = !open; $('#menuBtn').setAttribute('aria-expanded', String(open)); if (open) $('#menu [role=menuitem]').focus(); });
+  $('#menu').addEventListener('click', (e) => { if (e.target.closest('[role=menuitem]')) closeMenu(); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) closeMenu(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#menu').hidden) { closeMenu(); $('#menuBtn').focus(); }
+    if (!$('#menu').hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const items = [...document.querySelectorAll('#menu [role=menuitem]')];
+      const i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+    }
+  });
+  document.querySelectorAll('[data-dbtab]').forEach((b) => b.addEventListener('click', () => showPane(b.dataset.dbtab)));
   $('#openPanel').addEventListener('click', openPanel);
   $('#welcomeOpen').addEventListener('click', openPanel);
   $('#langToggle').addEventListener('click', async () => {

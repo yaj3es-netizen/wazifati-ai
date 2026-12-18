@@ -321,7 +321,7 @@ await test('i18n: EN and AR have identical key sets; placeholders preserved', ()
     const ph = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
     assert.equal(ph(STRINGS.ar[k]), ph(STRINGS.en[k]), k);
   }
-  assert.equal(t('fillDone', { n: 3 }, 'ar'), 'تمت تعبئة 3 حقول. راجعها ثم أرسل الطلب.');
+  assert.equal(t('fillDone', { n: 3 }, 'ar'), 'عُبّئت 3 حقول – راجعها ثم أرسل.');
   const html = fs.readFileSync(path.join(ext, 'sidepanel.html'), 'utf8');
   const used = [...html.matchAll(/data-i18n(?:-placeholder|-title|-aria)?="(\w+)"/g)].map((m) => m[1]);
   const missing = used.filter((k) => !STRINGS.en[k]);

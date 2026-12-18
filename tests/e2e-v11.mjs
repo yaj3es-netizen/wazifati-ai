@@ -93,7 +93,7 @@ async function main() {
   // ---- First run (Arabic-first: Arabic browser → Arabic UI automatically): one CV, one location, one click
   await P.waitForSelector('#wizard [data-step="1"]:not([hidden])', { timeout: 10000 });
   check('Arabic browser → Arabic UI + RTL by default', (await P.getAttribute('html', 'dir')) === 'rtl' && (await P.textContent('#wzGo')).includes('ابحث عن وظائفي'));
-  check('first run: tabs and fill bar hidden (no jargon on first run)', (await P.isHidden('.tabs')) && (await P.isHidden('.fillbar')));
+  check('first run: nav and header hidden (no jargon on first run)', (await P.isHidden('.tabs')) && (await P.isHidden('.topbar')));
   await shot('ar-wizard-1');
   await P.setInputFiles('#wzCv', fx('cv-ar.docx'));
   await P.waitForFunction(() => document.querySelector('#wzCvStatus').classList.contains('ok') || document.querySelector('#wzCvStatus').classList.contains('err'), null, { timeout: 30000 });
@@ -108,17 +108,18 @@ async function main() {
   check('one click: profile saved from the CV + onboarding finished', prof.name === 'محمد عبدالله العتيبي' && prof.phone === '+966501234567' && (await store('onboardingDone')) === true, JSON.stringify({ c: prof.city, n: prof.name }));
   check('one click: chosen location first (الرياض), then country + remote', JSON.stringify(await store('locations')) === JSON.stringify(['riyadh', 'saudi', 'remote']), JSON.stringify(await store('locations')));
   const sj = await P.$$eval('#sjList .card', (c) => c.map((x) => x.querySelector('.title span').textContent));
-  check('“ابحث عن وظائفي”: matching jobs listed with big buttons', sj.length >= 1 && sj.includes('Accountant'), sj.join(' | '));
+  check('“ابحث عن وظائفي”: matching jobs listed', sj.length >= 1 && sj.includes('Accountant'), sj.join(' | '));
   await shot('ar-simple-jobs');
   await P.click('#simpleJobs .sj-back');
-  check('simple home: big buttons in Arabic', (await P.textContent('#bigFind')).includes('ابحث عن وظائف') && (await P.textContent('#bigFill')).includes('عبّئ هذه الصفحة') && (await P.textContent('#bigTrack')).includes('تابع طلباتي'));
-  check('simple home: greeting uses first name', (await P.textContent('#homeHello')).includes('محمد'));
+  check('home: actions in Arabic (fill = primary; jobs, applications, dashboard rows)', (await P.textContent('#bigFind')).includes('وظائف لك') && (await P.textContent('#bigFill')).includes('عبّئ هذه الصفحة') && (await P.textContent('#bigTrack')).includes('طلباتي') && (await P.$eval('#bigFill', (b) => b.classList.contains('primary'))));
+  check('home: greeting uses first name', (await P.textContent('#homeHello')).includes('محمد'));
   await shot('ar-simple-home');
 
   // ---- Apply kit
   await P.click('#bigFind');
   await P.waitForFunction(() => document.querySelectorAll('#sjList .card').length > 0, null, { timeout: 30000 });
-  await P.locator('#sjList .card', { hasText: 'Accountant' }).first().locator('.kit-btn').click();
+  await P.locator('#sjList .card', { hasText: 'Accountant' }).first().locator('.jrow-main').click();
+  await P.click('#jobView .kit-btn');
   await P.waitForSelector('#kit:not([hidden])');
   const kit = await P.evaluate(() => ({ cover: document.querySelector('#kitCover').value, qs: [...document.querySelectorAll('#kitQs .kq')].map((x) => x.querySelector('textarea').value), subj: document.querySelector('#kitSubject').value, saved: document.querySelector('#kitSaved').textContent }));
   check('apply kit: Arabic cover letter + 6 screening answers + follow-up email', /[\u0600-\u06FF]/.test(kit.cover) && kit.cover.includes('Tamara') && kit.qs.length === 6 && kit.qs.every((a) => a.length > 1) && kit.subj.includes('Accountant'), JSON.stringify(kit).slice(0, 300));
@@ -136,14 +137,14 @@ async function main() {
   await P.click('#kitQs .kq >> nth=3 >> button >> nth=1'); // save the salary answer to my answers
   check('apply kit: answer saved to the answer bank', ((await store('answers')) || []).length === 1);
   await P.click('#kitClose');
-  check('kit “back” returns to the job list', await P.isVisible('#sjList'));
+  check('kit “back” returns to the job, then to the job list', (await P.isVisible('#jobView')) && await (async () => { await P.click('#jvBack'); return P.isVisible('#sjList'); })());
   await P.click('#simpleJobs .sj-back');
   await P.click('#bigTrack');
-  check('“تابع طلباتي”: application listed with status', (await P.textContent('#stList')).includes('Accountant'));
-  await P.click('#simpleTrack .sj-back');
+  check('“طلباتي”: application listed with status', (await P.textContent('#trList')).includes('Accountant') && (await P.isVisible('#tab-tracker')));
+  await shot('ar-tracker');
 
-  // ---- Advanced mode: Answers tab + Free AI settings (rotation with mocked providers)
-  await P.click('#toAdvanced');
+  // ---- Answers (sub-page of Profile) + Free AI settings (rotation with mocked providers)
+  await P.click('[data-tab="profile"]');
   await P.click('[data-tab="answers"]');
   check('Answers tab: common questions offered in Arabic', (await P.$$eval('#ansCommon .chip', (c) => c.length)) >= 5 && /[\u0600-\u06FF]/.test(await P.textContent('#ansCommon')));
   await P.click('#ansCommon .chip >> nth=0');
@@ -166,6 +167,7 @@ async function main() {
   await shot('ar-answers');
 
   await P.click('[data-tab="settings"]');
+  await P.click('#tab-settings details summary');
   const chromeSt = await P.textContent('#aiChromeStatus');
   check('Free AI: Chrome built-in AI feature-detected (status shown, no crash)', chromeSt.length > 2, chromeSt);
   check('Free AI: provider cards with “get a free key” links (Gemini, Groq, OpenRouter, Cerebras, Mistral, custom)', (await P.$$eval('#aiProviders .prov', (p) => p.map((x) => x.dataset.prov))).join() === 'gemini,groq,openrouter,cerebras,mistral,custom');
@@ -187,7 +189,9 @@ async function main() {
   await P.evaluate(() => document.querySelector('#aiChrome').scrollIntoView({ block: 'start' }));
   await shot('ar-settings-ai');
   aiCalls.length = 0;
+  await P.click('[data-tab="jobs"]');
   await P.click('[data-tab="keywords"]');
+  await shot('ar-keywords');
   check('Free AI: AI buttons enabled once a provider is set', !(await P.isDisabled('#kwAi')));
 
   // AI: translate the (Arabic) cover letter to English and rewrite the CV summary, as highlighted drafts
@@ -262,19 +266,20 @@ async function main() {
   await P.click('[data-tab="settings"]');
   await P.selectOption('#stLang', 'en');
   await P.waitForFunction(() => document.documentElement.dir === 'ltr');
-  await P.click('#modeToggle');
-  check('back to simple mode from advanced', await P.isVisible('#bigFind'));
+  await P.click('[data-tab="home"]');
+  check('back to Home from Settings', await P.isVisible('#bigFind'));
   await shot('en-simple-home');
   await P.click('#bigFind');
   await P.waitForFunction(() => document.querySelectorAll('#sjList .card').length > 0, null, { timeout: 30000 }).catch(() => {});
   await shot('en-simple-jobs');
-  await P.locator('#sjList .kit-btn').first().click();
+  await P.locator('#sjList .jrow-main').first().click();
+  await P.click('#jobView .kit-btn');
   await P.waitForSelector('#kit:not([hidden])');
   await shot('en-kit');
   await P.click('#kitClose');
   await P.reload();
   await P.waitForSelector('#home:not([hidden])');
-  check('simple mode persists after reopening the panel', await P.isVisible('#bigFill'));
+  check('“Open on Home” persists after reopening the panel', await P.isVisible('#bigFill'));
   const untranslated = await P.evaluate(() => [...document.querySelectorAll('[data-i18n]')].filter((e) => e.textContent && e.textContent.trim() === e.dataset.i18n).map((e) => e.dataset.i18n));
   check('no missing translation keys', untranslated.length === 0, untranslated.join(','));
 
