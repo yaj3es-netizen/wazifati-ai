@@ -10,17 +10,21 @@ export const DEFAULT_SETTINGS = {
   ai: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' }, // v1.0 (migrated into aiProviders)
   aiChrome: true, // Chrome built-in AI (on-device) when available
   aiProviders: [], // [{id, enabled, apiKey, model, baseUrl}] tried in this order after Chrome AI
+  aiKey: null, // { key, provider, model, baseUrl, label, checkedAt } – the one API key field (provider auto-detected)
   myWhatsapp: '',
-  simpleMode: true,
-  dailyNudge: true,
+  dailyNudge: true, // new-job alerts on/off
+  alertEvery: 12, // hours between alert checks
   captureAnswers: 'ask', // 'ask' | 'auto' | 'off'
 };
 
-export const KEYS = ['profile', 'keywords', 'locations', 'tracker', 'settings', 'customBoards', 'removedBoards', 'jobsCache', 'onboardingDone', 'templates', 'answers', 'seenJobIds'];
+export const KEYS = ['profile', 'keywords', 'locations', 'tracker', 'settings', 'customBoards', 'removedBoards', 'jobsCache', 'onboardingDone', 'templates', 'answers', 'seenJobIds', 'search', 'alerts', 'tourDone'];
+
+/** The job search the side panel and the alerts use. */
+export const DEFAULT_SEARCH = { cityId: '', nearby: false, remote: true, remoteScope: 'any', days: 15, level: '', exclude: [], sources: { boards: true, linkedin: true, remoteApis: true, web: true } };
 
 /** Backup files we accept: Wazifati AI v2 and Fursa v1.x (same data model – Fursa is now part of Wazifati AI). */
 export const BACKUP_APPS = ['wazifati', 'fursa'];
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 const area = () => (globalThis.chrome && chrome.storage && chrome.storage.local) || null;
 
@@ -51,8 +55,10 @@ export async function exportAll({ includeSecrets = false } = {}) {
   const data = await load(KEYS);
   delete data.jobsCache;
   delete data.seenJobIds;
+  if (data.search) data.search = { ...data.search, seen: undefined };
+  if (Array.isArray(data.alerts)) data.alerts = data.alerts.map((a) => ({ ...a, seen: [] }));
   if (data.settings && !includeSecrets) {
-    data.settings = { ...data.settings, ai: { ...(data.settings.ai || {}), apiKey: '' }, aiProviders: (data.settings.aiProviders || []).map((p) => ({ ...p, apiKey: '' })) };
+    data.settings = { ...data.settings, ai: { ...(data.settings.ai || {}), apiKey: '' }, aiKey: null, aiProviders: (data.settings.aiProviders || []).map((p) => ({ ...p, apiKey: '' })) };
   }
   return { app: 'wazifati', version: 2, exportedAt: new Date().toISOString(), data };
 }
@@ -75,7 +81,7 @@ export async function importAll(backup) {
 export async function migrateStorage() {
   const a = area();
   if (!a) return { migrated: false };
-  const cur = await a.get(['schemaVersion', 'settings', 'tracker', 'answers', 'profile', 'locations']);
+  const cur = await a.get(['schemaVersion', 'settings', 'tracker', 'answers', 'profile', 'locations', 'search']);
   if ((cur.schemaVersion || 0) >= SCHEMA_VERSION) return { migrated: false };
   const patch = { schemaVersion: SCHEMA_VERSION };
   const hadData = !!(cur.profile || cur.tracker || cur.answers || cur.settings);
@@ -86,7 +92,14 @@ export async function migrateStorage() {
   if (Array.isArray(cur.tracker)) patch.tracker = cur.tracker.filter((j) => j && typeof j === 'object' && j.id);
   if (Array.isArray(cur.answers)) patch.answers = cur.answers.filter((x) => x && typeof x === 'object' && x.q);
   if (cur.locations && !Array.isArray(cur.locations)) patch.locations = ['saudi', 'remote'];
-  if (hadData) patch.migratedFrom = { from: '1.x', at: new Date().toISOString() };
+  // v2.x → v2.2: one city instead of a location list (legacy ids "mecca"/"medina" → "makkah"/"madinah").
+  if (!cur.search) {
+    const legacy = { mecca: 'makkah', medina: 'madinah' };
+    const first = (Array.isArray(cur.locations) ? cur.locations : []).find((id) => !['saudi', 'remote', 'uae', 'qatar', 'kuwait_country', 'bahrain', 'oman'].includes(id));
+    patch.search = { ...DEFAULT_SEARCH, cityId: legacy[first] || first || '' };
+  }
+  if (patch.settings) delete patch.settings.simpleMode;
+  if (hadData && (cur.schemaVersion || 0) < 2) patch.migratedFrom = { from: '1.x', at: new Date().toISOString() };
   await a.set(patch);
   return { migrated: hadData };
 }

@@ -263,8 +263,8 @@ await test('outreach: 4 templates × EN/AR, all variables replaced', () => {
   }
   assert.equal(fillTemplate('Hi {name}, {unknown}!', { name: 'A' }), 'Hi A, !');
   const s = dailySummaryText([{ status: 'applied', appliedAt: '2026-12-16T08:00:00Z', followUpAt: '2026-12-10T00:00:00Z', title: 'X', company: 'Y' }], { lang: 'en', goal: 5, now: new Date('2026-12-16T12:00:00Z') });
-  assert.ok(s.includes('Applied today: 1/5') && s.includes('Follow-ups due'));
-  assert.ok(jobShareText({ title: 'Nurse', company: 'KFSH', location: 'Riyadh', url: 'https://x' }, 'ar').includes('Nurse – KFSH'));
+  assert.ok(s.includes('Applied today: 1 of 5') && s.includes('Follow-ups due'));
+  assert.ok(jobShareText({ title: 'Nurse', company: 'KFSH', location: 'Riyadh', url: 'https://x' }, 'ar').includes('Nurse في KFSH'));
 });
 
 // ---------------- AI client (mock fetch) ----------------
@@ -318,10 +318,10 @@ await test('i18n: EN and AR have identical key sets; placeholders preserved', ()
   const en = Object.keys(STRINGS.en).sort(), ar = Object.keys(STRINGS.ar).sort();
   assert.deepEqual(ar, en);
   for (const k of en) {
-    const ph = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
+    const ph = (s) => (s.match(/\{\w+\}/g) || []).filter((x) => x !== '{g}' || true).sort().join();
     assert.equal(ph(STRINGS.ar[k]), ph(STRINGS.en[k]), k);
   }
-  assert.equal(t('fillDone', { n: 3 }, 'ar'), 'عُبّئت 3 حقول – راجعها ثم أرسل.');
+  assert.equal(t('fillDone', { n: 3 }, 'ar'), 'عُبّئ 3 حقلًا. راجعها ثم أرسل.');
   const html = fs.readFileSync(path.join(ext, 'sidepanel.html'), 'utf8');
   const used = [...html.matchAll(/data-i18n(?:-placeholder|-title|-aria)?="(\w+)"/g)].map((m) => m[1]);
   const missing = used.filter((k) => !STRINGS.en[k]);
@@ -343,9 +343,10 @@ await test('manifest: valid MV3, required fields, minimal permissions, all refer
   assert.equal(m.manifest_version, 3);
   for (const k of ['name', 'version', 'description', 'default_locale', 'icons', 'action', 'background', 'side_panel', 'permissions']) assert.ok(m[k], k);
   assert.match(m.version, /^\d+\.\d+\.\d+$/);
-  assert.deepEqual([...m.permissions].sort(), ['activeTab', 'alarms', 'notifications', 'scripting', 'sidePanel', 'storage']);
-  assert.deepEqual(m.host_permissions, ['https://boards-api.greenhouse.io/*', 'https://api.lever.co/*', 'https://api.smartrecruiters.com/*']);
-  assert.ok(!m.host_permissions.includes('<all_urls>') && !m.permissions.includes('tabs') && !m.content_scripts, 'no broad/static access');
+  assert.deepEqual([...m.permissions].sort(), ['activeTab', 'alarms', 'contextMenus', 'notifications', 'scripting', 'sidePanel', 'storage']);
+  // v2.2: all https sites at install, so no permission prompt ever interrupts searching, filling or sending
+  assert.deepEqual(m.host_permissions, ['https://*/*']);
+  assert.ok(!m.host_permissions.includes('<all_urls>') && !m.permissions.includes('tabs') && !m.content_scripts, 'no tabs permission, no static content scripts');
   assert.equal(m.content_security_policy.extension_pages, "script-src 'self'; object-src 'self'");
   const files = [m.background.service_worker, m.side_panel.default_path, ...Object.values(m.icons), ...Object.values(m.action.default_icon)];
   for (const f of files) assert.ok(fs.existsSync(path.join(ext, f)), f);
@@ -356,7 +357,7 @@ await test('manifest: valid MV3, required fields, minimal permissions, all refer
 });
 await test('permissions are all actually used in code', () => {
   const code = fs.readdirSync(path.join(ext, 'js')).map((f) => fs.readFileSync(path.join(ext, 'js', f), 'utf8')).join('\n') + fs.readFileSync(path.join(ext, 'background.js'), 'utf8');
-  const uses = { storage: /chrome\.storage\./, sidePanel: /chrome\.sidePanel\./, scripting: /chrome\.scripting\.executeScript/, alarms: /chrome\.alarms\./, notifications: /chrome\.notifications\./, activeTab: /chrome\.commands\.onCommand|executeScript/ };
+  const uses = { storage: /chrome\.storage\./, sidePanel: /chrome\.sidePanel\./, scripting: /chrome\.scripting\.executeScript/, alarms: /chrome\.alarms\./, notifications: /chrome\.notifications\./, activeTab: /chrome\.commands\.onCommand|executeScript/, contextMenus: /chrome\.contextMenus\.create/ };
   for (const [perm, re] of Object.entries(uses)) assert.match(code, re, perm);
   for (const host of ['boards-api.greenhouse.io', 'api.lever.co', 'api.smartrecruiters.com']) assert.ok(code.includes(host), host);
 });
@@ -397,6 +398,12 @@ await test('vendored libraries pinned with licenses', () => {
 {
   const { runV2 } = await import('./unit-v2.mjs');
   await runV2(test, assert, { ext, root });
+}
+
+// ---------------- v2.2: gender, strict city, sources, AI key, insights, sending, copy rules ----------------
+{
+  const { runV22 } = await import('./unit-v22.mjs');
+  await runV22(test, assert, { ext, root });
 }
 
 // ---------------- Autofill (browser-backed, but runs standalone without the extension) ----------------

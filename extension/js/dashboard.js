@@ -5,8 +5,6 @@ import { load, save, getSettings, exportAll, importAll, migrateStorage } from '.
 import { STATUSES, setStatus, updateJob, addJob, normalizeUrl, toCSV, fromCSV, mergeImport } from './tracker.js';
 import { kpis, pipeline, weeklyApplications, followUps, topMatches } from './stats.js';
 import { upsertAnswer, editAnswer, removeAnswer } from './answers.js';
-import { renderTemplate } from './outreach.js';
-import { gmailComposeUrl } from './urls.js';
 import { norm } from './keywords.js';
 import { $, h, s, download } from './dom.js';
 
@@ -101,8 +99,8 @@ function renderPipeline() {
       ? h('ul', {}, ...cols[stt].slice(0, 30).map((j) => h('li', { class: 'pcard' },
         h('div', { class: 'pt', dir: 'auto', text: j.title }),
         h('div', { class: 'pm', dir: 'auto', text: [j.company, j.appliedAt ? t('trAppliedOn', { d: fmtDate(j.appliedAt) }) : t('trSavedOn', { d: fmtDate(j.savedAt) })].filter(Boolean).join(' · ') }),
-        h('div', { class: 'pa' }, statusSelect(j), j.url ? h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')} – ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 15)) : null))))
-      : h('p', { class: 'col-empty', text: '—' }))));
+        h('div', { class: 'pa' }, statusSelect(j), j.url ? h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')}: ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 15)) : null))))
+      : null)));
 }
 
 // ---------------- Follow-ups ----------------
@@ -110,9 +108,10 @@ function followRow(j, isDue) {
   return h('li', { class: `frow${isDue ? ' due' : ''}` },
     h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: j.title }), h('span', { dir: 'auto', text: [j.company, t('dbFollowOn', { d: fmtDate(j.followUpAt, { weekday: 'short', day: 'numeric', month: 'short' }) })].filter(Boolean).join(' · ') })),
     h('div', { class: 'fact' },
-      h('button', { type: 'button', class: `write-btn small${isDue ? '' : ' ghost'}`, text: t('dbWriteFollow'), onclick: () => {
-        const r = renderTemplate('followup', getLang(), st.profile, j, j.contactName || '');
-        openTab(gmailComposeUrl({ to: j.contactEmail || '', subject: r.subject, body: r.body }));
+      h('button', { type: 'button', class: `write-btn small${isDue ? '' : ' ghost'}`, text: t('dbWriteFollow'), onclick: async () => {
+        // the message is written and sent from the side panel's Messages page (confirm step, Gmail or WhatsApp)
+        await save({ outreachRequest: { jobId: j.id, template: 'followup', at: Date.now() } });
+        openPanel();
       } }),
       h('button', { type: 'button', class: 'ghost small', text: t('dbSnooze'), onclick: async () => {
         const when = new Date(Math.max(Date.now(), new Date(j.followUpAt).getTime()) + 3 * 864e5).toISOString();
@@ -129,9 +128,9 @@ function renderFollowUps() {
   $('#dueCount').classList.toggle('warn', due.length > 0);
   $('#dueCount').hidden = !due.length;
   if (!due.length && !upcoming.length) { $('#followups').replaceChildren(h('ul', { class: 'db-list' }, empty('bell', t('dbFollowEmpty')))); return; }
-  $('#followups').replaceChildren(
+  $('#followups').replaceChildren(...[
     due.length ? h('h3', { text: t('dbDue') }) : null, due.length ? h('ul', { class: 'flist' }, ...due.map((j) => followRow(j, true))) : null,
-    upcoming.length ? h('h3', { text: t('dbUpcoming') }) : null, upcoming.length ? h('ul', { class: 'flist' }, ...upcoming.map((j) => followRow(j, false))) : null);
+    upcoming.length ? h('h3', { text: t('dbUpcoming') }) : null, upcoming.length ? h('ul', { class: 'flist' }, ...upcoming.map((j) => followRow(j, false))) : null].filter(Boolean));
 }
 
 // ---------------- Applications per week (SVG bar chart, no library) ----------------
@@ -170,12 +169,12 @@ function renderMatches() {
       h('span', { class: `score${sc >= 60 ? '' : sc >= 40 ? ' mid' : ' low'}`, text: `${sc}%` }),
       h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: j.title }), h('span', { dir: 'auto', text: [j.company, j.location].filter(Boolean).join(' · ') })),
       h('div', { class: 'fact' },
-        h('button', { type: 'button', class: 'icon sm save-btn', 'aria-label': `${t('saveTracker')} – ${j.title}`, title: t('saveTracker'), onclick: async () => {
+        h('button', { type: 'button', class: 'icon sm save-btn', 'aria-label': `${t('saveTracker')}: ${j.title}`, title: t('saveTracker'), onclick: async () => {
           const r = addJob(st.tracker, j);
           if (!r.added) { toast(t('trDuplicate')); return; }
           await saveTracker(r.list, t('trAdded'));
         } }, icon('bookmark', 16)),
-        h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')} – ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 16))));
+        h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')}: ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 16))));
   }));
 }
 
@@ -192,7 +191,7 @@ function renderAnswers() {
     return h('li', { class: 'arow' },
       h('div', { class: 'row between' }, h('strong', { class: 'q', dir: 'auto', text: x.q }),
         h('span', { class: 'row' }, x.uses ? h('span', { class: 'subtle', text: t('ansUses', { n: x.uses }) }) : null,
-          h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('ansDelete')} – ${x.q}`, title: t('ansDelete'), onclick: async () => { st.answers = removeAnswer(st.answers, x.id); await save({ answers: st.answers }); renderAnswers(); toast(t('dbAnsDeleted')); } }, icon('trash', 15)))),
+          h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('ansDelete')}: ${x.q}`, title: t('ansDelete'), onclick: async () => { st.answers = removeAnswer(st.answers, x.id); await save({ answers: st.answers }); renderAnswers(); toast(t('dbAnsDeleted')); } }, icon('trash', 15)))),
       ta);
   }));
 }
@@ -200,7 +199,7 @@ function renderAnswers() {
 // ---------------- Render all ----------------
 function render() {
   applyI18n(document, getLang());
-  document.title = `${t('appName')} – ${t('dbTitle')}`;
+  document.title = `${t('dbTitle')} · ${t('appName')}`;
   renderKpis();
   renderPipeline();
   renderFollowUps();
@@ -254,6 +253,9 @@ function wire() {
   $('#ansSearch').addEventListener('input', renderAnswers);
   $('#ansForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const empty = [$('#ansQ'), $('#ansA')].filter((f) => !f.value.trim());
+    [$('#ansQ'), $('#ansA')].forEach((f) => f.toggleAttribute('aria-invalid', empty.includes(f)));
+    if (empty.length) { empty[0].focus(); status('#ansStatus', t('needAnswer'), 'err'); return; }
     const r = upsertAnswer(st.answers, { q: $('#ansQ').value, a: $('#ansA').value, source: 'user' });
     if (!r.item) { status('#ansStatus', t('ansRejected'), 'err'); return; }
     st.answers = r.list;

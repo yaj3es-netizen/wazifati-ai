@@ -19,3 +19,10 @@ body { padding: 0 0 48px; }
 .page table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .page td, .page th { border: 1px solid var(--line); padding: 8px; text-align: start; vertical-align: top; }
 .page .note { font-size: 13px; }
+.page.narrow { max-width: 460px; padding-top: 16px; }
+.page header .spacer { flex: 1; }
+.welcome .hero.center { text-align: center; padding: 40px 24px; }
+.welcome .hero.center img { width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 16px; display: block; }
+.welcome .hero.center h1 { font-size: 22px; margin: 0 0 6px; }
+.welcome .hero.center .lead { color: var(--text-2); font-size: 14px; }
+.welcome .hero.center button.lg { margin-top: 12px; }

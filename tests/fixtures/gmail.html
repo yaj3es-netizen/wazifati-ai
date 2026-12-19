@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Gmail</title></head><body>
+<!-- Test double of Gmail's full-screen compose (view=cm): fields from the URL, a Filedata input, a Send button. -->
+<div role="dialog" id="compose">
+  <input name="to" id="to"><input name="subjectbox" id="su">
+  <div aria-label="Message Body" role="textbox" contenteditable="true" g_editable="true" id="body"></div>
+  <div id="atts"></div>
+  <input type="file" name="Filedata" multiple style="display:none">
+  <div role="button" data-tooltip="Send ‪(Ctrl-Enter)‬" aria-label="Send ‪(Ctrl-Enter)‬" id="send">Send</div>
+</div>
+<script>
+(function () {
+  var p = new URLSearchParams(location.search);
+  document.getElementById('to').value = p.get('to') || '';
+  document.getElementById('su').value = p.get('su') || '';
+  document.getElementById('body').innerText = p.get('body') || '';
+  var files = [];
+  document.querySelector('input[name="Filedata"]').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var bar = document.createElement('div'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuenow', '10');
+    document.getElementById('atts').appendChild(bar);
+    setTimeout(function () { bar.remove(); var chip = document.createElement('div'); chip.setAttribute('aria-label', 'Attachment: ' + f.name); var s = document.createElement('span'); s.textContent = f.name; chip.appendChild(s); document.getElementById('atts').appendChild(chip); files.push({ name: f.name, size: f.size, type: f.type }); }, 400);
+  });
+  var sent = false;
+  document.getElementById('send').addEventListener('click', function () {
+    if (sent) return; sent = true;
+    localStorage.setItem('gmail-sent', JSON.stringify({ to: document.getElementById('to').value, su: document.getElementById('su').value, body: document.getElementById('body').innerText, files: files }));
+    document.getElementById('compose').remove();
+    var t = document.createElement('div'); t.innerHTML = 'Message sent. <span id="link_vsm">View message</span>'; document.body.appendChild(t);
+  });
+})();
+</script></body></html>

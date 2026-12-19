@@ -1,36 +1,38 @@
-// Wazifati – outreach templates (EN/AR) and share texts. Pure functions; nothing is ever sent automatically.
+// Wazifati – outreach templates (EN/AR) and share texts. Pure functions; nothing is sent without the user's confirmation.
+// Arabic is written for the sender's gender ({g:masculine|feminine} tokens) and addresses the recipient respectfully in the
+// plural, so no merged slash forms ever appear.
+import { renderGendered, genderFromName } from './gender.js';
 
 export const TEMPLATE_IDS = ['application', 'followup', 'thankyou', 'networking'];
 
 export const TEMPLATES = {
   application: {
     en: {
-      subject: 'Application for {role} – {myName}',
-      body: `Dear {name},
+      subject: 'Application for {role}: {myName}',
+      body: `{greeting}
 
-I hope you are well. I am writing to apply for the {role} position at {company}. I recently graduated in {degree}, and my skills in {skills} match what the role needs.
+I'm applying for the {role} role at {company}. I studied {degree}, and I work with {skills}, which fits what the role asks for.
 
-I would welcome the chance to discuss how I can contribute to {company}. My CV is attached, and I am available for an interview at your convenience.
+My CV is attached. I'd be glad to talk whenever suits you.
 
-Thank you for your time and consideration.
+Thank you for your time.
 
-Kind regards,
+{signoff}
 {myName}
 {myPhone}
 {myEmail}`,
     },
     ar: {
-      subject: 'طلب التقديم على وظيفة {role} – {myName}',
-      body: `السلام عليكم ورحمة الله وبركاته
-الأستاذ/ة {name} المحترم/ة،
+      subject: 'التقديم على وظيفة {role} | {myName}',
+      body: `{greeting}
 
-يسعدني التقدم لشغل وظيفة {role} لدى {company}. تخرجت حديثًا في تخصص {degree}، وأمتلك مهارات في {skills} تتوافق مع متطلبات الوظيفة.
+يسرني التقدم لوظيفة {role} لدى {company}. درست {degree}، وأعمل بمهارات مثل {skills} تتوافق مع متطلبات الوظيفة.
 
-أتطلع إلى فرصة لمناقشة كيف يمكنني الإسهام في نجاح {company}. أرفقت سيرتي الذاتية، وأنا مستعد/ة للمقابلة في الوقت الذي يناسبكم.
+أرفقت سيرتي الذاتية، {g:وأنا مستعد|وأنا مستعدة} للمقابلة في الوقت الذي يناسبكم.
 
-شاكرًا لكم وقتكم واهتمامكم.
+{g:شاكرًا|شاكرةً} لكم وقتكم.
 
-مع خالص التحية،
+{signoff}
 {myName}
 {myPhone}
 {myEmail}`,
@@ -38,81 +40,76 @@ Kind regards,
   },
   followup: {
     en: {
-      subject: 'Following up on my application – {role}',
-      body: `Dear {name},
+      subject: 'Following up: {role} application',
+      body: `{greeting}
 
-I hope you are doing well. I applied for the {role} position at {company} about a week ago and wanted to follow up on my application.
+I applied for the {role} role at {company} last week and wanted to check on its status.
 
-I remain very interested in the role and would be glad to provide any further information you need.
+I'm still very interested and happy to share anything else you need.
 
-Thank you, and I look forward to hearing from you.
-
-Best regards,
+{signoff}
 {myName}
 {myPhone}`,
     },
     ar: {
-      subject: 'متابعة طلب التقديم – {role}',
-      body: `السلام عليكم ورحمة الله وبركاته
-الأستاذ/ة {name} المحترم/ة،
+      subject: 'متابعة طلب وظيفة {role}',
+      body: `{greeting}
 
-أرجو أن تكونوا بخير. تقدمت قبل نحو أسبوع لوظيفة {role} لدى {company}، وأود متابعة حالة طلبي.
+تقدمت الأسبوع الماضي لوظيفة {role} لدى {company}، وأود الاطمئنان على حالة الطلب.
 
-ما زلت مهتمًا/ة جدًا بالوظيفة، ويسعدني تزويدكم بأي معلومات إضافية.
+ما زلت {g:مهتمًا|مهتمةً} بالوظيفة، ويسعدني تزويدكم بأي معلومات تحتاجونها.
 
-شكرًا لكم، وأتطلع إلى ردكم.
-
-مع التحية،
+{signoff}
 {myName}
 {myPhone}`,
     },
   },
   thankyou: {
     en: {
-      subject: 'Thank you – {role} interview',
-      body: `Dear {name},
+      subject: 'Thank you for the {role} interview',
+      body: `{greeting}
 
-Thank you for taking the time to meet with me about the {role} position at {company}. I enjoyed learning more about the team, and the conversation strengthened my interest in joining you.
+Thank you for meeting me about the {role} role at {company}. I enjoyed learning about the team, and I'm even more keen to join.
 
-Please let me know if you need anything else from me.
+If you need anything else from me, just let me know.
 
-Kind regards,
+{signoff}
 {myName}`,
     },
     ar: {
-      subject: 'شكرًا لكم – مقابلة وظيفة {role}',
-      body: `الأستاذ/ة {name} المحترم/ة،
+      subject: 'شكرًا على مقابلة وظيفة {role}',
+      body: `{greeting}
 
-أشكركم على وقتكم في مقابلة وظيفة {role} لدى {company}. سعدت بالتعرف أكثر على الفريق، وزاد الحديث من رغبتي في الانضمام إليكم.
+أشكركم على وقتكم في مقابلة وظيفة {role} لدى {company}. {g:سعدت|سعدتُ} بالتعرف على الفريق، وزادت رغبتي في الانضمام إليكم.
 
-يسعدني تزويدكم بأي معلومات أخرى تحتاجونها.
+يسعدني تزويدكم بأي معلومات أخرى.
 
-مع خالص التحية،
+{signoff}
 {myName}`,
     },
   },
   networking: {
     en: {
-      subject: 'Exploring {role} opportunities at {company}',
-      body: `Hi {name},
+      subject: '{role} at {company}',
+      body: `{greetingShort}
 
-I am {myName}, a recent {degree} graduate based in {myCity}. I admire the work {company} is doing and I am exploring opportunities such as {role}.
+I'm {myName}, based in {myCity}, with a background in {degree}. I follow {company}'s work and I'm looking at roles like {role}.
 
-Would you be open to a short 15-minute chat, or could you point me to the right person on the team? Any advice would mean a lot.
+Could we have a short call, or could you point me to the right person on the team?
 
 Thank you,
 {myName}
 {myLinkedIn}`,
     },
     ar: {
-      subject: 'استفسار عن فرص {role} في {company}',
-      body: `مرحبًا {name}،
+      subject: 'فرص {role} في {company}',
+      body: `{greetingShort}
 
-أنا {myName}، خريج/ة حديث/ة في تخصص {degree} من {myCity}. أتابع بإعجاب أعمال {company}، وأبحث عن فرص مثل وظيفة {role}.
+أنا {myName} من {myCity}، {g:متخصص|متخصصة} في {degree}. أتابع أعمال {company}، وأبحث عن فرص مثل وظيفة {role}.
 
-هل يمكن أن نتحدث لمدة ١٥ دقيقة، أو ترشدني إلى الشخص المناسب في الفريق؟ أي نصيحة منك ستكون مفيدة جدًا.
+هل يمكن أن نتحدث دقائق قليلة، أو ترشدوني إلى الشخص المناسب في الفريق؟
 
-شكرًا لك،
+{g:شاكرًا|شاكرةً} لكم،
 {myName}
 {myLinkedIn}`,
     },
@@ -127,26 +124,47 @@ export function fillTemplate(str, vars = {}) {
   }).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/** The sender's grammatical gender: 'm' | 'f' | '' (from profile.gender or the auto-detected genderAuto). */
+export function senderGender(profile = {}) {
+  if (profile.gender === 'female') return 'f';
+  if (profile.gender === 'male') return 'm';
+  return profile.genderAuto || '';
+}
+
+function greeting(recipient, lang) {
+  const name = String(recipient || '').trim();
+  if (lang !== 'ar') return name ? `Dear ${name},` : 'Dear Hiring Team,';
+  if (!name) return 'السلام عليكم ورحمة الله وبركاته،';
+  const g = genderFromName(name).gender;
+  if (g === 'f') return `الأستاذة ${name} المحترمة،\nالسلام عليكم ورحمة الله وبركاته،`;
+  if (g === 'm') return `الأستاذ ${name} المحترم،\nالسلام عليكم ورحمة الله وبركاته،`;
+  return `السلام عليكم ورحمة الله وبركاته،`;
+}
+
 export function varsFrom(profile = {}, job = {}, recipient = '', lang = 'en') {
   const ar = lang === 'ar';
+  const name = String(recipient || '').trim();
   return {
-    name: recipient || (ar ? 'مسؤول التوظيف' : 'Hiring Manager'),
+    greeting: greeting(name, lang),
+    greetingShort: ar ? (name ? `مرحبًا ${name}،` : 'مرحبًا،') : (name ? `Hi ${name},` : 'Hello,'),
+    signoff: ar ? 'مع التحية،' : 'Kind regards,',
     company: job.company || (ar ? 'شركتكم' : 'your company'),
-    role: job.title || job.role || (ar ? 'الوظيفة المتاحة' : 'the open position'),
+    role: job.title || job.role || (ar ? 'المتاحة' : 'open'),
     myName: profile.name || [profile.firstName, profile.lastName].filter(Boolean).join(' '),
     myPhone: profile.phone || '',
     myEmail: profile.email || '',
-    myCity: profile.city || (ar ? 'المملكة العربية السعودية' : 'Saudi Arabia'),
+    myCity: profile.city || (ar ? 'السعودية' : 'Saudi Arabia'),
     myLinkedIn: profile.links?.linkedin || '',
-    degree: profile.degree ? profile.degree.split(/[,،]/)[0].trim() : (ar ? 'تخصصي' : 'my field'),
-    skills: (profile.skills || []).slice(0, 4).join(ar ? '، ' : ', ') || (ar ? 'مجالي' : 'my field'),
+    degree: profile.degree ? profile.degree.split(/[,،]/)[0].trim() : (ar ? 'مجال الوظيفة' : 'this field'),
+    skills: (profile.skills || []).filter((s) => !/[:：]/.test(s)).slice(0, 4).join(ar ? '، ' : ', ') || (ar ? 'مجال الوظيفة' : 'this field'),
   };
 }
 
 export function renderTemplate(id, lang, profile, job, recipient, overrides) {
   const t = (overrides && overrides[id] && overrides[id][lang]) || TEMPLATES[id]?.[lang] || TEMPLATES.application.en;
   const vars = varsFrom(profile, job, recipient, lang);
-  return { subject: fillTemplate(t.subject, vars), body: fillTemplate(t.body, vars) };
+  const g = senderGender(profile);
+  return { subject: renderGendered(fillTemplate(t.subject, vars), g), body: renderGendered(fillTemplate(t.body, vars), g) };
 }
 
 /** Default (non-AI) cover letter used by autofill when the profile has none. */
@@ -157,9 +175,8 @@ export function defaultCoverLetter(profile, lang = 'en', job = {}) {
 export function jobShareText(job, lang = 'en') {
   const ar = lang === 'ar';
   return [
-    ar ? '📌 فرصة وظيفية عبر وظيفتي' : '📌 Job opportunity (via Wazifati)',
-    `${job.title}${job.company ? (ar ? ' – ' : ' at ') + job.company : ''}`,
-    job.location ? `📍 ${job.location}` : '',
+    `${job.title}${job.company ? (ar ? ' في ' : ' at ') + job.company : ''}`,
+    job.location ? `${ar ? 'الموقع' : 'Location'}: ${job.location}` : '',
     job.url || '',
   ].filter(Boolean).join('\n');
 }
@@ -172,11 +189,22 @@ export function dailySummaryText(list, { lang = 'en', goal = 5, now = new Date()
   const appliedToday = list.filter((j) => (j.appliedAt || '').slice(0, 10) === today).length;
   const due = list.filter((j) => j.followUpAt && j.followUpAt.slice(0, 10) <= today && ['applied', 'interview'].includes(j.status));
   const lines = ar
-    ? [`📊 ملخص وظيفتي اليوم (${today})`, `✅ قدّمت اليوم: ${appliedToday}/${goal}`, `🗂️ محفوظة: ${count('saved')} · مُقدَّم: ${count('applied')} · مقابلات: ${count('interview')} · عروض: ${count('offer')}`]
-    : [`📊 Wazifati daily summary (${today})`, `✅ Applied today: ${appliedToday}/${goal}`, `🗂️ Saved: ${count('saved')} · Applied: ${count('applied')} · Interviews: ${count('interview')} · Offers: ${count('offer')}`];
+    ? [`ملخص اليوم ${today}`, `التقديم اليوم: ${appliedToday} من ${goal}`, `محفوظة ${count('saved')} · مقدّمة ${count('applied')} · مقابلات ${count('interview')} · عروض ${count('offer')}`]
+    : [`Today ${today}`, `Applied today: ${appliedToday} of ${goal}`, `Saved ${count('saved')} · Applied ${count('applied')} · Interviews ${count('interview')} · Offers ${count('offer')}`];
   if (due.length) {
-    lines.push(ar ? '⏰ متابعات مستحقة:' : '⏰ Follow-ups due:');
-    due.slice(0, 5).forEach((j) => lines.push(`• ${j.title} – ${j.company || ''}`));
+    lines.push(ar ? 'متابعات اليوم:' : 'Follow-ups due:');
+    due.slice(0, 5).forEach((j) => lines.push(`• ${j.title}${j.company ? `, ${j.company}` : ''}`));
   }
   return lines.join('\n');
+}
+
+/** A short WhatsApp message to a recruiter who posted a job. */
+export function recruiterMessage(profile = {}, job = {}, lang = 'en') {
+  const ar = lang === 'ar';
+  const g = senderGender(profile);
+  const first = (profile.name || '').split(/\s+/)[0];
+  const text = ar
+    ? `السلام عليكم، معكم ${profile.name || ''}. رأيت إعلانكم عن وظيفة ${job.title || ''}${job.company ? ` لدى ${job.company}` : ''}، {g:وأنا مهتم|وأنا مهتمة} بالتقديم. ${profile.degree ? `درست ${String(profile.degree).split(/[,،]/)[0]}` : ''}${(profile.skills || []).length ? `، ومن مهاراتي ${(profile.skills || []).slice(0, 3).join('، ')}` : ''}. هل يمكنني إرسال سيرتي الذاتية؟ {g:شاكرًا|شاكرةً} لكم.`
+    : `Hello, this is ${first || profile.name || ''}. I saw your post about the ${job.title || ''} role${job.company ? ` at ${job.company}` : ''} and I'd like to apply. ${profile.degree ? `I studied ${String(profile.degree).split(/[,،]/)[0]}` : ''}${(profile.skills || []).length ? ` and work with ${(profile.skills || []).slice(0, 3).join(', ')}` : ''}. May I send you my CV? Thank you.`;
+  return renderGendered(text.replace(/\s+\./g, '.').replace(/\s{2,}/g, ' ').trim(), g);
 }

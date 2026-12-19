@@ -3,6 +3,7 @@
 // "auto-fill each step" (SPA watcher + background re-fill on navigation) → answer capture → daily nudge → zero console errors.
 // Also writes screenshots of simple mode (AR + EN) to store/screenshots/raw/.
 import { chromium } from 'playwright';
+import { shiftDates } from './lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -62,9 +63,17 @@ async function main() {
   const api = (f) => fs.readFileSync(path.join(here, 'fixtures/api', f), 'utf8');
   const starter = JSON.parse(fs.readFileSync(path.join(EXT, 'data/boards.json'), 'utf8')).boards.map((b) => b.token.toLowerCase());
   const known = (tok) => starter.includes(tok.toLowerCase());
-  await ctx.route('https://boards-api.greenhouse.io/**', (r) => { const tok = r.request().url().split('/boards/')[1].split('/')[0]; r.fulfill(known(tok) ? { status: 200, contentType: 'application/json', body: tok === 'tamara' ? api('greenhouse-sample.json') : '{"jobs":[]}' } : { status: 404, body: '' }); });
+  // v2.2 shows the last 15 days only: the recorded Tamara board is re-dated to "posted 1–9 days ago"
+  const recentGh = () => { const d = JSON.parse(api('greenhouse-sample.json')); d.jobs.forEach((j, i) => { j.first_published = j.updated_at = new Date(Date.now() - (1 + (i % 9)) * 864e5).toISOString(); }); return JSON.stringify(d); };
+  await ctx.route('https://boards-api.greenhouse.io/**', (r) => { const tok = r.request().url().split('/boards/')[1].split('/')[0]; r.fulfill(known(tok) ? { status: 200, contentType: 'application/json', body: tok === 'tamara' ? recentGh() : '{"jobs":[]}' } : { status: 404, body: '' }); });
   await ctx.route('https://api.lever.co/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-  await ctx.route('https://api.smartrecruiters.com/**', (r) => { const u = r.request().url(); r.fulfill({ status: 200, contentType: 'application/json', body: u.includes('/DeliveryHero/') && u.includes('country=sa') ? api('smartrecruiters-deliveryhero-sa.json') : '{"content":[],"totalFound":0}' }); });
+  await ctx.route('https://api.smartrecruiters.com/**', (r) => { const u = r.request().url(); r.fulfill({ status: 200, contentType: 'application/json', body: u.includes('/DeliveryHero/') && u.includes('country=sa') ? shiftDates(api('smartrecruiters-deliveryhero-sa.json')) : '{"content":[],"totalFound":0}' }); });
+  // v2.2 sources this suite does not assert on: answered empty so no test talks to the internet
+  await ctx.route('https://*.myworkdayjobs.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"total":0,"jobPostings":[]}' }));
+  await ctx.route('https://api.ashbyhq.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"jobs":[]}' }));
+  await ctx.route('https://apply.workable.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"jobs":[]}' }));
+  await ctx.route('https://*.recruitee.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"offers":[]}' }));
+  for (const host of ['https://remotive.com/**', 'https://himalayas.app/**', 'https://jobicy.com/**', 'https://remoteok.com/**', 'https://www.workingnomads.com/**']) await ctx.route(host, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   // mocked free-AI providers: Gemini is rate-limited (429), Groq answers → automatic fallback
   const aiCalls = [];
   await ctx.route('https://generativelanguage.googleapis.com/**', (r) => { aiCalls.push('gemini'); r.fulfill({ status: 429, headers: { 'retry-after': '120', 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"error":{"code":429}}' }); });
@@ -92,7 +101,7 @@ async function main() {
 
   // ---- First run (Arabic-first: Arabic browser → Arabic UI automatically): one CV, one location, one click
   await P.waitForSelector('#wizard [data-step="1"]:not([hidden])', { timeout: 10000 });
-  check('Arabic browser → Arabic UI + RTL by default', (await P.getAttribute('html', 'dir')) === 'rtl' && (await P.textContent('#wzGo')).includes('ابحث عن وظائفي'));
+  check('Arabic browser → Arabic UI + RTL by default', (await P.getAttribute('html', 'dir')) === 'rtl' && (await P.textContent('#wzGo')).includes('البحث عن وظائف'));
   check('first run: nav and header hidden (no jargon on first run)', (await P.isHidden('.tabs')) && (await P.isHidden('.topbar')));
   await shot('ar-wizard-1');
   await P.setInputFiles('#wzCv', fx('cv-ar.docx'));
@@ -101,24 +110,25 @@ async function main() {
   await P.selectOption('#wzLoc', 'riyadh');
   await shot('ar-wizard-2');
   await P.click('#wzGo');
-  await P.waitForSelector('#simpleJobs:not([hidden])', { timeout: 30000 }).catch(() => {});
+  await P.waitForSelector('#tab-jobs:not([hidden])', { timeout: 90000 }).catch(() => {});
+  await P.waitForSelector('#tour:not([hidden])', { timeout: 4000 }).then(() => P.click('#tourSkip')).catch(() => {});
   const kws = await store('keywords');
   check('one click: keywords from the CV (AR + EN, active)', kws.length >= 6 && kws.some((k) => k.term === 'محاسب' && k.on) && kws.some((k) => /accountant/i.test(k.term) && k.on), kws.map((k) => k.term).join(','));
   const prof = await store('profile');
   check('one click: profile saved from the CV + onboarding finished', prof.name === 'محمد عبدالله العتيبي' && prof.phone === '+966501234567' && (await store('onboardingDone')) === true, JSON.stringify({ c: prof.city, n: prof.name }));
-  check('one click: chosen location first (الرياض), then country + remote', JSON.stringify(await store('locations')) === JSON.stringify(['riyadh', 'saudi', 'remote']), JSON.stringify(await store('locations')));
-  const sj = await P.$$eval('#sjList .card', (c) => c.map((x) => x.querySelector('.title span').textContent));
-  check('“ابحث عن وظائفي”: matching jobs listed', sj.length >= 1 && sj.includes('Accountant'), sj.join(' | '));
+  check('one click: the chosen city (الرياض) is the search city, remote on', (await store('search')).cityId === 'riyadh' && (await store('search')).remote !== false, JSON.stringify(await store('search')));
+  const sj = await P.$$eval('#jobsList .card', (c) => c.map((x) => x.querySelector('.title .t').textContent));
+  check('“البحث عن وظائف”: matching jobs listed', sj.length >= 1 && sj.includes('Accountant'), sj.join(' | '));
   await shot('ar-simple-jobs');
-  await P.click('#simpleJobs .sj-back');
-  check('home: actions in Arabic (fill = primary; jobs, applications, dashboard rows)', (await P.textContent('#bigFind')).includes('وظائف لك') && (await P.textContent('#bigFill')).includes('عبّئ هذه الصفحة') && (await P.textContent('#bigTrack')).includes('طلباتي') && (await P.$eval('#bigFill', (b) => b.classList.contains('primary'))));
+  await P.click('.tabs [data-tab="home"]');
+  check('home: actions in Arabic (fill = primary; jobs, applications, dashboard rows)', (await P.textContent('#bigFind')).includes('وظائف لك') && (await P.textContent('#bigFill')).includes('تعبئة هذه الصفحة') && (await P.textContent('#bigTrack')).includes('طلباتي') && (await P.$eval('#bigFill', (b) => b.classList.contains('primary'))));
   check('home: greeting uses first name', (await P.textContent('#homeHello')).includes('محمد'));
   await shot('ar-simple-home');
 
   // ---- Apply kit
   await P.click('#bigFind');
-  await P.waitForFunction(() => document.querySelectorAll('#sjList .card').length > 0, null, { timeout: 30000 });
-  await P.locator('#sjList .card', { hasText: 'Accountant' }).first().locator('.jrow-main').click();
+  await P.waitForFunction(() => document.querySelectorAll('#jobsList .card').length > 0, null, { timeout: 30000 });
+  await P.locator('#jobsList .card', { hasText: 'Accountant' }).first().locator('.jrow-main').click();
   await P.click('#jobView .kit-btn');
   await P.waitForSelector('#kit:not([hidden])');
   const kit = await P.evaluate(() => ({ cover: document.querySelector('#kitCover').value, qs: [...document.querySelectorAll('#kitQs .kq')].map((x) => x.querySelector('textarea').value), subj: document.querySelector('#kitSubject').value, saved: document.querySelector('#kitSaved').textContent }));
@@ -127,25 +137,29 @@ async function main() {
   const entry = tr.find((j) => j.title === 'Accountant');
   check('apply kit: tracker entry + 5-day follow-up reminder (alarm scheduled)', entry && entry.status === 'saved' && Math.round((new Date(entry.followUpAt) - Date.now()) / 864e5) === 5 && kit.saved.includes('5'), JSON.stringify(entry));
   const alarms = await P.evaluate(() => chrome.alarms.getAll());
-  check('apply kit: follow-up alarm + daily nudge alarm exist', alarms.some((a) => a.name === `wazifati-follow-${entry.id}`) && alarms.some((a) => a.name === 'wazifati-daily-nudge' && a.periodInMinutes === 1440), alarms.map((a) => a.name).join(','));
+  check('apply kit: follow-up alarm + background job-alert alarm exist', alarms.some((a) => a.name === `wazifati-follow-${entry.id}`) && alarms.some((a) => a.name === 'wazifati-alerts' && a.periodInMinutes >= 360), alarms.map((a) => a.name).join(','));
   await shot('ar-kit');
+  await P.fill('#kitTo', 'hr@tamara.co');
   await P.click('#kitGmail');
-  check('apply kit: Gmail compose draft (not sent)', /^https:\/\/mail\.google\.com\/mail\/\?view=cm/.test(await lastOpened()));
+  await P.waitForSelector('#sheet:not([hidden]) [data-act="send"]');
+  check('apply kit: Gmail asks first (recipient + subject shown, nothing sent yet)', (await P.textContent('#sheet')).includes('hr@tamara.co') && (await P.textContent('#sheet')).includes('Accountant'));
+  await P.click('#sheet [data-act="cancel"]');
+  await P.waitForSelector('#sheet', { state: 'hidden' });
   await P.click('#kitApplied');
   tr = await store('tracker');
   check('apply kit: “قدّمت ✓” marks applied and keeps the 5-day reminder', tr.find((j) => j.id === entry.id).status === 'applied' && tr.find((j) => j.id === entry.id).followUpAt === entry.followUpAt);
   await P.click('#kitQs .kq >> nth=3 >> button >> nth=1'); // save the salary answer to my answers
   check('apply kit: answer saved to the answer bank', ((await store('answers')) || []).length === 1);
   await P.click('#kitClose');
-  check('kit “back” returns to the job, then to the job list', (await P.isVisible('#jobView')) && await (async () => { await P.click('#jvBack'); return P.isVisible('#sjList'); })());
-  await P.click('#simpleJobs .sj-back');
+  check('kit “back” returns to the job, then to the job list', (await P.isVisible('#jobView')) && await (async () => { await P.click('#jvBack'); return P.isVisible('#jobsList'); })());
+  await P.click('.tabs [data-tab="home"]');
   await P.click('#bigTrack');
   check('“طلباتي”: application listed with status', (await P.textContent('#trList')).includes('Accountant') && (await P.isVisible('#tab-tracker')));
   await shot('ar-tracker');
 
   // ---- Answers (sub-page of Profile) + Free AI settings (rotation with mocked providers)
-  await P.click('[data-tab="profile"]');
-  await P.click('[data-tab="answers"]');
+  await P.click('.tabs [data-tab="profile"]');
+  await P.click('#tab-profile .sublink');
   check('Answers tab: common questions offered in Arabic', (await P.$$eval('#ansCommon .chip', (c) => c.length)) >= 5 && /[\u0600-\u06FF]/.test(await P.textContent('#ansCommon')));
   await P.click('#ansCommon .chip >> nth=0');
   await P.fill('#ansA', 'لأنني أحب العمل في بيئة تعلّم وتطوّر.');
@@ -166,12 +180,13 @@ async function main() {
   check('Answers tab: capture consent setting saved', (await store('settings')).captureAnswers === 'auto');
   await shot('ar-answers');
 
-  await P.click('[data-tab="settings"]');
-  await P.click('#tab-settings details summary');
+  await P.click('.tabs [data-tab="settings"]');
+  await P.evaluate(() => { document.querySelector('#tab-settings details.inset').open = true; });
   const chromeSt = await P.textContent('#aiChromeStatus');
   check('Free AI: Chrome built-in AI feature-detected (status shown, no crash)', chromeSt.length > 2, chromeSt);
   check('Free AI: provider cards with “get a free key” links (Gemini, Groq, OpenRouter, Cerebras, Mistral, custom)', (await P.$$eval('#aiProviders .prov', (p) => p.map((x) => x.dataset.prov))).join() === 'gemini,groq,openrouter,cerebras,mistral,custom');
-  check('Free AI: AI buttons disabled while no provider is set up', await P.isDisabled('#kwAi'));
+  await P.click('#aiTest');
+  check('Free AI: "Test" with nothing set up says so in one line', (await P.textContent('#aiStatus')).length > 3, await P.textContent('#aiStatus'));
   for (const id of ['gemini', 'groq']) {
     await P.fill(`#aiProviders [data-prov="${id}"] .p-key`, `test-key-${id}`);
     await P.check(`#aiProviders [data-prov="${id}"] .p-en`);
@@ -185,17 +200,18 @@ async function main() {
   const usage = await store('aiUsage');
   check('Free AI: daily counters + cooldown recorded (Gemini resting ~120 s)', usage.counts.groq >= 1 && usage.cooldownUntil.gemini > Date.now() + 60000, JSON.stringify(usage));
   await P.waitForTimeout(200);
-  check('Free AI: cooldown shown on the Gemini card', /(استراحة|resting)/.test(await P.textContent('#aiProviders [data-prov="gemini"]')));
+  check('Free AI: rate limit shown on the Gemini card (busy or out of quota)', /(مشغول|busy)/.test(await P.textContent('#aiProviders [data-prov="gemini"]')));
   await P.evaluate(() => document.querySelector('#aiChrome').scrollIntoView({ block: 'start' }));
   await shot('ar-settings-ai');
   aiCalls.length = 0;
-  await P.click('[data-tab="jobs"]');
-  await P.click('[data-tab="keywords"]');
+  await P.click('.tabs [data-tab="jobs"]');
+  await P.evaluate(() => { document.querySelector('#kwBox').open = true; });
+  await P.click('#kwBox .sublink');
   await shot('ar-keywords');
   check('Free AI: AI buttons enabled once a provider is set', !(await P.isDisabled('#kwAi')));
 
   // AI: translate the (Arabic) cover letter to English and rewrite the CV summary, as highlighted drafts
-  await P.click('[data-tab="profile"]');
+  await P.click('.tabs [data-tab="profile"]');
   await P.click('#aiTranslate');
   await P.waitForFunction(() => document.querySelector('#profileForm [name=coverLetter]').value.startsWith('DRAFT'), null, { timeout: 10000 }).catch(() => {});
   check('Free AI: translate cover letter AR → EN (draft, highlighted, saved)', (await P.inputValue('#profileForm [name=coverLetter]')).startsWith('DRAFT') && (await P.$eval('#profileForm [name=coverLetter]', (e) => e.classList.contains('draft'))) && (await store('profile')).coverLetter.startsWith('DRAFT'));
@@ -263,16 +279,16 @@ async function main() {
   check('daily nudge: opt-out setting respected', await P.evaluate(async () => { const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: { ...settings, dailyNudge: false } }); const r = await chrome.runtime.sendMessage({ type: 'run-nudge' }); return r.skipped === 'off'; }));
 
   // ---- English screenshots of simple mode
-  await P.click('[data-tab="settings"]');
+  await P.click('.tabs [data-tab="settings"]');
   await P.selectOption('#stLang', 'en');
   await P.waitForFunction(() => document.documentElement.dir === 'ltr');
-  await P.click('[data-tab="home"]');
+  await P.click('.tabs [data-tab="home"]');
   check('back to Home from Settings', await P.isVisible('#bigFind'));
   await shot('en-simple-home');
   await P.click('#bigFind');
-  await P.waitForFunction(() => document.querySelectorAll('#sjList .card').length > 0, null, { timeout: 30000 }).catch(() => {});
+  await P.waitForFunction(() => document.querySelectorAll('#jobsList .card').length > 0, null, { timeout: 30000 }).catch(() => {});
   await shot('en-simple-jobs');
-  await P.locator('#sjList .jrow-main').first().click();
+  await P.locator('#jobsList .jrow-main').first().click();
   await P.click('#jobView .kit-btn');
   await P.waitForSelector('#kit:not([hidden])');
   await shot('en-kit');

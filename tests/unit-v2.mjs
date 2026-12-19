@@ -143,8 +143,10 @@ export async function runV2(test, assert, { ext, root }) {
     });
     const r = await storage.migrateStorage();
     assert.equal(r.migrated, true);
-    assert.equal(mem.schemaVersion, 2);
+    assert.equal(mem.schemaVersion, 3);
     assert.equal(mem.migratedFrom.from, '1.x');
+    assert.equal(mem.search.cityId, ''); // v2.2: one city (none chosen in Fursa) + strict search defaults
+    assert.equal(mem.search.days, 15);
     assert.deepEqual(mem.tracker.map((j) => j.id), ['t1']);
     assert.deepEqual(mem.answers.map((x) => x.id), ['a']);
     assert.deepEqual(mem.locations, ['saudi', 'remote']);
@@ -157,17 +159,18 @@ export async function runV2(test, assert, { ext, root }) {
   await test('v2 migration: fresh install just stamps the schema (nothing invented)', async () => {
     await chrome.storage.local.clear();
     assert.deepEqual(await storage.migrateStorage(), { migrated: false });
-    assert.deepEqual(Object.keys(mem), ['schemaVersion']);
+    assert.deepEqual(Object.keys(mem).sort(), ['schemaVersion', 'search']);
+    assert.equal(mem.search.cityId, '');
   });
   await test('v2 backups: export is app "wazifati" v2 without keys; Fursa + Wazifati backups import; others refused', async () => {
     await chrome.storage.local.clear();
-    await chrome.storage.local.set({ profile: { name: 'Sara' }, jobsCache: { ranked: [] }, settings: { aiProviders: [{ id: 'groq', apiKey: 'gsk_secret', enabled: true }] } });
+    await chrome.storage.local.set({ profile: { name: 'Sara' }, jobsCache: { ranked: [] }, settings: { aiKey: { key: 'AIzaSyD-secret-key-123456789012345', provider: 'gemini' }, aiProviders: [{ id: 'groq', apiKey: 'gsk_secret', enabled: true }] } });
     const b = await storage.exportAll();
     assert.equal(b.app, 'wazifati'); assert.equal(b.version, 2);
-    assert.ok(!JSON.stringify(b).includes('gsk_secret')); assert.ok(!('jobsCache' in b.data));
+    assert.ok(!JSON.stringify(b).includes('gsk_secret') && !JSON.stringify(b).includes('AIzaSyD-secret')); assert.ok(!('jobsCache' in b.data));
     await chrome.storage.local.clear();
     assert.equal(await storage.importAll({ app: 'fursa', version: 1, data: { profile: { name: 'Fursa user' }, tracker: [{ id: 'z', title: 'HR' }], settings: { ai: { apiKey: '' } } } }), 3);
-    assert.equal(mem.profile.name, 'Fursa user'); assert.equal(mem.schemaVersion, 2); assert.ok(Array.isArray(mem.settings.aiProviders));
+    assert.equal(mem.profile.name, 'Fursa user'); assert.equal(mem.schemaVersion, 3); assert.ok(Array.isArray(mem.settings.aiProviders));
     assert.ok(await storage.importAll(b));
     assert.equal(mem.profile.name, 'Sara');
     await assert.rejects(storage.importAll({ app: 'other', data: {} }), /Wazifati AI \(or Fursa\) backup/);
@@ -178,7 +181,7 @@ export async function runV2(test, assert, { ext, root }) {
   // ---------- rebrand, i18n coverage, DOM safety ----------
   await test('v2 rebrand: user-facing names are Wazifati AI / وظيفتي (Fursa only named for migration)', () => {
     const m = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
-    assert.equal(m.version, '2.1.0');
+    assert.equal(m.version, '2.2.0');
     const en = JSON.parse(fs.readFileSync(path.join(ext, '_locales/en/messages.json'), 'utf8'));
     const ar = JSON.parse(fs.readFileSync(path.join(ext, '_locales/ar/messages.json'), 'utf8'));
     assert.match(en.extName.message, /^Wazifati AI/); assert.equal(en.extShortName.message, 'Wazifati AI');
@@ -214,16 +217,16 @@ export async function runV2(test, assert, { ext, root }) {
     const walk = (dir) => { for (const f of fs.readdirSync(dir)) { const p = path.join(dir, f); if (fs.statSync(p).isDirectory()) { if (!['lib', 'fonts'].includes(f)) walk(p); } else if (p.endsWith('.js') && !p.endsWith('i18n.js')) src += fs.readFileSync(p, 'utf8'); } };
     walk(ext);
     const used = new Set([...src.matchAll(/data-i18n(?:-placeholder|-title|-aria)?="([\w-]+)"/g), ...src.matchAll(/'([A-Za-z_][\w-]*)'/g)].map((m) => m[1]));
-    const dynamic = /^(aiStatus_|aiErr_|aiFree_)/; // built as t(`aiStatus_${status}`) etc.
+    const dynamic = /^(aiStatus_|aiErr_|aiKey_|sendErr_|wa_|gm_|last\d+$)/; // built as t(`aiStatus_${status}`) etc.
     const dead = Object.keys(STRINGS.en).filter((k) => !used.has(k) && !dynamic.test(k));
     assert.deepEqual(dead, []);
   });
   await test('v2.1 copy: short labels – nav/menu/buttons ≤ 3 words, first-run strings short (EN + AR)', () => {
-    const labels = ['tabHome', 'tabJobs', 'tabTracker', 'tabProfile', 'tabSettings', 'tabKeywords', 'tabOutreach', 'tabAnswers', 'ocGo', 'ocLoc', 'ocCvDrop', 'wzNoCv', 'ocRestore', 'wzSkip', 'bigFill', 'bigFind', 'bigTrack', 'dashOpen', 'applyKit', 'fetchJobs', 'kitApplied', 'save', 'saveTracker', 'open', 'menuDark', 'menuLight', 'help', 'kpiApplied', 'kpiInterviews', 'kpiResponse', 'kpiDue', 'dbPipeline', 'dbFollow', 'dbMatches', 'dbAnswers', 'dbData'];
+    const labels = ['tabHome', 'tabJobs', 'tabTracker', 'tabProfile', 'tabSettings', 'tabKeywords', 'tabOutreach', 'tabAnswers', 'ocGo', 'ocLoc', 'ocCvDrop', 'wzNoCv', 'ocRestore', 'wzSkip', 'bigFill', 'bigFind', 'bigTrack', 'dashOpen', 'applyKit', 'fetchJobs', 'kitApplied', 'save', 'saveTracker', 'open', 'menuDark', 'menuLight', 'help', 'kpiApplied', 'kpiInterviews', 'kpiResponse', 'kpiDue', 'dbPipeline', 'dbFollow', 'dbMatches', 'dbAnswers', 'dbData', 'sendGmail', 'sendWa', 'fApply', 'fAlert', 'aiKeySave', 'tourNext', 'tourSkip', 'insGap', 'insPrep'];
     for (const l of ['en', 'ar']) for (const k of labels) assert.ok(STRINGS[l][k].trim().split(/\s+/).length <= 3, `${l}.${k}: ${STRINGS[l][k]}`);
-    for (const l of ['en', 'ar']) for (const k of ['ocTitle', 'ocCvHint', 'results', 'ocWidened', 'cvParsed']) assert.ok(STRINGS[l][k].length <= 45, `${l}.${k}`);
+    for (const l of ['en', 'ar']) for (const k of ['ocTitle', 'ocSub', 'ocCvHint', 'results', 'cvParsed']) assert.ok(STRINGS[l][k].length <= 45, `${l}.${k}`);
     // nothing on the main screens reads like a paragraph
-    const long = Object.entries(STRINGS.en).filter(([k, v]) => v.length > 120 && !['fillBlocked', 'stConfirmDelete', 'autoStepTip'].includes(k)).map(([k]) => k);
+    const long = Object.entries(STRINGS.en).filter(([k, v]) => v.length > 120 && !['stConfirmDelete', 'waLinkText', 'tour1B', 'tour3B'].includes(k)).map(([k]) => k);
     assert.deepEqual(long, []);
   });
   await test('v2.1 fonts: IBM Plex Sans Arabic bundled locally (WOFF2) with its OFL licence; CSS loads no remote fonts', () => {
@@ -244,7 +247,7 @@ export async function runV2(test, assert, { ext, root }) {
     assert.deepEqual([...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]), ['js/dashboard.js']);
     assert.ok(html.includes('css/app.css') && html.includes('css/dashboard.css'));
     const m = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
-    assert.deepEqual([...m.permissions].sort(), ['activeTab', 'alarms', 'notifications', 'scripting', 'sidePanel', 'storage']);
+    assert.deepEqual([...m.permissions].sort(), ['activeTab', 'alarms', 'contextMenus', 'notifications', 'scripting', 'sidePanel', 'storage']);
     const sp = fs.readFileSync(path.join(ext, 'js/sidepanel.js'), 'utf8');
     assert.ok(sp.includes("chrome.runtime.getURL('dashboard.html')"));
   });
