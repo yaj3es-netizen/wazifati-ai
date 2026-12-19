@@ -10,8 +10,9 @@ import { upsertAnswer, markUsed } from './js/answers.js';
 import { runSearch } from './js/search.js';
 import { extractJobFromPage } from './js/insights.js';
 import { cityById, displayLocation } from './js/places.js';
-import { waStatus, waSend, waShowLink, gmailStatus, gmailSend, runDorks } from './js/send.js';
+import { waStatus, waSend, waShowLink, gmailStatus, gmailSend, runDorks, waitComplete } from './js/send.js';
 import { scrapeGoogleResults, googleUrl } from './js/sources.js';
+import { scrapeTanqeebInPage, scrapeBaytInPage } from './js/local/local.js';
 
 const CHECK_ALARM = 'wazifati-followup-check';
 const ALERT_ALARM = 'wazifati-alerts';
@@ -153,7 +154,8 @@ async function runAlerts({ force = false } = {}) {
   let total = 0;
   const newIds = new Set(data.alertNew || []);
   for (const a of alerts) {
-    const r = await runSearch({ boards, cityId: a.cityId, nearby: !!a.nearby, remote: a.remote !== false, remoteScope: a.remoteScope || 'any', days: Math.min(Number(a.days) || 15, 15), keywords, skills: data.profile?.skills || [], exclude: a.exclude || [], level: a.level || 'any', sources: { web: false } });
+    // alerts use the saved sources but never the web-search window, and never open a tab (localWarmup: null)
+    const r = await runSearch({ localWarmup: null, telegramChannels: s.telegramChannels || null, boards, cityId: a.cityId, nearby: !!a.nearby, remote: a.remote !== false, remoteScope: a.remoteScope || 'any', days: Math.min(Number(a.days) || 15, 15), keywords, skills: data.profile?.skills || [], exclude: a.exclude || [], level: a.level || 'any', sources: { ...(a.sources || {}), web: false } });
     const seen = new Set(a.seen || []);
     const fresh = r.ranked.filter((j) => !seen.has(j.id || j.url));
     a.seen = [...new Set([...r.ranked.map((j) => j.id || j.url), ...(a.seen || [])])].slice(0, SEEN_CAP);
@@ -174,6 +176,41 @@ async function runAlerts({ force = false } = {}) {
   else await save({ alerts });
   await save({ alertNew: [...newIds].slice(0, 300), lastAlertRun: { at: new Date().toISOString(), fresh: total } });
   return { checked: alerts.length, fresh: total };
+}
+
+// ---------------- Local sources: one inactive-tab warm-up (Tanqeeb, Naukrigulf, Bayt) ----------------
+// A cookie-carrying fetch that still gets the site's bot check asks for this once per source per search. It never creates
+// a window and never takes focus: an inactive, muted tab at the end of the user's last-focused normal window loads the
+// list, the site's own script sets its cookie, the in-page scrape returns the jobs, and the tab is always closed.
+const SCRAPERS = { tanqeeb: scrapeTanqeebInPage, bayt: scrapeBaytInPage, naukrigulf: null };
+const WARM_MIN_GAP = 30 * 60e3; // at most one warm-up per source per 30 min
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const WARM_HOSTS = /^https:\/\/(?:saudi\.tanqeeb\.com|www\.bayt\.com|www\.naukrigulf\.com)\//;
+
+async function warmupTab(url, kind) {
+  if (!WARM_HOSTS.test(String(url || '')) || !(kind in SCRAPERS)) return { ok: false, skipped: 'not-allowed' };
+  const { sourceState = {} } = await chrome.storage.local.get('sourceState');
+  const st = sourceState[kind] || {};
+  if (Date.now() - (st.warmedAt || 0) < WARM_MIN_GAP) return { ok: false, skipped: 'recent' };
+  const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
+  if (!win || win.id === undefined) return { ok: false, skipped: 'no-window' }; // never create a window just for this
+  const tab = await chrome.tabs.create({ windowId: win.id, url, active: false, index: 9999, pinned: false });
+  let res = null;
+  try {
+    await chrome.tabs.update(tab.id, { muted: true, autoDiscardable: false }).catch(() => {});
+    await waitComplete(tab.id, 20000);
+    // the WAF script solves itself and reloads; give it up to 8 s to land on the real list
+    for (let i = 0; i < 8; i++) {
+      await pause(1000);
+      if (!SCRAPERS[kind]) continue;
+      try { [{ result: res }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: SCRAPERS[kind] }); } catch (_) { res = null; }
+      if (res && !res.challenge && res.items && res.items.length) break;
+    }
+  } finally { chrome.tabs.remove(tab.id).catch(() => {}); } // always closed, also on errors
+  const fresh = (await chrome.storage.local.get('sourceState')).sourceState || {};
+  fresh[kind] = { ...(fresh[kind] || {}), warmedAt: Date.now(), lastStatus: res && res.items && res.items.length ? 'dom' : res && res.challenge ? 'challenge' : 'warmed' };
+  await chrome.storage.local.set({ sourceState: fresh });
+  return { ok: true, items: (res && !res.challenge && res.items) || [], challenge: !!(res && res.challenge) };
 }
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -271,6 +308,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const r = await gmailSend({ to: msg.to, subject: msg.subject, body: msg.body, attachment });
         return { ...r, attached: !!attachment };
       })());
+    case 'local-warmup': return reply(warmupTab(msg.url, msg.kind));
     case 'web-search': return reply(runDorks(msg.queries || [], scrapeGoogleResults, { urlFor: googleUrl, gapMs: Number.isFinite(msg.gapMs) ? msg.gapMs : 1500 }).then((runs) => ({ ok: true, runs })));
     default: return false;
   }

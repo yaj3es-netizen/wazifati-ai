@@ -136,6 +136,10 @@ export const STRINGS = {
     srcLabelManual: 'Added by you',
     srcLabelWeb: 'Web search',
     untitledRole: 'Untitled role',
+    srcMourjan: 'Mourjan', srcTelegram: 'Telegram', srcTanqeeb: 'Tanqeeb', srcNaukrigulf: 'Naukrigulf', srcBayt: 'Bayt',
+    stLocal: 'Local sites (Makkah, Jeddah, Taif)', stLocalWarmup: 'Background tab for site checks',
+    localChallenge: '{s} is checking the browser. We’ll try again next search.', baytVisit: 'Bayt asks for one visit. Open bayt.com, then search again.', baytOpen: 'Open bayt.com',
+    applyLink: 'Apply link', locUnclear: 'City not stated',
   },
   ar: {
     appName: 'وظيفتي', menu: 'القائمة', navLabel: 'الأقسام', langToggle: 'English', menuDark: 'الوضع الداكن', menuLight: 'الوضع الفاتح', help: 'المساعدة', back: 'رجوع', refresh: 'تحديث',
@@ -253,6 +257,10 @@ export const STRINGS = {
     srcLabelManual: 'إضافة يدوية',
     srcLabelWeb: 'بحث الويب',
     untitledRole: 'وظيفة بلا مسمى',
+    srcMourjan: 'مرجان', srcTelegram: 'تيليجرام', srcTanqeeb: 'تنقيب', srcNaukrigulf: 'نوكري جلف', srcBayt: 'بيت',
+    stLocal: 'مواقع محلية (مكة، جدة، الطائف)', stLocalWarmup: 'تبويب في الخلفية لتحقق المواقع',
+    localChallenge: '{s} يتحقق من المتصفح. ستُعاد المحاولة في البحث القادم.', baytVisit: 'يطلب بيت زيارة واحدة. {g:افتح bayt.com ثم ابحث|افتحي bayt.com ثم ابحثي|يُرجى فتح bayt.com ثم البحث} من جديد.', baytOpen: 'فتح bayt.com',
+    applyLink: 'رابط التقديم', locUnclear: 'المدينة غير مذكورة',
   },
 };
 

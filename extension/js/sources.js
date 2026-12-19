@@ -7,6 +7,7 @@
 
 export const SOURCE_LABELS = {
   greenhouse: 'Greenhouse', lever: 'Lever', smartrecruiters: 'SmartRecruiters', ashby: 'Ashby', workable: 'Workable', recruitee: 'Recruitee', workday: 'Workday',
+  mourjan: 'Mourjan', telegram: 'Telegram', tanqeeb: 'Tanqeeb', naukrigulf: 'Naukrigulf', bayt: 'Bayt',
   linkedin: 'LinkedIn', remotive: 'Remotive', himalayas: 'Himalayas', jobicy: 'Jobicy', remoteok: 'Remote OK', workingnomads: 'Working Nomads',
   // web, social, manual and page are labelled in the UI language by the side panel (t('srcLabelWeb') …)
   web: 'Web', social: 'Social', manual: 'Manual', page: 'Saved page',
@@ -37,8 +38,9 @@ const iso = (v) => { if (v === undefined || v === null || v === '') return ''; c
 
 // ---------------- LinkedIn (public, logged-out job search) ----------------
 /** URL of one page (25 cards) of LinkedIn's public job search. days → f_TPR (posted in the last N days). */
-export function linkedinUrl({ keyword, location, days = 15, start = 0, remote = false }) {
+export function linkedinUrl({ keyword, location, days = 15, start = 0, remote = false, geoId = 0 }) {
   const p = new URLSearchParams({ keywords: keyword, location, f_TPR: `r${Math.max(1, Math.round(days)) * 86400}`, start: String(start) });
+  if (geoId) { p.delete('location'); p.set('geoId', String(geoId)); } // pins the city (Makkah, Jeddah, Taif): "location=Mecca" drifts to all of KSA
   if (remote) p.set('f_WT', '2');
   return `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?${p}`;
 }
@@ -77,7 +79,7 @@ export async function runLinkedinPlan(plan = [], { days = 15, gapMs = 900, lanes
   const worker = async () => {
     while (queue.length) {
       const p = queue.shift();
-      const rec = { keyword: p.keyword || '', location: p.location, found: 0, capped: false };
+      const rec = { keyword: p.keyword || '', location: p.location, geoId: p.geoId || undefined, found: 0, capped: false };
       items[p.i] = rec;
       let start = 0;
       for (let page = 0; page < (p.pages || 1); page++) {
@@ -86,7 +88,7 @@ export async function runLinkedinPlan(plan = [], { days = 15, gapMs = 900, lanes
         for (let attempt = 0; attempt < 3 && html === null; attempt++) {
           await slot();
           requests++;
-          try { html = await getText(linkedinUrl({ keyword: p.keyword || '', location: p.location, days, start, remote: !!p.remote }), { fetchImpl }); strikes = 0; ok++; } catch (e) {
+          try { html = await getText(linkedinUrl({ keyword: p.keyword || '', location: p.location, days, start, remote: !!p.remote, geoId: p.geoId }), { fetchImpl }); strikes = 0; ok++; } catch (e) {
             if (e.status === 429 || e.status === 999) { throttled++; strikes++; if (strikes >= 4) break; await wait(gapMs * 4 * (attempt + 1)); } else { errors++; break; }
           }
         }
@@ -261,7 +263,8 @@ export function scrapeGoogleResults() {
 }
 
 // ---------------- Dedupe across sources ----------------
-const SOURCE_RANK = { workday: 1, greenhouse: 1, lever: 1, ashby: 1, workable: 1, smartrecruiters: 1, recruitee: 1, page: 1, linkedin: 2, web: 3, remotive: 4, himalayas: 4, jobicy: 4, remoteok: 5, workingnomads: 5, social: 6 };
+// Boards beat classifieds, and classifieds beat Telegram.
+const SOURCE_RANK = { workday: 1, greenhouse: 1, lever: 1, ashby: 1, workable: 1, smartrecruiters: 1, recruitee: 1, page: 1, linkedin: 2, naukrigulf: 2, bayt: 2, web: 3, tanqeeb: 3, mourjan: 3, remotive: 4, himalayas: 4, jobicy: 4, remoteok: 5, workingnomads: 5, social: 6, telegram: 6 };
 const normKey = (s) => String(s || '').toLowerCase().replace(/[\u064B-\u065F]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 import { parseLocation, normPlace, isCityName } from './places.js';
 const placeKey = (loc) => { const g = parseLocation(loc); const c = [...new Set(g.map((x) => x.city || x.region || (x.remote ? 'remote' : '') || x.cc).filter(Boolean))].sort().join(','); return c || normPlace(loc).slice(0, 30); };
@@ -272,11 +275,12 @@ export function dedupeJobs(jobs = []) {
   const sorted = [...jobs].filter(Boolean).sort((a, b) => (SOURCE_RANK[a.source] || 9) - (SOURCE_RANK[b.source] || 9));
   const out = [];
   for (const j of sorted) {
-    const u = String(j.url || '').split(/[?#]/)[0].replace(/\/$/, '').toLowerCase();
+    // the items of a Telegram digest share the post's URL, so they are told apart by their own id
+    const u = j.kind === 'digest' ? String(j.id || '') : String(j.url || '').split(/[?#]/)[0].replace(/\/$/, '').toLowerCase();
     if (!u || byUrl.has(u)) continue;
     const key = `${normKey(j.title)}|${normKey(j.company).replace(/\b(inc|llc|ltd|co|company|group|sa|ksa|saudi|arabia)\b/g, '').trim()}|${placeKey(j.location)}`;
     const prev = byKey.get(key);
-    if (prev && j.company) { // keep the best one, remember the extra source
+    if (prev && j.company && !/^(confidential|سري)/i.test(j.company)) { // keep the best one, remember the extra source
       prev.alsoOn = [...new Set([...(prev.alsoOn || []), j.source])];
       if (!prev.date && j.date) prev.date = j.date;
       if (!prev.salary && j.salary) prev.salary = j.salary;
@@ -297,3 +301,6 @@ export function withinDays(job, days = 15, { now = Date.now(), keepUndated = tru
   if (Number.isNaN(t)) return keepUndated;
   return t >= now - days * 864e5 - 12 * 3600e3 && t <= now + 2 * 864e5;
 }
+
+// Local sources for Makkah, Jeddah and Taif (Mourjan, Telegram, Tanqeeb, Naukrigulf, Bayt): parsers in ./local/.
+export { fetchLocalSources, dedupeReposts, detectCities, LOCAL_CITIES } from './local/local.js';

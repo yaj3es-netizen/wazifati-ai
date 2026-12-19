@@ -108,7 +108,7 @@ export async function gmailPageSend(att, timeoutMs = 45000) {
 // ---------------- service-worker side ----------------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function waitComplete(tabId, timeoutMs = 30000) {
+export function waitComplete(tabId, timeoutMs = 30000) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => { if (!done) { done = true; chrome.tabs.onUpdated.removeListener(on); clearTimeout(timer); resolve(v); } };

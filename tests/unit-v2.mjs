@@ -143,7 +143,7 @@ export async function runV2(test, assert, { ext, root }) {
     });
     const r = await storage.migrateStorage();
     assert.equal(r.migrated, true);
-    assert.equal(mem.schemaVersion, 3);
+    assert.equal(mem.schemaVersion, 4);
     assert.equal(mem.migratedFrom.from, '1.x');
     assert.equal(mem.search.cityId, ''); // v2.2: one city (none chosen in Fursa) + strict search defaults
     assert.equal(mem.search.days, 15);
@@ -170,7 +170,7 @@ export async function runV2(test, assert, { ext, root }) {
     assert.ok(!JSON.stringify(b).includes('gsk_secret') && !JSON.stringify(b).includes('AIzaSyD-secret')); assert.ok(!('jobsCache' in b.data));
     await chrome.storage.local.clear();
     assert.equal(await storage.importAll({ app: 'fursa', version: 1, data: { profile: { name: 'Fursa user' }, tracker: [{ id: 'z', title: 'HR' }], settings: { ai: { apiKey: '' } } } }), 3);
-    assert.equal(mem.profile.name, 'Fursa user'); assert.equal(mem.schemaVersion, 3); assert.ok(Array.isArray(mem.settings.aiProviders));
+    assert.equal(mem.profile.name, 'Fursa user'); assert.equal(mem.schemaVersion, 4); assert.ok(Array.isArray(mem.settings.aiProviders));
     assert.ok(await storage.importAll(b));
     assert.equal(mem.profile.name, 'Sara');
     await assert.rejects(storage.importAll({ app: 'other', data: {} }), /Wazifati AI \(or Fursa\) backup/);

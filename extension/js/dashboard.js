@@ -15,6 +15,9 @@ const st = { tracker: [], answers: [], profile: {}, jobsCache: null, settings: {
 
 const locale = () => (getLang() === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB');
 const fmtDate = (iso, opts = { day: 'numeric', month: 'short' }) => { if (!iso) return ''; try { return new Date(iso).toLocaleDateString(locale(), opts); } catch (_) { return String(iso).slice(0, 10); } };
+/** Date and time on the user's own clock (the browser's time zone), e.g. "19 Dec, 20:45". */
+const localZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch (_) { return undefined; } };
+const fmtLocalTime = (iso, loc = locale()) => { if (!iso) return ''; const d = new Date(iso); if (Number.isNaN(d.getTime())) return ''; try { return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: localZone() }).format(d); } catch (_) { return d.toLocaleString(); } };
 const SVGNS = 'http://www.w3.org/2000/svg';
 const ICONS = {
   external: ['M14 4h6v6', 'M20 4 11 13', 'M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10'],
@@ -160,7 +163,7 @@ function renderWeekly() {
 function renderMatches() {
   const ranked = st.jobsCache?.ranked || [];
   const list = topMatches(ranked, st.tracker, 8, normalizeUrl);
-  $('#matchesAt').textContent = st.jobsCache?.at && list.length ? t('dbMatchesAt', { d: fmtDate(st.jobsCache.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : '';
+  $('#matchesAt').textContent = st.jobsCache?.at && list.length ? t('dbMatchesAt', { d: fmtLocalTime(st.jobsCache.at) }) : '';
   if (!list.length) {
     $('#matches').replaceChildren(empty('search', ranked.length ? t('dbMatchesAllSaved') : t('dbMatchesEmpty'), h('button', { type: 'button', class: 'small', text: t('dbOpenPanel'), onclick: openPanel })));
     return;

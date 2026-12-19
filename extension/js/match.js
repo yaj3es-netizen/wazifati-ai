@@ -155,6 +155,24 @@ import { dedupeJobs, withinDays } from './sources.js';
 
 export const LEVELS = ['entry', 'mid', 'senior', 'any'];
 
+/** Sources whose jobs carry a strict, text-based `city` (js/local/common.js resolveCity). */
+export const LOCAL_SOURCES = new Set(['mourjan', 'telegram', 'tanqeeb', 'naukrigulf', 'bayt']);
+const LOCAL_NEAR = { makkah: ['jeddah', 'taif'], jeddah: ['makkah'], taif: ['makkah'] };
+/**
+ * Where a local-source job sits for the chosen city: 'city' when its text names the city (alone, or with other cities of
+ * ours), 'nearby' for a neighbour (only with nearby on), 'unclear' for a city-channel post that names no city (only with
+ * nearby on), 'remote' for a remote post on a Saudi site, '' otherwise. The section or channel a post came from never
+ * places it: "Makkah" must not show Jeddah or Riyadh jobs.
+ */
+export function localCityMatch(j, cityId, { nearby = false, remote = true } = {}) {
+  const named = Array.isArray(j.cities) ? j.cities : [];
+  if (j.city === cityId || (!j.city && named.includes(cityId))) return 'city';
+  if (nearby && (LOCAL_NEAR[cityId] || []).includes(j.city)) return 'nearby';
+  if (!j.city && j.remote && remote) return 'remote';
+  if (nearby && !j.city && !named.length && j.cityHint === cityId && !(j.otherCities || []).length) return 'unclear';
+  return '';
+}
+
 // Words that name a level or a generic role rather than a field: "Technician", "Specialist", "محلل" alone say nothing
 // about the field, so they never make a title relevant on their own.
 const GENERIC_WORDS = new Set(['junior', 'senior', 'sr', 'jr', 'lead', 'head', 'chief', 'principal', 'staff', 'graduate', 'trainee', 'fresh', 'intern', 'internship', 'entry', 'level',
@@ -230,8 +248,10 @@ export function rankForCity(jobs, { cityId = '', nearby = false, remote = true, 
   const out = [];
   for (const j of unique) {
     if (!withinDays(j, days, { now })) { dropped.date++; continue; }
-    let where = city ? cityMatch(j, city, { nearby }) : '';
-    if (!where && remote && remoteOpenToGcc(j, remoteScope)) where = 'remote';
+    const strict = LOCAL_SOURCES.has(j.source) && Array.isArray(j.cities);
+    let where = city ? (strict ? localCityMatch(j, city, { nearby, remote }) : cityMatch(j, city, { nearby })) : '';
+    if (!where && !strict && remote && remoteOpenToGcc(j, remoteScope)) where = 'remote';
+    if (!where && strict && !city && remote && j.remote) where = 'remote';
     if (!where && !city && !remote) where = 'any';
     if (!where && j.source === 'social' && city && j.locMention === city) where = 'city';
     if (!where) { dropped.location++; continue; }
@@ -247,16 +267,19 @@ export function rankForCity(jobs, { cityId = '', nearby = false, remote = true, 
     const matchedSkills = skills.filter((s) => s && s.length > 1 && containsTerm(hay, s));
     const kwPts = titleHits ? Math.min(55, 40 + titleHits * 5) : skillTitle.length ? 35 : field ? 30 : 0;
     const skillPts = Math.min(30, matchedSkills.length * 8);
-    const locPts = { city: 15, region: 11, nearby: 8, remote: 7, any: 8 }[where] || 0;
+    const locPts = { city: 15, region: 11, nearby: 8, unclear: 4, remote: 7, any: 8 }[where] || 0;
     const age = j.date ? (now - new Date(j.date).getTime()) / 864e5 : 99;
     const freshPts = age <= 3 ? 5 : age <= 7 ? 3 : 0;
     const score = Math.max(0, Math.min(100, Math.round(kwPts + skillPts + locPts + freshPts)));
     // a remote role run from another city is shown as remote, never as that city ("Makkah must not show Riyadh")
     let shownLoc = cleanLocation(j.location) || j.location;
+    // local jobs show the city their text names (never the site's section)
+    if (strict && j.city) shownLoc = placeCity(j.city)?.en || shownLoc;
+    else if (strict && !j.city) shownLoc = where === 'remote' ? 'Remote, Saudi Arabia' : where === 'city' ? (placeCity(city)?.en || '') : '';
     if (where === 'remote' && city && citiesIn(j.location).some((c) => c !== city)) shownLoc = `Remote, ${COUNTRY_LABEL[cityCc(j.location)] || 'Saudi Arabia'}`;
-    out.push({ ...j, location: shownLoc, postedFrom: shownLoc !== (cleanLocation(j.location) || j.location) ? j.location : undefined, match: { score, keywordHits: hits.map((h) => h.term), skills: matchedSkills, senior: SENIOR_RE.test(j.title || ''), where } });
+    out.push({ ...j, location: shownLoc, postedFrom: !strict && shownLoc !== (cleanLocation(j.location) || j.location) ? j.location : undefined, match: { score, keywordHits: hits.map((h) => h.term), skills: matchedSkills, senior: SENIOR_RE.test(j.title || ''), where } });
   }
-  const order = { city: 0, region: 1, nearby: 2, remote: 3, any: 1 };
+  const order = { city: 0, region: 1, nearby: 2, unclear: 3, remote: 3, any: 1 };
   out.sort((a, b) => (order[a.match.where] - order[b.match.where]) || (b.match.score - a.match.score) || String(b.date || '').localeCompare(String(a.date || '')));
   return { ranked: out, dropped };
 }

@@ -120,6 +120,7 @@
         <button id="sjRefresh" class="icon" type="button" data-i18n-aria="refresh" data-i18n-title="refresh"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg></button>
       </div>
       <p class="sj-line"><span id="jobsStatus" role="status" aria-live="polite"></span><span id="jobsWhere" class="where"></span></p>
+      <p id="localNote" class="local-note" role="status" hidden><span id="localNoteText"></span><button id="baytOpen" class="link" type="button" hidden data-i18n="baytOpen"></button></p>
       <div id="filters" class="filters" hidden>
         <div class="grid">
           <label class="full"><span data-i18n="fCityL"></span><select id="fCity"></select></label>
@@ -191,6 +192,7 @@
         <div class="row wrap">
           <button id="jvOpen" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg><span data-i18n="openPosting"></span></button>
           <button id="jvSave" class="ghost small" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 21l-6-4-6 4V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg><span id="jvSaveLabel"></span></button>
+          <button id="jvApply" class="ghost small" type="button" hidden><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span data-i18n="applyLink"></span></button>
           <button id="jvShare" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span data-i18n="shareWa"></span></button>
           <button id="jvContact" class="ghost small" type="button" hidden><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5 5 16.3A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1-1.6-2-1-1 .8a4 4 0 0 1-2.2-2.2l.8-1-1-2z"/></svg><span data-i18n="jvContact"></span></button>
         </div>
@@ -430,6 +432,15 @@
         <label class="srow switch"><span data-i18n="stNudge"></span><input id="stNudge" type="checkbox" role="switch"></label>
         <label class="srow"><span data-i18n="stEvery"></span><select id="stEvery"><option value="6" data-i18n="every6"></option><option value="12" data-i18n="every12"></option><option value="24" data-i18n="every24"></option></select></label>
         <div class="srow"><span id="nudgeStatus" class="small muted" role="status"></span><button id="stNudgeNow" class="ghost small" type="button" data-i18n="stNudgeNow"></button></div>
+      </div>
+      <h3 data-i18n="stLocal"></h3>
+      <div class="group" id="stLocalGroup">
+        <label class="srow switch"><span data-i18n="srcMourjan"></span><input id="stSrcMourjan" type="checkbox" role="switch" data-src="mourjan"></label>
+        <label class="srow switch"><span data-i18n="srcTelegram"></span><input id="stSrcTelegram" type="checkbox" role="switch" data-src="telegram"></label>
+        <label class="srow switch"><span data-i18n="srcTanqeeb"></span><input id="stSrcTanqeeb" type="checkbox" role="switch" data-src="tanqeeb"></label>
+        <label class="srow switch"><span data-i18n="srcNaukrigulf"></span><input id="stSrcNaukrigulf" type="checkbox" role="switch" data-src="naukrigulf"></label>
+        <label class="srow switch"><span data-i18n="srcBayt"></span><input id="stSrcBayt" type="checkbox" role="switch" data-src="bayt"></label>
+        <label class="srow switch"><span data-i18n="stLocalWarmup"></span><input id="stLocalWarmup" type="checkbox" role="switch"></label>
       </div>
       <h3 data-i18n="stApps"></h3>
       <div class="group">

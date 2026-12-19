@@ -360,7 +360,8 @@ await test('manifest: valid MV3, required fields, minimal permissions, all refer
   }
 });
 await test('permissions are all actually used in code', () => {
-  const code = fs.readdirSync(path.join(ext, 'js')).map((f) => fs.readFileSync(path.join(ext, 'js', f), 'utf8')).join('\n') + fs.readFileSync(path.join(ext, 'background.js'), 'utf8');
+  const jsFiles = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? jsFiles(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []));
+  const code = jsFiles(path.join(ext, 'js')).map((f) => fs.readFileSync(f, 'utf8')).join('\n') + fs.readFileSync(path.join(ext, 'background.js'), 'utf8');
   const uses = { storage: /chrome\.storage\./, sidePanel: /chrome\.sidePanel\./, scripting: /chrome\.scripting\.executeScript/, alarms: /chrome\.alarms\./, notifications: /chrome\.notifications\./, activeTab: /chrome\.commands\.onCommand|executeScript/, contextMenus: /chrome\.contextMenus\.create/ };
   for (const [perm, re] of Object.entries(uses)) assert.match(code, re, perm);
   for (const host of ['boards-api.greenhouse.io', 'api.lever.co', 'api.smartrecruiters.com']) assert.ok(code.includes(host), host);
@@ -414,6 +415,14 @@ await test('vendored libraries pinned with licenses', () => {
 {
   const { runCopy } = await import('./unit-copy.mjs');
   await runCopy(test, assert, { ext, root });
+}
+
+// ---------------- v2.2.1: local sources (lab parser tests, ported) + their integration ----------------
+{
+  const { runLocal } = await import('./unit-local.mjs');
+  await runLocal(test, assert);
+  const { runV221 } = await import('./unit-v221.mjs');
+  await runV221(test, assert, { ext, root });
 }
 
 // ---------------- Autofill (browser-backed, but runs standalone without the extension) ----------------

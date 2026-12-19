@@ -4,6 +4,7 @@
 // Optional parts: "[[text with {var}]]" is dropped when a var inside it is empty, and "[[A||B]]" falls back to B, so a
 // missing role, company, degree or city never leaves a broken sentence ("وظيفة المتاحة", "Application for open").
 import { renderGendered, genderFromName, effectiveGender, GENDER_TRUST } from './gender.js';
+import { transliterateName, degreeToEnglish } from './translit.js';
 
 export const TEMPLATE_IDS = ['application', 'followup', 'thankyou', 'networking'];
 
@@ -142,11 +143,33 @@ const LANGUAGE_SKILL = /^(arabic|english|french|urdu|hindi|العربية|الإ
 export function degreeOf(profile = {}) {
   return String(profile.degree || '').split(/[,،|]|\s[–-]\s/)[0].replace(/\(?\b(19|20)\d{2}\b.*$/, '').replace(/[\s(]+$/, '').trim();
 }
-/** The degree for a message in `lang`, or '' when it is written in the other script (no English degree in Arabic copy). */
+const DEGREE_WORD = /\b(bachelor|master|b\.?\s?sc|m\.?\s?sc|mba|phd|doctorate|diploma|associate degree)\b/i;
+/**
+ * The degree for a message in `lang`. An Arabic degree in an English message uses an English line from the education
+ * list when the CV has one, else its English form ("بكالوريوس محاسبة" → "Bachelor's degree in Accounting"). An English
+ * degree is left out of Arabic copy.
+ */
 export function degreeFor(profile = {}, lang = 'en') {
   const d = degreeOf(profile);
   if (!d) return '';
-  return (lang === 'ar') === hasAr(d) ? d.replace(/^شهادة\s+/, '') : '';
+  if ((lang === 'ar') === hasAr(d)) return d.replace(/^شهادة\s+/, '');
+  if (lang === 'ar') return '';
+  const enLine = (profile.education || []).map((x) => degreeOf({ degree: x })).find((x) => x && !hasAr(x) && DEGREE_WORD.test(x));
+  return enLine || degreeToEnglish(d);
+}
+/**
+ * The sender's name for a message in `lang`: a name field in that language when there is one (nameEn / nameAr), the
+ * profile name when it is already in that script, else (English only) the Arabic name transliterated.
+ */
+export function nameFor(profile = {}, lang = 'en') {
+  const full = String(profile.name || [profile.firstName, profile.lastName].filter(Boolean).join(' ')).trim();
+  if (lang === 'ar') return String(profile.nameAr || '').trim() || full;
+  const en = String(profile.nameEn || '').trim();
+  if (en) return en;
+  if (full && !hasAr(full)) return full;
+  const parts = [profile.firstName, profile.lastName].filter(Boolean).join(' ').trim();
+  if (parts && !hasAr(parts)) return parts;
+  return transliterateName(full);
 }
 /** "a Bachelor of …" / "an MBA" for English sentences. */
 export function withArticle(d) {
@@ -197,7 +220,7 @@ export function varsFrom(profile = {}, job = {}, recipient = '', lang = 'en') {
     signoff: ar ? 'مع التحية،' : 'Kind regards,',
     company: String(job.company || '').trim(),
     role: String(job.title || job.role || '').trim(),
-    myName: profile.name || [profile.firstName, profile.lastName].filter(Boolean).join(' '),
+    myName: nameFor(profile, lang),
     myPhone: profile.phone || '',
     myEmail: profile.email || '',
     myCity: profile.city || '',
@@ -251,10 +274,10 @@ export function dailySummaryText(list, { lang = 'en', goal = 5, now = new Date()
 export function recruiterMessage(profile = {}, job = {}, lang = 'en') {
   const ar = lang === 'ar';
   const v = varsFrom(profile, job, '', lang);
-  const first = (profile.name || '').split(/\s+/)[0];
+  const first = nameFor(profile, lang).split(/\s+/)[0];
   const skills = skillsFor(profile, lang, 3);
   const text = ar
     ? fillTemplate(`السلام عليكم[[، معكم {myName}]]. اطلعت على إعلانكم عن [[وظيفة {role}||الوظيفة]][[ لدى {company}]]، وأرغب في التقديم.${v.degree || skills ? ` ${[v.degree ? `أحمل شهادة ${v.degree}` : '', skills ? `${v.degree ? 'ومن' : 'من'} مهاراتي ${skills}` : ''].filter(Boolean).join('، ')}.` : ''} هل يمكنني إرسال سيرتي الذاتية؟ شكرًا لكم.`, v)
-    : fillTemplate(`Hello[[, this is {first}]]. I saw your post about [[the {role} role||the role]][[ at {company}]] and I'd like to apply.${v.degreeA || skills ? ` ${v.degreeA ? `I have ${v.degreeA}` : ''}${v.degreeA && skills ? ' and work with ' : skills ? 'I work with ' : ''}${skills}.` : ''} May I send you my CV? Thank you.`, { ...v, first: first || profile.name || '' });
+    : fillTemplate(`Hello[[, this is {first}]]. I saw your post about [[the {role} role||the role]][[ at {company}]] and I'd like to apply.${v.degreeA || skills ? ` ${v.degreeA ? `I have ${v.degreeA}` : ''}${v.degreeA && skills ? ' and work with ' : skills ? 'I work with ' : ''}${skills}.` : ''} May I send you my CV? Thank you.`, { ...v, first: first || v.myName || '' });
   return renderGendered(text.replace(/\s+\./g, '.').replace(/\s{2,}/g, ' ').trim(), senderGender(profile));
 }

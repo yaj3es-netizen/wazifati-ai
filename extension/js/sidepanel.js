@@ -113,7 +113,8 @@ function openDashboard() { openTab(chrome.runtime.getURL('dashboard.html')); }
 /** The gender Arabic copy is written for: the user's choice, or a trusted detection (≥ 0.8); otherwise neutral. */
 const gender = () => effectiveGender(state.profile);
 /** A job source in the UI language (company/board names stay as they are). */
-const sourceLabel = (s) => (s === 'social' ? t('hiringPost') : s === 'web' ? t('srcLabelWeb') : s === 'manual' ? t('srcLabelManual') : s === 'page' ? t('srcLabelPage') : SOURCE_LABELS[s] || s || '');
+const LOCAL_LABEL = { mourjan: 'srcMourjan', telegram: 'srcTelegram', tanqeeb: 'srcTanqeeb', naukrigulf: 'srcNaukrigulf', bayt: 'srcBayt' };
+const sourceLabel = (s) => (s === 'social' ? t('hiringPost') : s === 'web' ? t('srcLabelWeb') : s === 'manual' ? t('srcLabelManual') : s === 'page' ? t('srcLabelPage') : LOCAL_LABEL[s] ? t(LOCAL_LABEL[s]) : SOURCE_LABELS[s] || s || '');
 
 // ---------------- Sheet (in-panel dialog; replaces alert/confirm and pop-up windows) ----------------
 let sheetResolve = null;
@@ -592,7 +593,7 @@ function renderFilters() {
   const c = cityById(s.cityId);
   $('#fNearbyLabel').textContent = c && c.near.length ? t('fNearbyCities', { list: c.near.slice(0, 3).map(cityName).join(getLang() === 'ar' ? '، ' : ', ') }) : t('fNearby');
   $('#fNearby').disabled = !(c && c.near.length);
-  const custom = s.nearby || s.days !== 15 || (s.exclude || []).length || s.remote === false || Object.values(s.sources).some((v) => v === false);
+  const custom = s.nearby || s.days !== 15 || (s.exclude || []).length || s.remote === false || Object.entries(s.sources).some(([k, v]) => v !== (DEFAULT_SEARCH.sources[k] ?? true));
   $('#filterDot').hidden = !custom;
   renderSitesControls();
 }
@@ -601,7 +602,7 @@ function readFilters() {
   return {
     cityId: $('#fCity').value, days: Number($('#fDays').value) || 15, level: $('#fLevel').value, levelSetByUser: $('#fLevel').value !== state.search.level || !!state.search.levelSetByUser, nearby: $('#fNearby').checked, remote: $('#fRemote').checked,
     exclude: $('#fExclude').value.split(/[,،]+/).map((x) => x.trim()).filter(Boolean),
-    sources: { boards: $('#fSrcBoards').checked, linkedin: $('#fSrcLinkedin').checked, remoteApis: $('#fSrcRemote').checked, web: $('#fSrcWeb').checked },
+    sources: { ...state.search.sources, boards: $('#fSrcBoards').checked, linkedin: $('#fSrcLinkedin').checked, remoteApis: $('#fSrcRemote').checked, web: $('#fSrcWeb').checked },
   };
 }
 
@@ -634,6 +635,9 @@ async function doSearch({ onStage } = {}) {
       boards: activeBoards(), cityId: s.cityId, nearby: s.nearby, remote: s.remote !== false, remoteScope: s.remoteScope || 'any', days: s.days || 15,
       keywords: activeKeywords(), skills: state.profile.skills || [], exclude: s.exclude || [], level: s.level || 'any', sources: s.sources,
       dorkRunner: s.sources.web !== false ? dorkRunner : null, boardCache: state.boardCache, linkedinGapMs: state.settings.liGapMs,
+      // Tanqeeb / Naukrigulf / Bayt: one inactive-tab warm-up when the site still answers with its bot check (setting)
+      localWarmup: state.settings.localWarmup !== false ? (url, kind) => chrome.runtime.sendMessage({ type: 'local-warmup', url, kind }) : null,
+      telegramChannels: state.settings.telegramChannels || null, localGapMs: state.settings.localGapMs,
       onProgress: ({ stage: stg, done, total }) => {
         if (prog[stg]) prog[stg] = [done, total];
         st(t('searchingProgress', { a: prog.boards[0], b: prog.boards[1] || '…', c: prog.linkedin[0], d: prog.linkedin[1] || '…' }));
@@ -641,11 +645,12 @@ async function doSearch({ onStage } = {}) {
     });
     state.raw = r.raw;
     state.results = r.ranked;
+    state.local = r.local || null;
     // how many more the "nearby" switch would add, from what we already have
     let nearbyExtra = 0;
     const c = cityById(s.cityId);
-    if (c && c.near.length && !s.nearby) nearbyExtra = rankForCity(r.raw, { cityId: s.cityId, nearby: true, remote: false, days: s.days, keywords: activeKeywords(), skills: state.profile.skills || [], exclude: s.exclude, level: s.level }).ranked.filter((j) => j.match.where === 'nearby').length;
-    state.jobsCache = { at: new Date().toISOString(), cityId: s.cityId, ranked: r.ranked.slice(0, 300).map(({ snippet, ...rest }) => ({ ...rest, snippet: (snippet || '').slice(0, 300) })), bySource: r.bySource, nearbyExtra, web: r.web };
+    if (c && c.near.length && !s.nearby) nearbyExtra = rankForCity(r.raw, { cityId: s.cityId, nearby: true, remote: false, days: s.days, keywords: activeKeywords(), skills: state.profile.skills || [], exclude: s.exclude, level: s.level }).ranked.filter((j) => ['nearby', 'unclear'].includes(j.match.where)).length;
+    state.jobsCache = { at: new Date().toISOString(), cityId: s.cityId, ranked: r.ranked.slice(0, 300).map(({ snippet, dupes, ...rest }) => ({ ...rest, snippet: (snippet || '').slice(0, 300) })), bySource: r.bySource, nearbyExtra, web: r.web, local: localSummary(r.local) };
     await save({ jobsCache: state.jobsCache, alertNew: [] });
     state.alertNew = [];
     return r;
@@ -677,6 +682,7 @@ function renderJobs() {
   const extra = state.jobsCache?.nearbyExtra || 0;
   $('#nearbyHint').hidden = !(has && extra && !s.nearby);
   if (extra) $('#nearbyHint').textContent = t('nearbyMore', { n: extra, list: (cityById(s.cityId)?.near || []).slice(0, 2).map(cityName).join(getLang() === 'ar' ? ' و' : ' & ') });
+  renderLocalNote();
   if (state.fetching) { if (!ranked.length) return; }
   else status('#jobsStatus', has ? t('results', { n: ranked.length }) : '');
   if (!has && !state.fetching) { fill(list, emptyState('search', t('noSearchYet'), { text: t('fetchJobs'), onclick: () => doSearch() })); return; }
@@ -686,6 +692,30 @@ function renderJobs() {
   }
   const isNew = new Set(state.alertNew || []);
   fill(list, ...ranked.slice(0, 200).map((j) => jobRow(j, 'jobs', isNew.has(j.id || j.url))));
+}
+
+/** What the local sources reported, kept small: { id: { jobs, status } } with status 'challenge' | 'needs-visit' | 'ok'. */
+function localSummary(local) {
+  if (!local || typeof local !== 'object' || local.error) return null;
+  const out = {};
+  for (const [id, v] of Object.entries(local)) {
+    if (!v || typeof v !== 'object') continue;
+    const st = typeof v.status === 'object' && v.status ? Object.values(v.status) : [v.status];
+    out[id] = { jobs: v.jobs || 0, status: st.includes('needs-visit') ? 'needs-visit' : st.includes('challenge') ? 'challenge' : 'ok' };
+  }
+  return out;
+}
+
+/** One quiet line under the results when a local site asked for a browser check (Tanqeeb, Naukrigulf) or a visit (Bayt). */
+function renderLocalNote() {
+  const sum = localSummary(state.local) || state.jobsCache?.local || null;
+  const c = sum ? Object.entries(sum) : [];
+  const challenged = c.filter(([, v]) => v.status === 'challenge').map(([id]) => sourceLabel(id));
+  const bayt = c.some(([id, v]) => id === 'bayt' && v.status === 'needs-visit');
+  const parts = [challenged.length ? t('localChallenge', { s: challenged.join(getLang() === 'ar' ? ' و' : ' & ') }) : '', bayt ? t('baytVisit') : ''].filter(Boolean);
+  $('#localNote').hidden = !parts.length || state.fetching;
+  $('#localNoteText').textContent = parts.join(' ');
+  $('#baytOpen').hidden = !bayt;
 }
 
 /** Job row: title + match, company · place, source · posted. Quiet save/open icons. */
@@ -699,10 +729,16 @@ function jobRow(j, from, isNew = false) {
   return h('li', { class: `card jrow${isNew ? ' is-new' : ''}` },
     h('button', { type: 'button', class: 'jrow-main', onclick: () => openJob(j, from) },
       h('span', { class: 'title' }, h('span', { class: 't', dir: 'auto', text: jobTitle(j) }), h('span', { class: `score${jobScoreClass(s)}`, title: t('match'), text: `${s}%` })),
-      h('span', { class: 'meta', dir: 'auto', text: [j.company, displayLocation(j.location, lang, { remote: j.match?.where === 'remote' })].filter(Boolean).join(' · ') }),
+      rowMeta(j, lang),
       h('span', { class: 'src' }, isNew ? h('span', { class: 'new', text: t('newTag') }) : null, [src, ago(j.date), j.salary ? t('salaryShort') : ''].filter(Boolean).join(' · '))),
     h('div', { class: 'jrow-actions' }, save,
       h('button', { type: 'button', class: 'icon sm open-btn', 'aria-label': `${t('open')}: ${jobTitle(j)}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 16))));
+}
+/** "Company · place"; nothing at all when a hiring post names neither (no empty line under the title). */
+function rowMeta(j, lang) {
+  const place = j.match?.where === 'unclear' ? t('locUnclear') : displayLocation(j.location, lang, { remote: j.match?.where === 'remote' });
+  const text = [j.company, place].filter((x) => x && String(x).trim()).join(' · ');
+  return text ? h('span', { class: 'meta', dir: 'auto', text }) : null;
 }
 function jobScoreClass(s) { return s >= 60 ? '' : s >= 40 ? ' mid' : ' low'; }
 
@@ -1049,6 +1085,8 @@ function renderSettings() {
   $('#stReminder').value = s.reminderDays;
   $('#stOverwrite').checked = !!s.overwrite;
   $('#stNudge').checked = s.dailyNudge !== false;
+  $$('#stLocalGroup [data-src]').forEach((el) => { el.checked = state.search.sources[el.dataset.src] ?? DEFAULT_SEARCH.sources[el.dataset.src]; });
+  $('#stLocalWarmup').checked = s.localWarmup !== false;
   $('#stEvery').value = String(s.alertEvery || 12);
   $('#stEvery').disabled = s.dailyNudge === false;
   $('#ansCapture').value = s.captureAnswers || 'ask';
@@ -1210,9 +1248,17 @@ function renderJobView() {
   $('#jvSaveLabel').textContent = tracked ? t('savedTracker') : t('saveTracker');
   const contact = j.contact && (j.contact.phones?.length || j.contact.emails?.length);
   $('#jvContact').hidden = !contact;
+  $('#jvApply').hidden = !applyLinkOf(j);
   $$('.ins-tabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', String((b.id === 'insGapBtn') === (state.insTab !== 'prep'))));
   $('#insGap').hidden = state.insTab === 'prep';
   $('#insPrep').hidden = state.insTab !== 'prep';
+}
+
+/** A post's own apply link (Telegram, hiring posts) when it is not the post itself. */
+function applyLinkOf(j) {
+  const c = j && j.contact;
+  const u = (c && (c.links || []).find((x) => /^https:\/\//.test(x))) || (c && /^https:\/\//.test(c.apply || '') ? c.apply : '');
+  return u && u.split('#')[0] !== String(j.url || '').split('#')[0] ? u : '';
 }
 
 /** Job description text for insights: the posting's own API when there is one, else the page's JobPosting data. */
@@ -1225,7 +1271,7 @@ async function jobDescription(j) {
     if (!text && gh) { const d = await (await fetch(`https://boards-api.greenhouse.io/v1/boards/${gh[1]}/jobs/${gh[2]}`, { credentials: 'omit' })).json(); text = htmlText(htmlText(d.content || '')); }
     const lv = String(j.url || '').match(/jobs\.lever\.co\/([^/?#]+)\/([0-9a-f-]{36})/);
     if (!text && lv) { const d = await (await fetch(`https://api.lever.co/v0/postings/${lv[1]}/${lv[2]}`, { credentials: 'omit' })).json(); text = d.descriptionPlain || htmlText(d.description || ''); }
-    if (!text && /^https:/.test(j.url || '') && !['social'].includes(j.source)) {
+    if (!text && /^https:/.test(j.url || '') && !['social', 'telegram'].includes(j.source)) {
       const html = await (await fetch(j.url, { credentials: 'omit' })).text();
       const ld = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).find((x) => /JobPosting/.test(x));
       if (ld) { try { const o = JSON.parse(ld.trim()); const jp = [].concat(o['@graph'] || o).find((x) => [].concat(x['@type'] || []).includes('JobPosting')) || o; text = htmlText(htmlText(jp.description || '')); if (!j.salary && jp.baseSalary) j.salary = `${jp.baseSalary.currency || ''} ${jp.baseSalary.value?.minValue ?? jp.baseSalary.value?.value ?? ''}${jp.baseSalary.value?.maxValue ? `–${jp.baseSalary.value.maxValue}` : ''}`.trim(); } catch (_) { /* malformed JSON-LD */ } }
@@ -1491,6 +1537,8 @@ function wire() {
   $('#jvBack').addEventListener('click', () => switchTab(state.jobFrom === 'home' ? 'home' : 'jobs'));
   $('#jvKit').addEventListener('click', () => { if (state.job) openKit(state.job); });
   $('#jvOpen').addEventListener('click', () => openTab(state.job?.url));
+  $('#jvApply').addEventListener('click', () => { const u = applyLinkOf(state.job); if (u) openTab(u); });
+  $('#baytOpen').addEventListener('click', () => openTab('https://www.bayt.com/en/saudi-arabia/jobs/'));
   $('#jvShare').addEventListener('click', () => { if (state.job) openTab(whatsappUrl(jobShareText(state.job, getLang()))); });
   $('#jvSave').addEventListener('click', async () => { if (state.job) { await saveJobToTracker(state.job); renderJobView(); } });
   $('#jvContact').addEventListener('click', async () => {
@@ -1706,6 +1754,8 @@ function wire() {
   $('#stGoal').addEventListener('change', async (e) => { await saveSettings({ dailyGoal: Math.max(1, Number(e.target.value) || 5) }); renderTracker(); toast(t('saved')); });
   $('#stReminder').addEventListener('change', async (e) => { await saveSettings({ reminderDays: Math.max(0, Number(e.target.value) || 0) }); toast(t('saved')); });
   $('#stOverwrite').addEventListener('change', async (e) => { await saveSettings({ overwrite: e.target.checked }); toast(t('saved')); });
+  $$('#stLocalGroup [data-src]').forEach((el) => el.addEventListener('change', async (e) => { await saveSearch({ sources: { ...state.search.sources, [e.target.dataset.src]: e.target.checked } }); renderFilters(); toast(t('saved')); }));
+  $('#stLocalWarmup').addEventListener('change', async (e) => { await saveSettings({ localWarmup: e.target.checked }); toast(t('saved')); });
   $('#stNudge').addEventListener('change', async (e) => { await saveSettings({ dailyNudge: e.target.checked }); renderSettings(); chrome.runtime.sendMessage({ type: 'alarms-refresh' }).catch(() => {}); toast(e.target.checked ? t('alertsOn') : t('alertsOff')); });
   $('#stEvery').addEventListener('change', async (e) => { await saveSettings({ alertEvery: Number(e.target.value) || 12 }); chrome.runtime.sendMessage({ type: 'alarms-refresh' }).catch(() => {}); toast(t('saved')); });
   $('#stNudgeNow').addEventListener('click', async () => {

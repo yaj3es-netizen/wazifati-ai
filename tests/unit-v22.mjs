@@ -364,7 +364,7 @@ export async function runV22(test, assert, { ext, root }) {
     const storage = await import(path.join(ext, 'js/storage.js') + '?v22');
     Object.assign(mem, { schemaVersion: 2, locations: ['mecca', 'saudi', 'remote'], settings: { lang: 'ar', simpleMode: true }, profile: { name: 'عبدالسميع' } });
     await storage.migrateStorage();
-    assert.equal(mem.schemaVersion, 3); assert.equal(mem.search.cityId, 'makkah'); assert.equal(mem.search.days, 15); assert.equal(mem.search.nearby, false); assert.equal(mem.search.remote, true);
+    assert.equal(mem.schemaVersion, 4); assert.equal(mem.search.cityId, 'makkah'); assert.equal(mem.search.days, 15); assert.equal(mem.search.nearby, false); assert.equal(mem.search.remote, true);
     assert.ok(!('simpleMode' in mem.settings));
     delete globalThis.chrome;
   });
