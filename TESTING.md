@@ -1,4 +1,43 @@
-# Wazifati AI v2.1.0 – Test report
+# Wazifati AI v2.2.0 – Test report
+
+**Result: all green on the release artifact.** 3 consecutive full passes (passes 4–6 in `test-output/passes-v2.2.0.txt`) on the unzipped `wazifati-ai-2.2.0.zip`, 575/575 checks each; zip SHA-256 `de5b73c0f39a2442197e2440cb75e61cb01771635402669c6c14b7b6a622043c` (1,119,933 bytes), reproducible across every build.
+
+**Per pass: unit + browser-fixture tests 178/178 · E2E v1.0 flows 66/66 · E2E v1.1 flows 48/48 · E2E v2.x flows 102/102 · E2E v2.2 flows 110/110 · click audit 71/71 checks (1,164 controls clicked across EN light, AR dark, AR light, EN dark; 0 dead; no null/undefined/NaN on any screen) = 575 checks · 0 unexpected console errors from the extension.**
+
+## How to run
+```bash
+npm ci && npx playwright install chromium
+npm run test:unit        # unit + browser fixtures (incl. unit-v22: gender, strict places, sources, dedupe, AI key, insights, copy rules, schema 3)
+npm run test:e2e22       # tests/e2e-v22.mjs: Makkah CV, tour, strict results + Nearby, filters + alerts, job insights, Gmail + WhatsApp send, one key field, dashboard
+npm run test:audit       # tests/click-audit.mjs: clicks every control in 4 language/theme combos (AUDIT_ONLY=ar-dark for one)
+sh tools/test-pass.sh N  # build zip → unit, E2E v1.0, v1.1, v2, v2.2 and the click audit on the unzipped zip → test-output/passes-v2.2.0.txt
+NODE_USE_ENV_PROXY=1 node tools/live-search.mjs makkah [--nearby]   # live search, per-source counts → test-output/live-makkah*.json
+```
+
+## Changes to existing suites in 2.2
+- `e2e-v2.mjs`: migration checks expect storage schema 3; the old daily nudge alarm is now `wazifati-alerts`. The Fursa-backup restore check failed only because it still expected schema 2 (stale test; the restore itself worked). The console check now ignores network errors (`Failed to load resource`, `net::ERR_*`) from third-party job pages, such as LinkedIn 429s. Errors from `chrome-extension://` pages and the service worker still fail it.
+- `click-audit.mjs`: when Chromium's renderer for the side panel crashes mid-audit (seen once in an earlier pass, a headless Chromium crash, not an extension error), the audit reopens the panel, retries that control once and carries on. A new check (71st) fails the pass if the panel ever closed for any reason other than a renderer crash, so a control that really closes or breaks the panel still fails.
+- `click-audit.mjs`: a link with `target="_blank"` and an http(s) URL counts as working. An external page (github.com) sometimes opened too slowly for the 500 ms window, which gave one false "dead" in an earlier run.
+- `e2e-v22.mjs`: screenshots hide the toast, wait for animations to finish, and add a Makkah + Nearby results capture.
+
+## Live Makkah search (real network, 19 Dec 2026, recorded in `test-output/live-makkah*.json`)
+| | Strict (Nearby off) | Nearby on |
+|---|---|---|
+| Shown | 2 (Makkah 1, remote 1) | 25 (Makkah 3, Makkah region 1, Jeddah/Taif 17, remote 4) |
+| By source | LinkedIn 1, Remote OK 1 | LinkedIn 20, Workable 1, Remote OK 1, Himalayas 1, Jobicy 1, Remotive 1 |
+| Fetched before filtering | Greenhouse 7,952 · Lever 936 · Workable 489 · Ashby 160 · SmartRecruiters 50 · Recruitee 9 · LinkedIn 130 · remote APIs 336 · Workday 0 (13 sites refused) | same boards · LinkedIn 368 · Workday 60 (1 of 13 sites answered) |
+
+Makkah has very few public postings on these sources; most company-board postings are for Riyadh, Jeddah or remote and are filtered out on purpose. LinkedIn counts vary from run to run because it throttles (429). Web dorks (hiring posts on LinkedIn/X, Bayt, Indeed SA, GulfTalent, Jadarat) need the browser window and are not part of the live script; the E2E suites cover them with test doubles.
+
+## Known limits (not test failures)
+- Bayt, Indeed SA, GulfTalent and Jadarat block automated fetching, so they are reached through search links and web dorks only.
+- Gmail sends through the Gmail web page (compose) in the user's signed-in session, not through app-password SMTP. The E2E suite uses a Gmail test double.
+- The web-dork step opens a minimised browser window that closes itself when it is done.
+
+## Screenshot review (v2.2, AR dark + EN light)
+Reviewed: welcome, first run, tour, results (strict and Nearby), filters, job page, interview prep, Gmail confirm, settings (one key field), messages, dashboard. Fixed: the outreach role field showed the whole hiring-post title ("We are hiring a Data Analyst in Makkah"), so it now uses the role; the dashboard top matches showed raw locations ("Makkah, Sau"), so they now use the same clean, localised city as the side panel; two outreach fields had the same label ("الوظيفة"), now «وظيفة محفوظة» and «المسمى الوظيفي»; mixed-direction text in outreach inputs (`dir="auto"`); Arabic wording (`تكييف النبذة` → `نبذة تناسب هذه الوظيفة`, `اعتمادها` → `استخدام`, `حُفظت خطاب تقديم` → `حُفظ خطاب التقديم`); a confirm sheet captured mid-animation; a toast floating over full-page captures.
+
+# Wazifati AI v2.1.0 – Test report (previous release, kept for reference)
 
 **Result: all green on the release artifact.** Four full sequential passes, each against the **unzipped `dist/wazifati-ai-2.1.0.zip`** (SHA-256 `19fc8cf69286d39bc7b0a55b53d1548138f332064a369e2476cf0bfd5ac7897b`, 51 files, 1,064,245 bytes; reproducible – every pass built the identical file).
 
