@@ -318,10 +318,14 @@ await test('i18n: EN and AR have identical key sets; placeholders preserved', ()
   const en = Object.keys(STRINGS.en).sort(), ar = Object.keys(STRINGS.ar).sort();
   assert.deepEqual(ar, en);
   for (const k of en) {
-    const ph = (s) => (s.match(/\{\w+\}/g) || []).filter((x) => x !== '{g}' || true).sort().join();
+    // a plural token {#n|…} counts as the {n} placeholder it renders; duplicates collapse (EN may use a count twice)
+    const ph = (s) => [...new Set((s.replace(/\{#(\w+)\|(?:[^{}]|\{\w+\})*\}/g, '{$1}').match(/\{\w+\}/g) || []))].sort().join();
     assert.equal(ph(STRINGS.ar[k]), ph(STRINGS.en[k]), k);
   }
-  assert.equal(t('fillDone', { n: 3 }, 'ar'), 'عُبّئ 3 حقلًا. راجعها ثم أرسل.');
+  // Arabic counts agree with the number (3 حقول, 11 حقلًا) and the unknown-gender form is neutral, not masculine
+  assert.equal(t('fillDone', { n: 3 }, 'ar'), 'عُبّئت 3 حقول. يُرجى مراجعة الحقول قبل إرسال الطلب.');
+  assert.equal(t('fillDone', { n: 11 }, 'ar'), 'عُبّئ 11 حقلًا. يُرجى مراجعة الحقول قبل إرسال الطلب.');
+  assert.equal(t('fillDone', { n: 1 }, 'en'), '1 field filled. Check it, then submit.');
   const html = fs.readFileSync(path.join(ext, 'sidepanel.html'), 'utf8');
   const used = [...html.matchAll(/data-i18n(?:-placeholder|-title|-aria)?="(\w+)"/g)].map((m) => m[1]);
   const missing = used.filter((k) => !STRINGS.en[k]);
@@ -404,6 +408,12 @@ await test('vendored libraries pinned with licenses', () => {
 {
   const { runV22 } = await import('./unit-v22.mjs');
   await runV22(test, assert, { ext, root });
+}
+
+// ---------------- copy + Arabic gender fixes: neutral form, plurals, templates, kit, AI style, parser, extract, store copy ----------------
+{
+  const { runCopy } = await import('./unit-copy.mjs');
+  await runCopy(test, assert, { ext, root });
 }
 
 // ---------------- Autofill (browser-backed, but runs standalone without the extension) ----------------

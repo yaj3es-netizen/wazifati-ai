@@ -36,11 +36,11 @@
     }
   },
   "ctxSave": {
-    "message": "Save job to Wazifati",
+    "message": "Save job to Wazifati AI",
     "description": "ctxSave"
   },
   "ctxSaveLink": {
-    "message": "Save linked job to Wazifati",
+    "message": "Save linked job to Wazifati AI",
     "description": "ctxSaveLink"
   }
 }

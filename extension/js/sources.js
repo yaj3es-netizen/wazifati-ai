@@ -8,6 +8,7 @@
 export const SOURCE_LABELS = {
   greenhouse: 'Greenhouse', lever: 'Lever', smartrecruiters: 'SmartRecruiters', ashby: 'Ashby', workable: 'Workable', recruitee: 'Recruitee', workday: 'Workday',
   linkedin: 'LinkedIn', remotive: 'Remotive', himalayas: 'Himalayas', jobicy: 'Jobicy', remoteok: 'Remote OK', workingnomads: 'Working Nomads',
+  // web, social, manual and page are labelled in the UI language by the side panel (t('srcLabelWeb') …)
   web: 'Web', social: 'Social', manual: 'Manual', page: 'Saved page',
 };
 

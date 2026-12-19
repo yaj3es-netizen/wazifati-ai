@@ -195,15 +195,39 @@ export function extractGraduationYear(eduLines, text) {
 
 const DEGREE_RE = /(bachelor|b\.?\s?sc|b\.?\s?eng|b\.?a\.?\b|bs\b|master|m\.?\s?sc|mba|phd|doctorate|diploma|associate degree|high school|بكالوريوس|ماجستير|دكتوراه|دبلوم|ثانوية|الثانوية العامة)/i;
 
+// Parts of an education line: "Degree, University, City" / "Degree | University" / "Degree – University".
+// A hyphen inside a name ("Umm Al-Qura", "Al-Imam") is not a separator; only a spaced dash is.
+const EDU_SPLIT = /\s*[,،|]\s*|\s+[–—-]\s+/;
+const UNI_RE = /(university|college|institute|academy|polytechnic|جامعة|كلية|معهد|أكاديمية|اكاديمية)/i;
+
+/** The degree itself ("Bachelor of Science in Computer Science"), without the university, city or years. */
 export function extractDegree(text) {
   const line = text.split('\n').find((l) => DEGREE_RE.test(l));
-  return line ? line.trim().slice(0, 160) : '';
+  if (!line) return '';
+  const part = line.split(EDU_SPLIT).find((x) => DEGREE_RE.test(x)) || line;
+  return part.replace(/\(?\b(19|20)\d{2}\b.*$/, '').replace(/[\s(:：-]+$/, '').trim().slice(0, 160);
+}
+
+/** The university or college named in the education section ("Umm Al-Qura University", "جامعة أم القرى"). */
+export function extractUniversity(eduLines, text = '') {
+  const lines = (eduLines && eduLines.length ? eduLines : String(text).split('\n'));
+  for (const l of lines) {
+    if (!UNI_RE.test(l)) continue;
+    const part = l.split(EDU_SPLIT).find((x) => UNI_RE.test(x));
+    if (part) return part.replace(/\(?\b(19|20)\d{2}\b.*$/, '').trim().slice(0, 120);
+  }
+  return '';
 }
 
 export function extractNationality(text) {
   const m = text.match(/(?:nationality|الجنسية)\s*[:：]\s*([^\n,|]{2,30})/i);
   return m ? m[1].trim() : '';
 }
+
+// Languages are listed under Languages, not as skills; level words are not job titles on their own.
+const LANGUAGE_RE = /^(arabic|english|french|german|spanish|urdu|hindi|turkish|chinese|languages?|العربية|الإنجليزية|الانجليزية|الفرنسية|اللغة العربية|اللغة الإنجليزية|اللغة الانجليزية|اللغات)(\s*\(.*\))?$/i;
+const LEVEL_ONLY_TITLE = /^(intern|internship|trainee|technician|apprentice|co-?op|fresh graduate|graduate|متدرب|متدربة|فني|فنية|تدريب تعاوني|حديث تخرج|حديثة تخرج|خريج|خريجة)$/i;
+export const isLanguageSkill = (s) => LANGUAGE_RE.test(String(s || '').trim());
 
 function splitList(lines) {
   const items = [];
@@ -270,8 +294,9 @@ export function parseCvText(rawText, dict) {
   const exp = sections.experience || [];
   const sectionSkills = splitList(sections.skills || []);
   const dictSk = dictionarySkills(text, dict);
-  const skills = uniqCI([...sectionSkills, ...dictSk]).slice(0, 60);
-  const titles = uniqCI(dictionaryTitles([...(sections.header || []).slice(0, 6), ...exp, ...(sections.summary || [])].join('\n'), dict).map((x) => x.title));
+  const skills = uniqCI([...sectionSkills, ...dictSk]).filter((x) => !isLanguageSkill(x)).slice(0, 60);
+  const titles = uniqCI(dictionaryTitles([...(sections.header || []).slice(0, 6), ...exp, ...(sections.summary || [])].join('\n'), dict).map((x) => x.title))
+    .filter((x) => !LEVEL_ONLY_TITLE.test(String(x).trim()));
   return {
     name, firstName, lastName,
     email: extractEmail(text),
@@ -279,6 +304,7 @@ export function parseCvText(rawText, dict) {
     city: extractCity(text),
     nationality: extractNationality(text),
     degree: extractDegree(edu.length ? edu.join('\n') : text),
+    university: extractUniversity(edu, text),
     education: edu.slice(0, 8),
     graduationYear: extractGraduationYear(edu, text),
     gpa: extractGpa(text),

@@ -1,4 +1,5 @@
 // Wazifati – application tracker model: dedupe, status, follow-ups, CSV/JSON import/export (pure; unit-tested).
+import { t } from './i18n.js';
 
 export const STATUSES = ['saved', 'applied', 'interview', 'offer', 'rejected'];
 const TRACKING = /^(utm_|gh_src|gh_jid|lever-|source$|ref$|refid$|trk|src$|fbclid|gclid)/i;
@@ -19,11 +20,17 @@ export function normalizeUrl(url) {
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
+/** A tracked job's title for display ("Untitled role" in the UI language when it has none). */
+export function jobTitle(j, lang) {
+  const s = String((j && j.title) || '').trim();
+  return s && s !== 'Untitled role' ? s : t('untitledRole', {}, lang);
+}
+
 export function makeEntry(job, now = new Date()) {
   const iso = now.toISOString();
   return {
     id: job.id && !String(job.id).includes(':') ? job.id : uid(),
-    title: String(job.title || '').trim() || 'Untitled role',
+    title: String(job.title || '').trim(), // shown as "Untitled role" in the UI language when empty (i18n jobTitle)
     company: String(job.company || '').trim(),
     location: String(job.location || '').trim(),
     url: String(job.url || '').trim(),

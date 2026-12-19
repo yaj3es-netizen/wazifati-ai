@@ -1,17 +1,19 @@
 // Wazifati – outreach templates (EN/AR) and share texts. Pure functions; nothing is sent without the user's confirmation.
-// Arabic is written for the sender's gender ({g:masculine|feminine} tokens) and addresses the recipient respectfully in the
-// plural, so no merged slash forms ever appear.
-import { renderGendered, genderFromName } from './gender.js';
+// Arabic is written for the sender's gender ({g:masculine|feminine|neutral} tokens; neutral while the gender is unknown)
+// and addresses the recipient respectfully in the plural, so no merged slash forms ever appear.
+// Optional parts: "[[text with {var}]]" is dropped when a var inside it is empty, and "[[A||B]]" falls back to B, so a
+// missing role, company, degree or city never leaves a broken sentence ("وظيفة المتاحة", "Application for open").
+import { renderGendered, genderFromName, effectiveGender, GENDER_TRUST } from './gender.js';
 
 export const TEMPLATE_IDS = ['application', 'followup', 'thankyou', 'networking'];
 
 export const TEMPLATES = {
   application: {
     en: {
-      subject: 'Application for {role}: {myName}',
+      subject: '[[Application for {role}||Job application]]: {myName}',
       body: `{greeting}
 
-I'm applying for the {role} role at {company}. I studied {degree}, and I work with {skills}, which fits what the role asks for.
+I'd like to apply for [[the {role} role||a role]] at [[{company}||your company]]. [[I have {degreeA}. ]][[I work with {skills}.]]
 
 My CV is attached. I'd be glad to talk whenever suits you.
 
@@ -23,14 +25,14 @@ Thank you for your time.
 {myEmail}`,
     },
     ar: {
-      subject: 'التقديم على وظيفة {role} | {myName}',
+      subject: '[[التقديم على وظيفة {role}||طلب توظيف]] | {myName}',
       body: `{greeting}
 
-يسرني التقدم لوظيفة {role} لدى {company}. درست {degree}، وأعمل بمهارات مثل {skills} تتوافق مع متطلبات الوظيفة.
+يسرني التقدم إلى [[وظيفة {role}||الوظيفة المتاحة]] لدى [[{company}||جهتكم]]. [[أحمل شهادة {degree}. ]][[ومن مهاراتي {skills}.]]
 
-أرفقت سيرتي الذاتية، {g:وأنا مستعد|وأنا مستعدة} للمقابلة في الوقت الذي يناسبكم.
+أرفقت سيرتي الذاتية، {g:وأنا مستعد للمقابلة|وأنا مستعدة للمقابلة|ويسعدني إجراء مقابلة} في الوقت الذي يناسبكم.
 
-{g:شاكرًا|شاكرةً} لكم وقتكم.
+{g:شاكرًا لكم وقتكم|شاكرةً لكم وقتكم|شكرًا لوقتكم}.
 
 {signoff}
 {myName}
@@ -40,24 +42,24 @@ Thank you for your time.
   },
   followup: {
     en: {
-      subject: 'Following up: {role} application',
+      subject: 'Following up on my [[{role} ]]application',
       body: `{greeting}
 
-I applied for the {role} role at {company} last week and wanted to check on its status.
+I recently applied for [[the {role} role||a role]] at [[{company}||your company]] and wanted to check on its status.
 
-I'm still very interested and happy to share anything else you need.
+I'm still interested and happy to share anything else you need.
 
 {signoff}
 {myName}
 {myPhone}`,
     },
     ar: {
-      subject: 'متابعة طلب وظيفة {role}',
+      subject: 'متابعة طلب [[وظيفة {role}||التوظيف]]',
       body: `{greeting}
 
-تقدمت الأسبوع الماضي لوظيفة {role} لدى {company}، وأود الاطمئنان على حالة الطلب.
+تقدمت مؤخرًا إلى [[وظيفة {role}||الوظيفة المتاحة]] لدى [[{company}||جهتكم]]، وأود الاطمئنان على حالة الطلب.
 
-ما زلت {g:مهتمًا|مهتمةً} بالوظيفة، ويسعدني تزويدكم بأي معلومات تحتاجونها.
+{g:ما زلت مهتمًا بالوظيفة|ما زلت مهتمةً بالوظيفة|ما زالت الوظيفة تهمّني}، ويسعدني تزويدكم بأي معلومات تحتاجونها.
 
 {signoff}
 {myName}
@@ -66,10 +68,10 @@ I'm still very interested and happy to share anything else you need.
   },
   thankyou: {
     en: {
-      subject: 'Thank you for the {role} interview',
+      subject: 'Thank you for the [[{role} ]]interview',
       body: `{greeting}
 
-Thank you for meeting me about the {role} role at {company}. I enjoyed learning about the team, and I'm even more keen to join.
+Thank you for meeting me about [[the {role} role||the role]] at [[{company}||your company]]. I enjoyed learning about the team, and I'd like to join it.
 
 If you need anything else from me, just let me know.
 
@@ -77,10 +79,10 @@ If you need anything else from me, just let me know.
 {myName}`,
     },
     ar: {
-      subject: 'شكرًا على مقابلة وظيفة {role}',
+      subject: 'شكرًا على مقابلة [[وظيفة {role}||اليوم]]',
       body: `{greeting}
 
-أشكركم على وقتكم في مقابلة وظيفة {role} لدى {company}. {g:سعدت|سعدتُ} بالتعرف على الفريق، وزادت رغبتي في الانضمام إليكم.
+أشكركم على وقتكم في مقابلة [[وظيفة {role}||الوظيفة]] لدى [[{company}||جهتكم]]. سعدتُ بالتعرف على الفريق، وزادت رغبتي في الانضمام إليكم.
 
 يسعدني تزويدكم بأي معلومات أخرى.
 
@@ -90,10 +92,10 @@ If you need anything else from me, just let me know.
   },
   networking: {
     en: {
-      subject: '{role} at {company}',
+      subject: '[[{role} roles||Roles]] at [[{company}||your company]]',
       body: `{greetingShort}
 
-I'm {myName}, based in {myCity}, with a background in {degree}. I follow {company}'s work and I'm looking at roles like {role}.
+I'm {myName}[[, based in {myCity}]][[, and I have {degreeA}]]. I follow [[{company}'s||your company's]] work[[ and I'm looking at roles like {role}||, and I'd like to work there]].
 
 Could we have a short call, or could you point me to the right person on the team?
 
@@ -102,61 +104,108 @@ Thank you,
 {myLinkedIn}`,
     },
     ar: {
-      subject: 'فرص {role} في {company}',
+      subject: '[[وظائف {role}||وظائف]] لدى [[{company}||جهتكم]]',
       body: `{greetingShort}
 
-أنا {myName} من {myCity}، {g:متخصص|متخصصة} في {degree}. أتابع أعمال {company}، وأبحث عن فرص مثل وظيفة {role}.
+أنا {myName}[[ من {myCity}]][[، وأحمل شهادة {degree}]]. أتابع أعمال [[{company}||جهتكم]][[، وأبحث عن وظيفة مثل {role}||، وأرغب في الانضمام إليكم]].
 
 هل يمكن أن نتحدث دقائق قليلة، أو ترشدوني إلى الشخص المناسب في الفريق؟
 
-{g:شاكرًا|شاكرةً} لكم،
+{g:شاكرًا لكم|شاكرةً لكم|مع الشكر}،
 {myName}
 {myLinkedIn}`,
     },
   },
 };
 
-/** Replace {var} placeholders; unknown/empty vars become a sensible blank. */
+const blank = (v) => v === undefined || v === null || String(v).trim() === '';
+
+/** Replace {var} placeholders; "[[…]]" parts with an empty var are dropped ("[[A||B]]" falls back to B). */
 export function fillTemplate(str, vars = {}) {
-  return String(str || '').replace(/\{(\w+)\}/g, (m, k) => {
-    const v = vars[k];
-    return v === undefined || v === null ? '' : String(v);
-  }).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const sub = (s) => s.replace(/\{(\w+)\}/g, (m, k) => (blank(vars[k]) ? '' : String(vars[k])));
+  const filled = (s) => [...s.matchAll(/\{(\w+)\}/g)].every((m) => !blank(vars[m[1]]));
+  return String(str || '')
+    .replace(/\[\[([\s\S]*?)(?:\|\|([\s\S]*?))?\]\]/g, (m, a, b) => (filled(a) ? sub(a) : sub(b || '')))
+    .replace(/\{(\w+)\}/g, (m, k) => (blank(vars[k]) ? '' : String(vars[k])))
+    .replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** The sender's grammatical gender: 'm' | 'f' | '' (from profile.gender or the auto-detected genderAuto). */
+/** The sender's grammatical gender: 'm' | 'f' | '' (the user's choice, or a trusted auto-detection ≥ 0.8). */
 export function senderGender(profile = {}) {
-  if (profile.gender === 'female') return 'f';
-  if (profile.gender === 'male') return 'm';
-  return profile.genderAuto || '';
+  return effectiveGender(profile);
+}
+
+const hasAr = (s) => /[\u0600-\u06FF]/.test(String(s || ''));
+const LANGUAGE_SKILL = /^(arabic|english|french|urdu|hindi|العربية|الإنجليزية|الانجليزية|اللغة العربية|اللغة الإنجليزية|languages?|اللغات)(\s*\(.*\))?$/i;
+
+/** The degree as written in the CV, without the university, city or years ("Bachelor of Science in Computer Science"). */
+export function degreeOf(profile = {}) {
+  return String(profile.degree || '').split(/[,،|]|\s[–-]\s/)[0].replace(/\(?\b(19|20)\d{2}\b.*$/, '').replace(/[\s(]+$/, '').trim();
+}
+/** The degree for a message in `lang`, or '' when it is written in the other script (no English degree in Arabic copy). */
+export function degreeFor(profile = {}, lang = 'en') {
+  const d = degreeOf(profile);
+  if (!d) return '';
+  return (lang === 'ar') === hasAr(d) ? d.replace(/^شهادة\s+/, '') : '';
+}
+/** "a Bachelor of …" / "an MBA" for English sentences. */
+export function withArticle(d) {
+  if (!d) return '';
+  const an = /^[aeiou]/i.test(d) || /^(MBA|MSc|MS|MA|MPH|LLM|M\.)/.test(d);
+  return `${an ? 'an' : 'a'} ${d}`;
+}
+/** The field of study ("Computer Science", "المحاسبة"). */
+export function fieldOf(profile = {}, lang = 'en') {
+  const d = degreeFor(profile, lang);
+  if (!d) return '';
+  if (lang === 'ar') {
+    const f = d.replace(/^(درجة\s+)?(ال)?(بكالوريوس|ماجستير|دكتوراه|دبلوم)(\s+في)?\s*/, '').trim();
+    if (!f) return '';
+    return /\s/.test(f) || /^ال/.test(f) ? f : `ال${f}`;
+  }
+  return d.replace(/^(bachelor('?s)?|master('?s)?|doctor(ate)?|diploma|associate)(\s+degree)?(\s+of\s+(science|arts|engineering|business administration))?(\s+(in|of))?\s*/i, '')
+    .replace(/^(b\.?\s?sc|b\.?\s?eng|b\.?\s?a|bs|ba|m\.?\s?sc|ms|ma|mba|phd)\.?(\s+(in|of))?\s+/i, '').trim();
+}
+/** Up to n real skills in the message's script (languages and "Label: value" lines are not skills). */
+export function skillsFor(profile = {}, lang = 'en', n = 4) {
+  const list = (profile.skills || []).map((s) => String(s).trim()).filter((s) => s && !/[:：]/.test(s) && !LANGUAGE_SKILL.test(s) && s.length <= 40);
+  // Arabic copy keeps Latin tool names (SQL, Excel); English copy drops Arabic-only skills
+  const usable = lang === 'ar' ? list : list.filter((s) => !hasAr(s));
+  const pick = usable.slice(0, n);
+  if (!pick.length) return '';
+  if (lang === 'ar') return pick.join(' و');
+  return pick.length > 1 ? `${pick.slice(0, -1).join(', ')} and ${pick[pick.length - 1]}` : pick[0];
 }
 
 function greeting(recipient, lang) {
   const name = String(recipient || '').trim();
   if (lang !== 'ar') return name ? `Dear ${name},` : 'Dear Hiring Team,';
   if (!name) return 'السلام عليكم ورحمة الله وبركاته،';
-  const g = genderFromName(name).gender;
-  if (g === 'f') return `الأستاذة ${name} المحترمة،\nالسلام عليكم ورحمة الله وبركاته،`;
-  if (g === 'm') return `الأستاذ ${name} المحترم،\nالسلام عليكم ورحمة الله وبركاته،`;
+  const r = genderFromName(name);
+  if (r.confidence >= GENDER_TRUST && r.gender === 'f') return `الأستاذة ${name} المحترمة،\nالسلام عليكم ورحمة الله وبركاته،`;
+  if (r.confidence >= GENDER_TRUST && r.gender === 'm') return `الأستاذ ${name} المحترم،\nالسلام عليكم ورحمة الله وبركاته،`;
   return `السلام عليكم ورحمة الله وبركاته،`;
 }
 
 export function varsFrom(profile = {}, job = {}, recipient = '', lang = 'en') {
   const ar = lang === 'ar';
   const name = String(recipient || '').trim();
+  const degree = degreeFor(profile, lang);
   return {
     greeting: greeting(name, lang),
     greetingShort: ar ? (name ? `مرحبًا ${name}،` : 'مرحبًا،') : (name ? `Hi ${name},` : 'Hello,'),
     signoff: ar ? 'مع التحية،' : 'Kind regards,',
-    company: job.company || (ar ? 'شركتكم' : 'your company'),
-    role: job.title || job.role || (ar ? 'المتاحة' : 'open'),
+    company: String(job.company || '').trim(),
+    role: String(job.title || job.role || '').trim(),
     myName: profile.name || [profile.firstName, profile.lastName].filter(Boolean).join(' '),
     myPhone: profile.phone || '',
     myEmail: profile.email || '',
-    myCity: profile.city || (ar ? 'السعودية' : 'Saudi Arabia'),
+    myCity: profile.city || '',
     myLinkedIn: profile.links?.linkedin || '',
-    degree: profile.degree ? profile.degree.split(/[,،]/)[0].trim() : (ar ? 'مجال الوظيفة' : 'this field'),
-    skills: (profile.skills || []).filter((s) => !/[:：]/.test(s)).slice(0, 4).join(ar ? '، ' : ', ') || (ar ? 'مجال الوظيفة' : 'this field'),
+    degree,
+    degreeA: ar ? degree : withArticle(degree),
+    field: fieldOf(profile, lang),
+    skills: skillsFor(profile, lang),
   };
 }
 
@@ -167,7 +216,7 @@ export function renderTemplate(id, lang, profile, job, recipient, overrides) {
   return { subject: renderGendered(fillTemplate(t.subject, vars), g), body: renderGendered(fillTemplate(t.body, vars), g) };
 }
 
-/** Default (non-AI) cover letter used by autofill when the profile has none. */
+/** Default (non-AI) cover letter, rendered when it is used so it follows the gender known at that moment. */
 export function defaultCoverLetter(profile, lang = 'en', job = {}) {
   return renderTemplate('application', lang, profile, job, '').body;
 }
@@ -193,7 +242,7 @@ export function dailySummaryText(list, { lang = 'en', goal = 5, now = new Date()
     : [`Today ${today}`, `Applied today: ${appliedToday} of ${goal}`, `Saved ${count('saved')} · Applied ${count('applied')} · Interviews ${count('interview')} · Offers ${count('offer')}`];
   if (due.length) {
     lines.push(ar ? 'متابعات اليوم:' : 'Follow-ups due:');
-    due.slice(0, 5).forEach((j) => lines.push(`• ${j.title}${j.company ? `, ${j.company}` : ''}`));
+    due.slice(0, 5).forEach((j) => lines.push(`• ${j.title || (ar ? 'وظيفة بلا مسمى' : 'Untitled role')}${j.company ? `, ${j.company}` : ''}`));
   }
   return lines.join('\n');
 }
@@ -201,10 +250,11 @@ export function dailySummaryText(list, { lang = 'en', goal = 5, now = new Date()
 /** A short WhatsApp message to a recruiter who posted a job. */
 export function recruiterMessage(profile = {}, job = {}, lang = 'en') {
   const ar = lang === 'ar';
-  const g = senderGender(profile);
+  const v = varsFrom(profile, job, '', lang);
   const first = (profile.name || '').split(/\s+/)[0];
+  const skills = skillsFor(profile, lang, 3);
   const text = ar
-    ? `السلام عليكم، معكم ${profile.name || ''}. رأيت إعلانكم عن وظيفة ${job.title || ''}${job.company ? ` لدى ${job.company}` : ''}، {g:وأنا مهتم|وأنا مهتمة} بالتقديم. ${profile.degree ? `درست ${String(profile.degree).split(/[,،]/)[0]}` : ''}${(profile.skills || []).length ? `، ومن مهاراتي ${(profile.skills || []).slice(0, 3).join('، ')}` : ''}. هل يمكنني إرسال سيرتي الذاتية؟ {g:شاكرًا|شاكرةً} لكم.`
-    : `Hello, this is ${first || profile.name || ''}. I saw your post about the ${job.title || ''} role${job.company ? ` at ${job.company}` : ''} and I'd like to apply. ${profile.degree ? `I studied ${String(profile.degree).split(/[,،]/)[0]}` : ''}${(profile.skills || []).length ? ` and work with ${(profile.skills || []).slice(0, 3).join(', ')}` : ''}. May I send you my CV? Thank you.`;
-  return renderGendered(text.replace(/\s+\./g, '.').replace(/\s{2,}/g, ' ').trim(), g);
+    ? fillTemplate(`السلام عليكم[[، معكم {myName}]]. اطلعت على إعلانكم عن [[وظيفة {role}||الوظيفة]][[ لدى {company}]]، وأرغب في التقديم.${v.degree || skills ? ` ${[v.degree ? `أحمل شهادة ${v.degree}` : '', skills ? `${v.degree ? 'ومن' : 'من'} مهاراتي ${skills}` : ''].filter(Boolean).join('، ')}.` : ''} هل يمكنني إرسال سيرتي الذاتية؟ شكرًا لكم.`, v)
+    : fillTemplate(`Hello[[, this is {first}]]. I saw your post about [[the {role} role||the role]][[ at {company}]] and I'd like to apply.${v.degreeA || skills ? ` ${v.degreeA ? `I have ${v.degreeA}` : ''}${v.degreeA && skills ? ' and work with ' : skills ? 'I work with ' : ''}${skills}.` : ''} May I send you my CV? Thank you.`, { ...v, first: first || profile.name || '' });
+  return renderGendered(text.replace(/\s+\./g, '.').replace(/\s{2,}/g, ' ').trim(), senderGender(profile));
 }

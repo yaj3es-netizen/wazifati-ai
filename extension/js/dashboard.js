@@ -1,8 +1,9 @@
 // Wazifati AI – full-page dashboard: pipeline, follow-ups, applications per week, top matches, answer bank, export/import.
 // Reads and writes the same chrome.storage.local data as the side panel (local-first; nothing leaves the device).
-import { t, setLang, getLang, applyI18n, detectLang } from './i18n.js';
+import { t, setLang, getLang, applyI18n, detectLang, setGender } from './i18n.js';
+import { effectiveGender } from './gender.js';
 import { load, save, getSettings, exportAll, importAll, migrateStorage } from './storage.js';
-import { STATUSES, setStatus, updateJob, addJob, normalizeUrl, toCSV, fromCSV, mergeImport } from './tracker.js';
+import { jobTitle, STATUSES, setStatus, updateJob, addJob, normalizeUrl, toCSV, fromCSV, mergeImport } from './tracker.js';
 import { kpis, pipeline, weeklyApplications, followUps, topMatches } from './stats.js';
 import { upsertAnswer, editAnswer, removeAnswer } from './answers.js';
 import { norm } from './keywords.js';
@@ -84,7 +85,7 @@ function renderKpis() {
 
 // ---------------- Pipeline ----------------
 function statusSelect(j) {
-  return h('select', { 'aria-label': t('statusFor', { role: j.title }), onchange: async (e) => {
+  return h('select', { 'aria-label': t('statusFor', { role: jobTitle(j) }), onchange: async (e) => {
     const list = setStatus(st.tracker, j.id, e.target.value, { reminderDays: Number(st.settings.reminderDays) || 0 });
     scheduleFollowUp(list.find((x) => x.id === j.id));
     await saveTracker(list, t('dbMoved', { s: t(ST_LABEL[e.target.value]) }));
@@ -98,16 +99,16 @@ function renderPipeline() {
     h('div', { class: 'col-head' }, h('span', { class: 'dot', 'aria-hidden': 'true' }), h('strong', { text: t(ST_LABEL[stt]) }), h('span', { class: 'count', text: String(cols[stt].length) })),
     cols[stt].length
       ? h('ul', {}, ...cols[stt].slice(0, 30).map((j) => h('li', { class: 'pcard' },
-        h('div', { class: 'pt', dir: 'auto', text: j.title }),
+        h('div', { class: 'pt', dir: 'auto', text: jobTitle(j) }),
         h('div', { class: 'pm', dir: 'auto', text: [j.company, j.appliedAt ? t('trAppliedOn', { d: fmtDate(j.appliedAt) }) : t('trSavedOn', { d: fmtDate(j.savedAt) })].filter(Boolean).join(' · ') }),
-        h('div', { class: 'pa' }, statusSelect(j), j.url ? h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')}: ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 15)) : null))))
+        h('div', { class: 'pa' }, statusSelect(j), j.url ? h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')}: ${jobTitle(j)}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 15)) : null))))
       : null)));
 }
 
 // ---------------- Follow-ups ----------------
 function followRow(j, isDue) {
   return h('li', { class: `frow${isDue ? ' due' : ''}` },
-    h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: j.title }), h('span', { dir: 'auto', text: [j.company, t('dbFollowOn', { d: fmtDate(j.followUpAt, { weekday: 'short', day: 'numeric', month: 'short' }) })].filter(Boolean).join(' · ') })),
+    h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: jobTitle(j) }), h('span', { dir: 'auto', text: [j.company, t('dbFollowOn', { d: fmtDate(j.followUpAt, { weekday: 'short', day: 'numeric', month: 'short' }) })].filter(Boolean).join(' · ') })),
     h('div', { class: 'fact' },
       h('button', { type: 'button', class: `write-btn small${isDue ? '' : ' ghost'}`, text: t('dbWriteFollow'), onclick: async () => {
         // the message is written and sent from the side panel's Messages page (confirm step, Gmail or WhatsApp)
@@ -168,14 +169,14 @@ function renderMatches() {
     const sc = j.match?.score ?? 0;
     return h('li', { class: 'mrow' },
       h('span', { class: `score${sc >= 60 ? '' : sc >= 40 ? ' mid' : ' low'}`, text: `${sc}%` }),
-      h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: j.title }), h('span', { dir: 'auto', text: [j.company, displayLocation(j.location, getLang())].filter(Boolean).join(' · ') })),
+      h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: jobTitle(j) }), h('span', { dir: 'auto', text: [j.company, displayLocation(j.location, getLang())].filter(Boolean).join(' · ') })),
       h('div', { class: 'fact' },
-        h('button', { type: 'button', class: 'icon sm save-btn', 'aria-label': `${t('saveTracker')}: ${j.title}`, title: t('saveTracker'), onclick: async () => {
+        h('button', { type: 'button', class: 'icon sm save-btn', 'aria-label': `${t('saveTracker')}: ${jobTitle(j)}`, title: t('saveTracker'), onclick: async () => {
           const r = addJob(st.tracker, j);
           if (!r.added) { toast(t('trDuplicate')); return; }
           await saveTracker(r.list, t('trAdded'));
         } }, icon('bookmark', 16)),
-        h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')}: ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 16))));
+        h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')}: ${jobTitle(j)}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 16))));
   }));
 }
 
@@ -308,9 +309,10 @@ async function boot() {
   await migrateStorage();
   await reload();
   setLang(st.settings.lang || detectLang(navigator.language));
+  setGender(effectiveGender(st.profile));
   applyTheme();
   wire();
   render();
 }
 
-boot().catch((e) => { console.error('[Wazifati] dashboard failed', e); document.body.prepend(h('p', { class: 'status err', text: `Wazifati AI dashboard failed to start: ${e.message}` })); });
+boot().catch((e) => { console.error('[Wazifati] dashboard failed', e); document.body.prepend(h('p', { class: 'status err', text: t('dbBootFail', { e: e.message }, getLang() === 'ar' || detectLang() === 'ar' ? 'ar' : 'en') })); });

@@ -2,9 +2,10 @@
 // new-job alerts for saved searches, "Save job to Wazifati" from any page, and sending through WhatsApp Web / Gmail
 // after the user confirmed each message in the side panel.
 import { fillTab, unwatchTab } from './js/fill.js';
-import { t, detectLang } from './js/i18n.js';
+import { t, detectLang, setGender } from './js/i18n.js';
+import { effectiveGender } from './js/gender.js';
 import { getSettings, load, save, migrateStorage } from './js/storage.js';
-import { dueFollowUps, addJob } from './js/tracker.js';
+import { dueFollowUps, addJob, jobTitle } from './js/tracker.js';
 import { upsertAnswer, markUsed } from './js/answers.js';
 import { runSearch } from './js/search.js';
 import { extractJobFromPage } from './js/insights.js';
@@ -17,8 +18,10 @@ const ALERT_ALARM = 'wazifati-alerts';
 const LEGACY_NUDGE = 'wazifati-daily-nudge';
 const SEEN_CAP = 2000;
 
+/** The UI language; also sets the gender Arabic notifications and toasts are written for (neutral when unknown). */
 async function lang() {
   const s = await getSettings();
+  try { const { profile } = await load(['profile']); setGender(effectiveGender(profile || {})); } catch (_) { setGender(''); }
   return s.lang || detectLang(self.navigator?.language);
 }
 
@@ -46,8 +49,8 @@ async function migrateAlarms() {
 
 function setupMenus() {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'wazifati-save-page', title: chrome.i18n.getMessage('ctxSave') || 'Save job to Wazifati', contexts: ['page', 'frame', 'selection'] });
-    chrome.contextMenus.create({ id: 'wazifati-save-link', title: chrome.i18n.getMessage('ctxSaveLink') || 'Save linked job to Wazifati', contexts: ['link'] });
+    chrome.contextMenus.create({ id: 'wazifati-save-page', title: chrome.i18n.getMessage('ctxSave') || 'Save job to Wazifati AI', contexts: ['page', 'frame', 'selection'] });
+    chrome.contextMenus.create({ id: 'wazifati-save-link', title: chrome.i18n.getMessage('ctxSaveLink') || 'Save linked job to Wazifati AI', contexts: ['link'] });
   });
 }
 
@@ -120,7 +123,7 @@ async function checkFollowUps() {
   for (const j of due.slice(0, 3)) {
     chrome.notifications.create(`wazifati-follow-${j.id}`, {
       type: 'basic', iconUrl: 'icons/icon128.png', priority: 1,
-      title: t('notifTitle', {}, l), message: t('notifBody', { role: j.title, company: j.company || '' }, l).replace(/\s+\.$/, '.'),
+      title: t('notifTitle', {}, l), message: t('notifBody', { role: jobTitle(j, l), company: j.company || '' }, l).replace(/\s+\.$/, '.'),
     });
   }
   const ids = new Set(due.map((j) => j.id));

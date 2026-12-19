@@ -78,10 +78,31 @@ export async function importAll(backup) {
  * everything; this persists the v1.0 → v1.1 AI-settings migration, fills defaults, drops unknown legacy fields and stamps
  * schemaVersion 2. Data restored from a Fursa backup file goes through importAll() and then through this migration too.
  */
+// Cover letters the old CV import stored automatically (frozen in the gender known at parse time). Only the old
+// template produced these exact phrases, so a match means the user never edited it: drop it and let the template be
+// rendered when it is used.
+const OLD_AUTO_COVER = /(درست .{1,80}، وأعمل بمهارات مثل .{1,120} تتوافق مع متطلبات الوظيفة\.)|(I studied .{1,80}, and I work with .{1,120}, which fits what the role asks for\.)/;
+
+/** Small profile fixes that are safe to run on every boot: ISO timestamps, no frozen auto cover letter. */
+export function normalizeProfile(p) {
+  if (!p || typeof p !== 'object') return { profile: p, changed: false };
+  const out = { ...p };
+  let changed = false;
+  if (out.cvParsedAt !== undefined && out.cvParsedAt !== '') {
+    const d = new Date(typeof out.cvParsedAt === 'number' || /^\d+$/.test(String(out.cvParsedAt)) ? Number(out.cvParsedAt) : out.cvParsedAt);
+    const iso = Number.isNaN(d.getTime()) ? '' : d.toISOString();
+    if (iso !== out.cvParsedAt) { out.cvParsedAt = iso; changed = true; }
+  }
+  if (typeof out.coverLetter === 'string' && OLD_AUTO_COVER.test(out.coverLetter)) { out.coverLetter = ''; changed = true; }
+  return { profile: out, changed };
+}
+
 export async function migrateStorage() {
   const a = area();
   if (!a) return { migrated: false };
   const cur = await a.get(['schemaVersion', 'settings', 'tracker', 'answers', 'profile', 'locations', 'search']);
+  const np = normalizeProfile(cur.profile);
+  if (np.changed) await a.set({ profile: np.profile });
   if ((cur.schemaVersion || 0) >= SCHEMA_VERSION) return { migrated: false };
   const patch = { schemaVersion: SCHEMA_VERSION };
   const hadData = !!(cur.profile || cur.tracker || cur.answers || cur.settings);

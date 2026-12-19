@@ -132,7 +132,7 @@ async function main() {
   await P.click('#jobView .kit-btn');
   await P.waitForSelector('#kit:not([hidden])');
   const kit = await P.evaluate(() => ({ cover: document.querySelector('#kitCover').value, qs: [...document.querySelectorAll('#kitQs .kq')].map((x) => x.querySelector('textarea').value), subj: document.querySelector('#kitSubject').value, saved: document.querySelector('#kitSaved').textContent }));
-  check('apply kit: Arabic cover letter + 6 screening answers + follow-up email', /[\u0600-\u06FF]/.test(kit.cover) && kit.cover.includes('Tamara') && kit.qs.length === 6 && kit.qs.every((a) => a.length > 1) && kit.subj.includes('Accountant'), JSON.stringify(kit).slice(0, 300));
+  check('apply kit: Arabic cover letter + screening answers built from the profile (no invented ones) + follow-up email', /[\u0600-\u06FF]/.test(kit.cover) && kit.cover.includes('Tamara') && kit.qs.length >= 4 && kit.qs.every((a) => a.length > 1) && !kit.qs.includes('فورًا') /* no invented notice period: the CV has none */ && kit.subj.includes('Accountant'), JSON.stringify(kit).slice(0, 300));
   let tr = await store('tracker');
   const entry = tr.find((j) => j.title === 'Accountant');
   check('apply kit: tracker entry + 5-day follow-up reminder (alarm scheduled)', entry && entry.status === 'saved' && Math.round((new Date(entry.followUpAt) - Date.now()) / 864e5) === 5 && kit.saved.includes('5'), JSON.stringify(entry));
@@ -196,7 +196,7 @@ async function main() {
   check('Free AI: keys saved locally for enabled providers', st.aiProviders.filter((p) => p.enabled).map((p) => p.id).join() === 'gemini,groq');
   await P.click('#aiTest');
   await P.waitForFunction(() => /✓|:/.test(document.querySelector('#aiStatus').textContent), null, { timeout: 15000 }).catch(() => {});
-  check('Free AI: Gemini 429 → automatic fallback to Groq', (await P.textContent('#aiStatus')).includes('groq') && aiCalls[0] === 'gemini' && aiCalls.includes('groq'), `${await P.textContent('#aiStatus')} ${aiCalls.join(',')}`);
+  check('Free AI: Gemini 429 → automatic fallback to Groq', /groq/i.test(await P.textContent('#aiStatus')) && aiCalls[0] === 'gemini' && aiCalls.includes('groq'), `${await P.textContent('#aiStatus')} ${aiCalls.join(',')}`);
   const usage = await store('aiUsage');
   check('Free AI: daily counters + cooldown recorded (Gemini resting ~120 s)', usage.counts.groq >= 1 && usage.cooldownUntil.gemini > Date.now() + 60000, JSON.stringify(usage));
   await P.waitForTimeout(200);
