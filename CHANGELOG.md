@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.2.0 — 2026-12-19 · Jobs in your city, from more places
+- **Strict city results.** Makkah means Makkah: Jeddah, Taif and Riyadh roles no longer leak in. "Makkah Province" or "SAU - Makkah - Jiddah" counts as Jeddah, not Makkah. Turn on **Nearby** to add Jeddah and Taif. Remote roles show only when they are open to Saudi Arabia or the GCC. Locations are cleaned up ("Riyadh, RIYADH, Saudi Arabia" → "Riyadh, Saudi Arabia") and shown in Arabic in the Arabic UI, in the side panel and the dashboard.
+- **More sources.** LinkedIn public job search (one request at a time, backs off on 429), Workday career sites filtered to Saudi Arabia, five remote job APIs (Remotive, Himalayas, Jobicy, Remote OK, Working Nomads), and web search "dorks" for ATS pages, job boards and LinkedIn/X hiring posts (نوظف، #وظائف_مكة) with the phone or email kept from the post. Results are de-duplicated across sources (the company's own posting wins) and limited to the last 15 days by default.
+- **Filters and alerts.** City, posted within, level, Nearby, remote, words to hide and sources; "Alert me" saves the search and the `wazifati-alerts` alarm checks it every 12 hours by default (replaces the daily nudge).
+- **Job page insights.** Keyword match (skills on your CV vs. missing), interview prep by role, salary hints and a warning when you already applied.
+- **Sending.** Gmail sends through the Gmail web page you are signed in to, with your CV attached, after a confirm sheet. WhatsApp Web sends after a one-time QR link and a confirm sheet. Hiring posts get a "Contact" button that pre-fills the number and a short message.
+- **One AI key field.** Paste any key; the provider (Gemini, Anthropic, OpenRouter, Groq, OpenAI, Cerebras, xAI, DeepSeek…) and a low-cost model are picked automatically and the key is checked with a free model-list call.
+- **Arabic that fits the person.** The gender is taken from the CV or first name (you can switch it), and every Arabic string, template, kit and prompt uses the right form. No more slash forms like "مستعد/ة".
+- **First run and tour.** A short welcome page, the first-run screen, and a five-step tour that can be replayed from the menu.
+- **Copy.** Shorter, plainer English and Arabic; no slogans, no dashes as punctuation, no "AI" filler.
+- **Storage schema 3.** v2.1 users keep their city (legacy `mecca` → `makkah`) and get the 15-day strict defaults. Fursa v1.x data and backups still migrate.
+- **Permissions.** Adds `contextMenus` (right-click "Save job to Wazifati" on a page or link) and `https://*/*` host access at install, so search, filling and sending never stop to ask for a site permission.
+- **Known limits.** Bayt, Indeed SA, GulfTalent and Jadarat block automated fetching, so they are reached through search links and web dorks only. Gmail sends through web compose, not app-password SMTP. The web-dork step opens a minimised window that closes itself when it is done.
+- **Tests:** TESTS_PLACEHOLDER
+
 ## v2.1.0 — 2026-12-18 · Redesign: less talking, one action per screen
 Feedback on 2.0: "UI and UX is not what we expected – less talking, like top companies." 2.1 is a full UI/UX redesign of the side panel, dashboard and static pages. All features and data are unchanged; **no new permissions**.
 - **Words:** UI copy cut by roughly 60% in English and Arabic (natural MSA). Labels of 1–3 words, no explanatory paragraphs on main screens (help moved to tooltips and the help page), short status lines ("14 jobs", "Riyadh + Saudi Arabia + remote", "12 fields found"). Dead strings removed; a unit test now fails on any unused string.

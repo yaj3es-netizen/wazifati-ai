@@ -6,6 +6,9 @@
 // Screenshots → store/screenshots/raw/v22-*.png
 import fs from 'node:fs';
 import path from 'node:path';
+// screenshots: hide transient toasts; in full-page shots also hide the fixed bottom nav (it would float mid-page)
+const SHOT_CSS = '#toast{display:none!important}';
+const SHOT_CSS_FULL = '#toast{display:none!important} .tabs{display:none!important}';
 import { launch, watchErrors, sleep, fx, textProblems, makeChecker, root, LIVE } from './lib.mjs';
 
 const SHOTS = path.join(root, 'store/screenshots/raw');
@@ -62,7 +65,7 @@ async function flow(lang) {
   await welcome.waitForLoadState('domcontentloaded'); await sleep(300);
   const wWords = await welcome.evaluate(() => document.body.innerText.trim().split(/\s+/).length);
   check(`${L} welcome: minimal page (logo, one line, one button; ${wWords} words)`, wWords <= 30 && (await welcome.$$('button.openPanel:visible')).length === 1 && !(await welcome.$('kbd')), wWords);
-  await welcome.screenshot({ path: path.join(SHOTS, `v22-${lang}-0-welcome.png`) });
+  await welcome.screenshot({ path: path.join(SHOTS, `v22-${lang}-0-welcome.png`) , style: SHOT_CSS, animations: 'disabled' });
   await welcome.close();
 
   // ---- first run ----
@@ -77,7 +80,7 @@ async function flow(lang) {
   check(`${L} first run: short (${words} words), one primary button, no slogan`, words <= 40 && (await P.$$('#wizard [data-step="1"] button.primary:visible')).length === 1 && !/one cv|سيرة واحدة/i.test(await P.textContent('#wizard')), words);
   const cityOpts = await P.$$eval('#wzLoc option', (o) => o.map((x) => x.value));
   check(`${L} first run: city list has Saudi cities first (Makkah, Jeddah, Riyadh…), Gulf cities, Remote only`, cityOpts[0] === 'makkah' && ['jeddah', 'riyadh', 'taif', 'dubai', 'doha', ''].every((x) => cityOpts.includes(x)), cityOpts.slice(0, 6).join(','));
-  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-1-first-run.png`) });
+  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-1-first-run.png`) , style: SHOT_CSS, animations: 'disabled' });
   await P.setInputFiles('#wzCv', fx('cv-makkah.txt'));
   await P.waitForFunction(() => /ok|err/.test(document.querySelector('#wzCvStatus').className), null, { timeout: 20000 });
   check(`${L} first run: Makkah CV read, city pre-selected as Makkah`, (await P.inputValue('#wzLoc')) === 'makkah' && (await P.$eval('#wzCvStatus', (e) => e.classList.contains('ok'))), await P.inputValue('#wzLoc'));
@@ -91,9 +94,9 @@ async function flow(lang) {
 
   // ---- tour ----
   check(`${L} tour: starts after the first search (step 1 of 5)`, (await P.isVisible('#tour')) && /1/.test(await P.textContent('#tourStep')) && /5/.test(await P.textContent('#tourStep')));
-  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-2-tour.png`) });
+  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-2-tour.png`) , style: SHOT_CSS, animations: 'disabled' });
   const titles = [];
-  for (let i = 0; i < 5; i++) { titles.push(await P.textContent('#tourTitle')); if (i === 4) await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-2b-tour-last.png`) }); await P.click('#tourNext'); await sleep(150); }
+  for (let i = 0; i < 5; i++) { titles.push(await P.textContent('#tourTitle')); if (i === 4) await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-2b-tour-last.png`) , style: SHOT_CSS, animations: 'disabled' }); await P.click('#tourNext'); await sleep(150); }
   check(`${L} tour: 5 distinct steps (results, filters, job page, tracker, AI key), Done closes it and it stays done`, new Set(titles).size === 5 && (await P.isHidden('#tour')) && (await store('tourDone')) === true, titles.join(' | '));
   check(`${L} tour: menu can replay it`, await (async () => { await P.click('#menuBtn'); await P.click('#tourBtn'); const v = await P.isVisible('#tour'); await P.click('#tourSkip'); return v && (await P.isHidden('#tour')); })());
 
@@ -109,19 +112,20 @@ async function flow(lang) {
   check(`${L} results: status names the city and the 15-day window`, (ar ? /مكة المكرمة/.test(status) && /15/.test(status) : /Makkah/.test(status) && /15/.test(status)), status);
   check(`${L} results: "+N in Jeddah & Taif" hint offers nearby cities`, await P.isVisible('#nearbyHint') && /(Jeddah|جدة)/.test(await P.textContent('#nearbyHint')), await P.textContent('#nearbyHint'));
   check(`${L} results: no null/undefined/NaN on screen`, (await textProblems(P)).length === 0, JSON.stringify(await textProblems(P)));
-  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-3-results.png`) });
+  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-3-results.png`) , style: SHOT_CSS, animations: 'disabled' });
   const cache = await store('jobsCache');
   check(`${L} results: per-source counts saved with the search`, Object.keys(cache.bySource || {}).length >= 3, JSON.stringify(cache.bySource));
 
   // ---- filters ----
   await P.click('#filterBtn');
   check(`${L} filters: panel opens with city, posted (default 15 days), level, nearby, remote, exclude, sources`, (await P.isVisible('#filters')) && (await P.inputValue('#fDays')) === '15' && (await P.inputValue('#fCity')) === 'makkah' && (await P.isChecked('#fRemote')) && !(await P.isChecked('#fNearby')));
-  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-3b-filters.png`) });
+  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-3b-filters.png`) , style: SHOT_CSS, animations: 'disabled' });
   await P.check('#fNearby');
   await P.click('#fApply');
   await P.waitForFunction(() => !document.querySelector('#sjRefresh').disabled, null, { timeout: 60000 });
   await sleep(300);
   const metas2 = (await P.$$eval('#jobsList .jrow .meta', (r) => r.map((x) => x.textContent))).join('\n');
+  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-3c-results-nearby.png`), style: SHOT_CSS, animations: 'disabled' });
   check(`${L} filters: "Nearby" adds Jeddah/Taif, still never Riyadh`, /(Jeddah|جدة|Taif|الطائف)/.test(metas2) && !/Riyadh|الرياض/.test(metas2), metas2);
   await P.click('#filterBtn');
   await P.uncheck('#fNearby');
@@ -151,14 +155,14 @@ async function flow(lang) {
   const miss = await P.$$eval('#gapMiss .chip', (c) => c.map((x) => x.textContent));
   check(`${L} job page: keyword gap from the job post (on your CV vs missing)`, have.length >= 2 && miss.length >= 1, `${have} | ${miss}`);
   check(`${L} job page: source + posted date line, one primary action`, (await P.textContent('#jvSrc')).length > 4 && (await P.$$('#jobView button.primary:visible')).length === 1);
-  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-4-job.png`), fullPage: true });
+  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-4-job.png`), fullPage: true, style: SHOT_CSS_FULL, animations: 'disabled' });
   const skillsBefore = (await store('profile')).skills.length;
   await P.click('#gapMiss .chip');
   check(`${L} job page: tapping a missing skill adds it to the profile`, (await store('profile')).skills.length === skillsBefore + 1);
   await P.click('#insPrepBtn');
   const prep = await P.$$eval('#prepList li', (l) => l.map((x) => x.textContent));
   check(`${L} interview prep: role questions${ar ? ' in masculine Arabic (عرّفنا)' : ''}`, prep.length >= 6 && (!ar || prep.some((q) => q.includes('عرّفنا'))), prep.slice(0, 3).join(' | '));
-  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-4b-prep.png`), fullPage: true });
+  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-4b-prep.png`), fullPage: true, style: SHOT_CSS_FULL, animations: 'disabled' });
 
   // ---- AI without a key: explains instead of a dead button ----
   await P.click('#prepAi');
@@ -179,7 +183,7 @@ async function flow(lang) {
   await P.waitForFunction(() => document.querySelector('#aiKeyStatus').classList.contains('ok'), null, { timeout: 15000 });
   const s1 = await store('settings');
   check(`${L} settings: key recognised as Gemini, cheap model picked automatically (gemini-3.5-flash-lite), shown masked`, s1.aiKey?.provider === 'gemini' && s1.aiKey.model === 'gemini-3.5-flash-lite' && /Gemini/.test(await P.textContent('#aiKeyStatus')) && (await P.getAttribute('#aiKey', 'placeholder')).includes('…'), JSON.stringify(s1.aiKey));
-  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-6-settings.png`), fullPage: true });
+  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-6-settings.png`), fullPage: true, style: SHOT_CSS_FULL, animations: 'disabled' });
 
   // ---- apply kit + Gmail send (CV attached, confirm first) ----
   await P.click('.tabs [data-tab="jobs"]');
@@ -194,7 +198,7 @@ async function flow(lang) {
   await P.waitForSelector('#sheet:not([hidden])');
   const sheetText = await P.textContent('#sheet');
   check(`${L} Gmail: confirm sheet shows recipient, subject and the CV attachment before sending`, sheetText.includes('hr@makkah-dev.sa') && sheetText.includes('cv-makkah.txt'), sheetText.slice(0, 200));
-  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-5-gmail-confirm.png`) });
+  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-5-gmail-confirm.png`) , style: SHOT_CSS, animations: 'disabled' });
   await P.click('#sheetActions [data-act="send"]');
   await P.waitForFunction(() => /(sent|أُرسل)/i.test(document.querySelector('#kitStatus').textContent) || document.querySelector('#kitStatus').classList.contains('err'), null, { timeout: 45000 });
   const gm = await ctx.newPage(); await gm.goto('https://mail.google.com/mail/u/0/'); const sent = await gm.evaluate(() => JSON.parse(localStorage.getItem('gmail-sent') || 'null')); await gm.close();
@@ -214,7 +218,7 @@ async function flow(lang) {
   await P.waitForSelector('#tab-outreach:not([hidden])');
   check(`${L} messages: number + recruiter message prefilled from the post`, /(966|05)/.test(await P.inputValue('#orPhone')) && (await P.inputValue('#orBody')).length > 40, await P.inputValue('#orPhone'));
   await sleep(600);
-  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-7-messages.png`), fullPage: true });
+  await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-7-messages.png`), fullPage: true, style: SHOT_CSS_FULL, animations: 'disabled' });
   check(`${L} messages: WhatsApp and Gmail status shown (Gmail signed in)`, /(test.user@gmail.com|تم تسجيل الدخول)/.test(await P.textContent('#gmState')) || /test.user/.test(await P.textContent('#gmState')), await P.textContent('#gmState'));
   await P.click('#orWa');
   await P.waitForSelector('#sheet:not([hidden])');
@@ -276,7 +280,7 @@ async function flow(lang) {
   await sleep(600);
   const dText = await D.evaluate(() => document.body.innerText);
   check(`${L} dashboard: follow-ups listed without "nullnull" or raw values`, /(Follow-ups|المتابعات)/.test(dText) && !/null|undefined|NaN/.test(dText) && (await textProblems(D)).length === 0, (await textProblems(D)).join(';'));
-  await D.screenshot({ path: path.join(SHOTS, `v22-${lang}-8-dashboard.png`), fullPage: true });
+  await D.screenshot({ path: path.join(SHOTS, `v22-${lang}-8-dashboard.png`), fullPage: true, style: SHOT_CSS_FULL, animations: 'disabled' });
   const write = await D.$('.write-btn');
   if (write) {
     await write.click();

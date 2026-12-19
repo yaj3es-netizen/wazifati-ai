@@ -17,7 +17,7 @@ await F.addStyleTag({ content: 'body{font:15px "Noto Sans",system-ui;margin:0;ba
 await F.addScriptTag({ path: path.join(EXT, 'content/textmatch.js') });
 await F.addScriptTag({ path: path.join(EXT, 'content/autofill.js') });
 const profile = { name: 'Sara Al-Qahtani', firstName: 'Sara', lastName: 'Al-Qahtani', email: 'sara.qahtani@example.com', phone: '+966551234567', city: 'Riyadh', country: 'Saudi Arabia', links: { linkedin: 'https://linkedin.com/in/sara-qahtani', portfolio: 'https://saraq.dev' }, expectedSalary: 9000, coverLetter: 'Dear Hiring Team,\n\nI am a Computer Science graduate from King Saud University with hands-on Power BI and SQL experience from my internship at stc. I would love to bring that to your data team in Riyadh.\n\nKind regards,\nSara' };
-const r = await F.evaluate((p) => window.__wazifatiAutofill(p, { lang: 'en', toast: '{n} fields filled – please review and submit.' }), profile);
+const r = await F.evaluate((p) => window.__wazifatiAutofill(p, { lang: 'en', toast: '{n} fields filled. Check them, then submit.' }), profile);
 await F.waitForTimeout(300);
 await F.screenshot({ path: path.join(out, 'form-filled.png') });
 console.log('form-filled.png', JSON.stringify({ filled: r && r.filled, errors }));

@@ -8,15 +8,18 @@
 - **Single purpose (for the "Single purpose" field):** Help job seekers find relevant jobs and prepare, fill and track their own job applications. The user reviews and submits every application.
 
 ## Short description (≤132 chars)
-- EN: One CV, one location, one click: ranked jobs in Saudi Arabia & the GCC, form autofill, tracker and dashboard. Arabic & English.
-- AR: سيرة واحدة، مدينة واحدة، ضغطة واحدة: وظائف مرتّبة لك في السعودية والخليج، وتعبئة النماذج، ومتابعة طلباتك. عربي وإنجليزي.
+- EN: Jobs in your city in Saudi Arabia and the GCC from company sites, LinkedIn and hiring posts. Autofill, tracker, Arabic and English.
+- AR: وظائف في مدينتك بالسعودية والخليج من مواقع الشركات وLinkedIn ومنشورات التوظيف، مع تعبئة النماذج ومتابعة الطلبات.
 
 ## Detailed description (EN)
 Wazifati AI (وظيفتي, "my job") is a free, private, Arabic-first job assistant for job seekers in Saudi Arabia and the Gulf.
 
-ONE CV, ONE LOCATION, ONE CLICK
-• Choose your CV (PDF, Word or text), pick your city – any Saudi city, another GCC city or country, or Remote – and press "Find my jobs".
-• Wazifati AI reads the CV on your device, builds job titles in Arabic and English from your titles, skills and major, checks the public career pages of 40 companies and ranks the openings for your location. If your city has only a few, roles from the rest of the country and remote roles are added below them – and the app tells you so.
+JOBS IN YOUR CITY
+• Add your CV (PDF, Word or text), pick your city and press the button.
+• Wazifati AI reads the CV on your device, builds job titles in Arabic and English, and searches company career sites, LinkedIn, remote job boards and hiring posts on LinkedIn and X. Only your city is shown unless you turn on Nearby (for Makkah: Jeddah and Taif). Remote roles appear only when open to Saudi Arabia or the GCC.
+• Filters for date, level and words to hide, and alerts for new jobs.
+• Each job shows the skills you have and the ones you are missing, plus interview questions to prepare.
+• Send your application from your own Gmail or WhatsApp with your CV attached, after a confirm step.
 • No CV file? Enter your name and pick your job types instead.
 
 YOUR DASHBOARD
@@ -31,7 +34,7 @@ APPLY FASTER, STAY ORGANISED
 
 PRIVATE BY DESIGN – LOCAL-FIRST
 • No account, no servers, no sync, no analytics, no ads. Your data stays on your device and can be exported or deleted anytime.
-• Never submits applications and never sends messages on your behalf.
+• Never submits applications. Messages go out only after you confirm them.
 • Optional free AI: Chrome's built-in on-device AI, or your own free-tier keys (Google AI Studio, Groq, OpenRouter…) with automatic switching. Off by default; no keys are bundled; everything works without it.
 
 Formerly "Fursa": Fursa users can restore their Fursa backup on the first screen. Wazifati AI is an independent open-source project and is not affiliated with any job site or employer.
@@ -39,9 +42,10 @@ Formerly "Fursa": Fursa users can restore their Fursa backup on the first screen
 ## Detailed description (AR)
 «وظيفتي» مساعد وظيفي مجاني بالعربية أولًا، يحافظ على خصوصيتك، للباحثين عن عمل في السعودية والخليج.
 
-سيرة واحدة، مدينة واحدة، ضغطة واحدة
-• اختر سيرتك الذاتية (PDF أو Word أو نص)، واختر مدينتك – أي مدينة سعودية أو خليجية أو دولة أو «عن بعد» – واضغط «ابحث عن وظائفي».
-• تقرأ وظيفتي سيرتك على جهازك، وتبني مسميات وظيفية بالعربية والإنجليزية، وتفحص صفحات التوظيف العامة لـ ٤٠ شركة، وترتّب الوظائف حسب مدينتك. وإذا كانت وظائف مدينتك قليلة نضيف تحتها وظائف باقي الدولة والوظائف عن بعد ونوضّح ذلك.
+وظائف في مدينتك
+• أضف سيرتك الذاتية (PDF أو Word أو نص)، واختر مدينتك، واضغط «البحث عن وظائف».
+• تقرأ وظيفتي سيرتك على جهازك، وتبني مسميات بالعربية والإنجليزية، وتبحث في مواقع الشركات وLinkedIn ومواقع العمل عن بعد ومنشورات التوظيف. تظهر وظائف مدينتك فقط إلا إذا فعّلت «القريبة» (لمكة: جدة والطائف).
+• تطابق المهارات وأسئلة المقابلة لكل وظيفة، وإرسال الطلب من Gmail أو واتساب بعد التأكيد.
 • ليس لديك ملف سيرة؟ أدخل اسمك واختر أنواع الوظائف من أزرار كبيرة.
 
 لوحة المتابعة
@@ -57,7 +61,7 @@ Formerly "Fursa": Fursa users can restore their Fursa backup on the first screen
 
 ## Assets
 - Icon 128×128: `extension/icons/icon128.png` (512 px master: `store/icon-512.png`)
-- Screenshots 1280×800: `store/screenshots/store-1.png` (one click) · `store-2.png` (dashboard) · `store-3.png` (Arabic, dark) · `store-4.png` (form autofill) · `store-5.png` (apply kit, answers, free AI). Built by `tools/compose_store_images.py` from the E2E captures in `store/screenshots/raw/`.
+- Screenshots 1280×800: `store/screenshots/store-1.png` (jobs in your city) · `store-2.png` (job match and interview prep) · `store-3.png` (tracking) · `store-4.png` (sending with a confirm step) · `store-5.png` (form autofill). Built by `tools/compose_store_images.py` from the E2E captures in `store/screenshots/raw/`.
 - Small promo tile 440×280: `store/promo-small-440x280.png`
 - Privacy policy URL: https://github.com/yaj3es-netizen/wazifati-ai/blob/main/PRIVACY.md
 - Homepage / support URL: https://github.com/yaj3es-netizen/wazifati-ai

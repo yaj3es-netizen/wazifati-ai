@@ -26,6 +26,8 @@ async function instrument(P) {
     if (globalThis.chrome?.runtime?.sendMessage) { const s = chrome.runtime.sendMessage.bind(chrome.runtime); chrome.runtime.sendMessage = (m, ...r) => { a.msgs++; return s(m, ...r); }; }
     if (globalThis.chrome?.sidePanel?.open) chrome.sidePanel.open = async () => { a.tabs++; };
     if (globalThis.chrome?.storage?.onChanged) chrome.storage.onChanged.addListener(() => { a.store++; });
+    // a real link that opens in a new tab is never dead, even when the new tab is slow to report itself (external sites)
+    document.addEventListener('click', (e) => { const l = e.target.closest?.('a[href][target="_blank"]'); if (l && !e.defaultPrevented && /^https?:/.test(l.href)) a.tabs++; }, true);
     const oc = URL.createObjectURL; URL.createObjectURL = (b) => { a.dl++; return oc.call(URL, b); };
     if (navigator.clipboard) { navigator.clipboard.writeText = async () => { a.clip++; }; }
     ['change', 'input', 'toggle'].forEach((ev) => document.addEventListener(ev, () => { a.events++; }, true));

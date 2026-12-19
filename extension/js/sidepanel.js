@@ -1491,6 +1491,9 @@ function wire() {
     $('#orPhone').value = j.contact?.phones?.[0] || $('#orPhone').value;
     $('#orEmail').value = j.contact?.emails?.[0] || $('#orEmail').value;
     $('#orTemplate').value = 'application';
+    const role = roleOf(j);
+    if (role?.title) $('#orRole').value = role.title;
+    if (role?.company && !$('#orCompany').value) $('#orCompany').value = role.company;
     regenOutreach();
     if (j.contact?.phones?.length) $('#orBody').value = recruiterMessage(state.profile, roleOf(j), $('#orLang').value);
   });

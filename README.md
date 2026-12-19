@@ -1,17 +1,17 @@
 # وظيفتي AI | Wazifati AI
 
-**One CV, one location, one click.** An Arabic-first AI job assistant for Saudi Arabia and the GCC: a Chrome extension (side panel) with a full-page dashboard.
-Choose your CV, pick your city, press **Find my jobs**: Wazifati AI reads the CV on your device, builds job titles in Arabic and English, checks 40 public company career pages and ranks the matches for your location. Then it helps you apply (form autofill, apply kit) and keeps track of every application. **Your data stays on your device, and you review and submit every application yourself.**
+An Arabic-first job assistant for Saudi Arabia and the GCC: a Chrome extension (side panel) with a full-page dashboard.
+Choose your CV, pick your city, press **Find my jobs**: Wazifati AI reads the CV on your device, builds job titles in Arabic and English, checks company career sites, LinkedIn, remote job boards and hiring posts, and shows the jobs in your city first. Then it helps you apply (form autofill, apply kit) and keeps track of every application. **Your data stays on your device, and you review and submit every application yourself.**
 
-[⬇️ Download Wazifati AI v2.1.0 (zip)](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.1.0.zip) · [Release notes](https://github.com/yaj3es-netizen/wazifati-ai/releases/tag/v2.1.0) · [Privacy policy](PRIVACY.md) · [Test report](TESTING.md) · [Changelog](CHANGELOG.md) · [العربية](#بالعربية)
+[⬇️ Download Wazifati AI v2.2.0 (zip)](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.2.0.zip) · [Release notes](https://github.com/yaj3es-netizen/wazifati-ai/releases/tag/v2.2.0) · [Privacy policy](PRIVACY.md) · [Test report](TESTING.md) · [Changelog](CHANGELOG.md) · [العربية](#بالعربية)
 
-| First run | Jobs for you | Job → one action | Arabic, dark |
+| First run | Makkah results (Nearby on) | Job page | Arabic, dark |
 |---|---|---|---|
-| ![One CV, one location, one click](store/screenshots/raw/v2-en-1-first-run.png) | ![Ranked results after one click](store/screenshots/raw/live/v2-en-2-results.png) | ![Job detail](store/screenshots/raw/live/v2-en-2b-job.png) | ![Arabic first run, dark](store/screenshots/raw/v2-ar-1-first-run-dark.png) |
+| ![First run](store/screenshots/raw/v22-en-1-first-run.png) | ![Makkah results with Nearby on](store/screenshots/raw/v22-en-3c-results-nearby.png) | ![Job page](store/screenshots/raw/v22-en-4-job.png) | ![Arabic results, dark](store/screenshots/raw/v22-ar-3-results.png) |
 
-![Dashboard](store/screenshots/raw/v2-en-4-dashboard.png)
+![Dashboard](store/screenshots/raw/v22-en-8-dashboard.png)
 
-**New in 2.1 – a calmer, faster interface:** ~60% less text, one primary action per screen, compact job rows (tap a row for the job page with “Prepare application”), a minimal header with one ⋯ menu, a five-item bottom bar (Home · Search · Tracker · Profile · Settings), a quieter dashboard (4 numbers, simple pipeline, secondary tabs), bundled IBM Plex Sans Arabic, refined light and dark themes, and remote roles limited to another region (e.g. “Remote – US”) no longer reach GCC results. See the [changelog](CHANGELOG.md).
+**New in 2.2:** strict city results (Makkah no longer shows Jeddah or Riyadh unless you turn on Nearby), more sources (LinkedIn, Workday, remote job boards, hiring posts on LinkedIn and X), filters and alerts, keyword match and interview prep on each job, Gmail and WhatsApp sending with a confirm step, one AI key field, and Arabic that uses the right gender for you. Known limits: Bayt, Indeed SA, GulfTalent and Jadarat block automated fetching, so they open as search links; Gmail sends through its web page (no app passwords); the web-search step uses a minimised window that closes itself. See the [changelog](CHANGELOG.md).
 
 > **Wazifati AI includes Fursa.** The Fursa extension ([fursa-job-assistant](https://github.com/yaj3es-netizen/fursa-job-assistant), v1.0–v1.1) is now part of Wazifati AI. Its code, tests and features live on here, and Fursa users keep their data (see [Coming from Fursa](#coming-from-fursa)).
 
@@ -19,7 +19,7 @@ Choose your CV, pick your city, press **Find my jobs**: Wazifati AI reads the CV
 
 | | |
 |---|---|
-| ⚡ **One click to matching jobs** | First run asks for exactly three things: your CV, one location (any Saudi city, another GCC city or country, or Remote) and one button. The pipeline: local CV parsing → bilingual keywords → 40 public company boards (Greenhouse, Lever, SmartRecruiters) → ranking for your location. If your city has fewer than five matches, roles from the rest of the country and remote roles open to the GCC are added **below** them (remote roles limited to another region are skipped). No CV file? Enter your name and pick job types instead. |
+| ⚡ **Jobs in your city** | Add your CV, pick your city, press the button. Wazifati AI reads the CV on your device, builds titles in Arabic and English, and searches company career sites (Greenhouse, Lever, SmartRecruiters, Workday, Ashby, Workable, Recruitee), LinkedIn, five remote job boards and hiring posts found through web search. Results are strict: only your city, unless you turn on **Nearby** (for Makkah: Jeddah and Taif). Remote roles appear only when open to Saudi Arabia or the GCC. Last 15 days by default; filters for level, words to hide and sources; alerts every 12 hours. |
 | 📄 **CV → profile** | PDF, DOCX or TXT, parsed **locally** (pdf.js / mammoth.js), in Arabic or English: name, email, phone (normalised to +966), city, education, degree, graduation year, GPA, skills, experience, links, plus Gulf fields (nationality, ID/Iqama type, notice period, expected salary in SAR, relocation). |
 | 📊 **Dashboard** | A full-page view: four key numbers (applications, interviews, response rate, follow-ups due), the **pipeline** by status (move jobs between columns), **follow-ups** due now and in the next 7 days (Gmail draft, snooze, done), **applications per week** (8 weeks), and tabs for **top matches**, the **answer bank** (search, edit, delete) and **export/import**. English and Arabic (RTL), light and dark, live-updating. |
 | 🔑 **Keywords** | 73 graduate job families with Arabic and English titles (محاسب ↔ Accountant, محلل بيانات ↔ Data Analyst…), matched to your CV; GCC cities, countries and Remote. |
@@ -36,17 +36,17 @@ Wazifati AI works **100% without a server**. There is no Wazifati AI backend, no
 
 ## Install (unpacked, about 1 minute)
 
-1. **Download** [`wazifati-ai-2.1.0.zip`](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.1.0.zip) and **unzip** it into a folder you will keep.
+1. **Download** [`wazifati-ai-2.2.0.zip`](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.2.0.zip) and **unzip** it into a folder you will keep.
 2. Open **`chrome://extensions`** (Edge: `edge://extensions`, Brave: `brave://extensions`).
 3. Turn on **Developer mode** (top-right).
 4. Click **Load unpacked** and pick the unzipped folder (the one with `manifest.json`).
-5. Pin Wazifati AI from the puzzle-piece menu and click its icon. The side panel opens on “One CV, one location, one click”.
+5. Pin Wazifati AI from the puzzle-piece menu and click its icon. The side panel opens on the first-run screen.
 
 SHA-256: [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt). Requires Chrome 116+ (Chrome's built-in AI needs Chrome 138+ on a supported desktop; everything else works without it).
 
 ## Coming from Fursa
 
-- **Same browser, updating in place** (unzip v2.1.0 over the Fursa folder and press reload on `chrome://extensions`): your profile, applications, answers, keywords and AI settings are migrated automatically (storage schema v2) and pending follow-up reminders are re-created.
+- **Same browser, updating in place** (unzip v2.2.0 over the Fursa folder and press reload on `chrome://extensions`): your profile, applications, answers, keywords and AI settings are migrated automatically (storage schema 3) and pending follow-up reminders are re-created.
 - **Installed separately:** in Fursa open Settings → *Download backup (JSON)*. In Wazifati AI choose *Restore backup* on the first screen, in Settings → Data, or in the dashboard (Data tab).
 
 ## Free AI (optional)
@@ -67,7 +67,7 @@ Wazifati AI works fully without AI. If you add AI it drafts answers to open ques
 
 ## Privacy and safety by design
 
-- **Minimal permissions:** `storage`, `sidePanel`, `activeTab`, `scripting`, `alarms`, `notifications`, plus host access only to the three public job APIs. Employer sites, form sites and AI providers are **optional** permissions Chrome asks about at runtime. v2.0 and v2.1 add **no new permissions** (the dashboard is an extension page).
+- **Permissions:** `storage`, `sidePanel`, `activeTab`, `scripting`, `alarms`, `notifications`, `contextMenus` and `https://*/*` host access. v2.2 asks for site access at install so search, filling and sending never stop for a permission prompt; see [store/permissions.md](store/permissions.md) for what each one is used for. Nothing is sent without your confirmation.
 - **No remote code or fonts:** CSP `script-src 'self'`, vendored and pinned libraries and the IBM Plex Sans Arabic font ([licenses](licenses/)), no `innerHTML` of external data.
 - **Review-then-submit:** never submits forms, never sends emails or messages, never automates job boards.
 
@@ -103,12 +103,12 @@ MIT © 2026 yaj3es-netizen. Wazifati AI is built from the Fursa codebase (MIT, s
 
 ## بالعربية
 
-**وظيفتي: سيرة واحدة، مدينة واحدة، ضغطة واحدة.** مساعد وظيفي ذكي بالعربية أولًا للسعودية والخليج: إضافة لمتصفح Chrome (لوحة جانبية) مع لوحة متابعة بصفحة كاملة.
-اختر سيرتك، واختر مدينتك، واضغط **ابحث عن وظائفي**: تقرأ وظيفتي سيرتك على جهازك، وتبني مسميات بالعربية والإنجليزية، وتفحص ٤٠ صفحة توظيف عامة لشركات، وترتّب الوظائف المناسبة حسب مدينتك. ثم تساعدك في التقديم (تعبئة النماذج وحقيبة التقديم) وتتابع كل طلباتك. **بياناتك تبقى على جهازك، وأنت من يراجع ويضغط «إرسال» دائمًا.**
+**وظيفتي** مساعد وظيفي بالعربية أولًا للسعودية والخليج: إضافة لمتصفح Chrome (لوحة جانبية) مع لوحة متابعة بصفحة كاملة.
+اختر سيرتك، واختر مدينتك، واضغط **ابحث عن وظائفي**: تقرأ وظيفتي سيرتك على جهازك، وتبني مسميات بالعربية والإنجليزية، وتبحث في مواقع الشركات وLinkedIn ومواقع العمل عن بعد ومنشورات التوظيف، وتعرض وظائف مدينتك أولًا. ثم تساعدك في التقديم (تعبئة النماذج وحقيبة التقديم) وتتابع كل طلباتك. **بياناتك تبقى على جهازك، وأنت من يراجع ويضغط «إرسال» دائمًا.**
 
-[⬇️ تنزيل وظيفتي الإصدار 2.1.0 (zip)](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.1.0.zip)
+[⬇️ تنزيل وظيفتي الإصدار 2.2.0 (zip)](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.2.0.zip)
 
-**الجديد في 2.1:** واجهة أهدأ وأسرع: نصوص أقل بنحو 60%، وإجراء رئيسي واحد في كل شاشة، وصفوف وظائف مختصرة (اضغط الصف لفتح الوظيفة و«جهّز طلبي»)، وقائمة ⋯ واحدة في الأعلى، وشريط سفلي بخمسة أقسام، ولوحة متابعة أهدأ، وخط IBM Plex Sans Arabic مدمج، ووضعان فاتح وداكن محسّنان، واستبعاد الوظائف عن بعد المحصورة في منطقة أخرى.
+**الجديد في 2.2:** نتائج مدينتك فقط (مكة لا تعرض وظائف جدة أو الرياض إلا إذا فعّلت «القريبة»)، ومصادر أكثر (LinkedIn وWorkday ومواقع العمل عن بعد ومنشورات التوظيف في LinkedIn وX)، وتصفية وتنبيهات، وتطابق المهارات والاستعداد للمقابلة في كل وظيفة، وإرسال عبر Gmail وواتساب بعد التأكيد، وحقل واحد لمفتاح الذكاء الاصطناعي، وعربية تخاطبك بصيغتك الصحيحة. حدود معروفة: بيت وIndeed السعودية وGulfTalent وجدارات تمنع الجلب الآلي، فنفتحها كروابط بحث؛ والإرسال عبر Gmail يتم من صفحته على الويب؛ وخطوة البحث في الويب تفتح نافذة مصغّرة تُغلق نفسها.
 
 > **«فرصة» أصبحت جزءًا من وظيفتي.** انتقلت شيفرة إضافة فرصة واختباراتها وميزاتها إلى هنا، ويحتفظ مستخدمو فرصة ببياناتهم.
 
@@ -125,15 +125,15 @@ MIT © 2026 yaj3es-netizen. Wazifati AI is built from the Fursa codebase (MIT, s
 
 ### طريقة التثبيت
 
-١. نزّل الملف [`wazifati-ai-2.1.0.zip`](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.1.0.zip) وفك ضغطه في مجلد دائم.
+١. نزّل الملف [`wazifati-ai-2.2.0.zip`](https://github.com/yaj3es-netizen/wazifati-ai/raw/main/dist/wazifati-ai-2.2.0.zip) وفك ضغطه في مجلد دائم.
 ٢. افتح `chrome://extensions` في Chrome.
 ٣. فعّل **وضع المطوّر** (Developer mode) أعلى الصفحة.
 ٤. اضغط **تحميل إضافة غير مُجمّعة** (Load unpacked) واختر المجلد الذي يحتوي `manifest.json`.
-٥. ثبّت أيقونة وظيفتي وانقرها: «سيرة واحدة، مدينة واحدة، ضغطة واحدة».
+٥. ثبّت أيقونة وظيفتي وانقرها لتفتح شاشة البداية.
 
 ### كنت تستخدم «فرصة»؟
 
-- **التحديث في المجلد نفسه:** فك ضغط الإصدار 2.1.0 فوق مجلد فرصة واضغط «إعادة التحميل» في `chrome://extensions`، وتُنقل بياناتك تلقائيًا.
+- **التحديث في المجلد نفسه:** فك ضغط الإصدار 2.2.0 فوق مجلد فرصة واضغط «إعادة التحميل» في `chrome://extensions`، وتُنقل بياناتك تلقائيًا.
 - **تثبيت منفصل:** في فرصة: الإعدادات ← «تنزيل نسخة احتياطية (JSON)»، ثم في وظيفتي: «استرجاع نسخة» في الشاشة الأولى أو الإعدادات ← البيانات.
 
 ### الذكاء الاصطناعي المجاني (اختياري)

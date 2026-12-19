@@ -20,6 +20,7 @@ const results = [];
 const check = (name, cond, detail = '') => { results.push({ name, ok: !!cond, detail: String(detail).slice(0, 400) }); console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${cond ? '' : '  -> ' + String(detail).slice(0, 400)}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const consoleErrors = [];
+let thirdPartyErrors = 0;
 let allowNet = false;
 let liveNetErrors = 0; // during the simulated outage, Chrome logs "Failed to load resource" for the 5xx answers – expected
 
@@ -81,6 +82,10 @@ function watch(page, label) {
     if (allowNet && /Failed to load resource/.test(m.text())) return;
     // live mode only: the public job APIs may throttle a busy IP (HTTP 429) – the app counts those boards as unreachable
     if (LIVE && /Failed to load resource/.test(m.text()) && /boards-api\.greenhouse\.io|api\.lever\.co|api\.smartrecruiters\.com/.test(m.location()?.url || '')) { liveNetErrors++; return; }
+    // third-party job pages opened by the app (LinkedIn 429 throttling, network errors on external job sites) are not the
+    // extension's errors; anything from chrome-extension:// (the extension itself) still fails the check
+    const src = m.location()?.url || '';
+    if (/Failed to load resource|net::ERR_/.test(m.text()) && /^https?:\/\//.test(src) && !src.startsWith('chrome-extension://')) { thirdPartyErrors++; return; }
     consoleErrors.push(txt);
   });
   page.on('pageerror', (e) => consoleErrors.push(`[${label}] pageerror: ${e.message}`));
@@ -423,7 +428,7 @@ async function migration() {
   const old = await launch('migrate-old', { ext: extDir, profileDir });
   const O = await openPanel(old.ctx, old.extId, 'panel-v1');
   // let the old install finish its own onInstalled work first (it stamps the schema), so it cannot race the seeded data
-  await O.waitForFunction(() => chrome.storage.local.get('schemaVersion').then((x) => x.schemaVersion === 2), null, { timeout: 10000 }).catch(() => {});
+  await O.waitForFunction(() => chrome.storage.local.get('schemaVersion').then((x) => x.schemaVersion === 3), null, { timeout: 10000 }).catch(() => {});
   await sleep(500);
   const future = new Date(Date.now() + 5 * 864e5).toISOString();
   // A Fursa v1.x profile: same keys, v1.0-style AI settings, legacy "fursa-*" alarms, no schemaVersion.
@@ -455,9 +460,9 @@ async function migration() {
   const alarms = await Q.evaluate(() => chrome.alarms.getAll().then((a) => a.map((x) => x.name)));
   const settings = await s2('settings');
   check('migration: Fursa v1.x data kept after updating in place (profile, tracker, answers, keywords)', (await s2('profile')).name === 'Omar Al-Harbi' && (await s2('tracker')).length === 1 && (await s2('answers')).length === 1 && (await s2('keywords')).length === 1, JSON.stringify(await s2('tracker')));
-  check('migration: schemaVersion 2 stamped + migratedFrom recorded', (await s2('schemaVersion')) === 2 && (await s2('migratedFrom'))?.from === '1.x');
+  check('migration: schemaVersion 3 stamped + migratedFrom recorded', (await s2('schemaVersion')) === 3 && (await s2('migratedFrom'))?.from === '1.x');
   check('migration: v1.0 AI settings become the Groq provider entry (key kept locally)', Array.isArray(settings.aiProviders) && settings.aiProviders[0]?.id === 'groq' && settings.aiProviders[0]?.apiKey === 'gsk_test_only_not_real', JSON.stringify(settings.aiProviders));
-  check('migration: legacy fursa-* alarms replaced by wazifati-* (follow-up kept)', !alarms.some((a) => a.startsWith('fursa-')) && alarms.includes('wazifati-follow-f1') && alarms.includes('wazifati-followup-check') && alarms.includes('wazifati-daily-nudge'), alarms.join(','));
+  check('migration: legacy fursa-* alarms replaced by wazifati-* (follow-up kept, daily nudge → wazifati-alerts)', !alarms.some((a) => a.startsWith('fursa-')) && alarms.includes('wazifati-follow-f1') && alarms.includes('wazifati-followup-check') && alarms.includes('wazifati-alerts'), alarms.join(','));
   check('migration: user lands on home (no first-run screen) with their name', (await Q.isVisible('#home')) && (await Q.textContent('#homeHello')).includes('Omar'));
   // Fursa backup file (from another browser / the separate Fursa extension) restored on the first-run screen
   await Q.evaluate(() => chrome.storage.local.clear());
@@ -469,7 +474,7 @@ async function migration() {
   await Q.setInputFiles('#wzRestore', bf);
   await Q.waitForSelector('#home:not([hidden])', { timeout: 10000 }).catch(() => {});
   await sleep(300);
-  check('migration: a Fursa backup file restores on the first-run screen (→ home, migrated)', (await Q.isVisible('#home')) && (await Q.textContent('#homeHello')).includes('Reem') && (await storeOf(Q)('schemaVersion')) === 2 && (await storeOf(Q)('tracker'))[0].title === 'HR Coordinator');
+  check('migration: a Fursa backup file restores on the first-run screen (→ home, migrated)', (await Q.isVisible('#home')) && (await Q.textContent('#homeHello')).includes('Reem') && (await storeOf(Q)('schemaVersion')) === 3 && (await storeOf(Q)('tracker'))[0].title === 'HR Coordinator');
   await ctx.close();
 }
 
@@ -484,7 +489,7 @@ async function main() {
   await ar.ctx.close();
   await manualPathWithOutage();
   await migration();
-  check(`ZERO unexpected console errors (side panel, dashboard, service worker; 503s during the simulated outage excluded${LIVE ? `; ${liveNetErrors} live job-API throttling responses excluded` : ''})`, consoleErrors.length === 0, consoleErrors.join(' | '));
+  check(`ZERO unexpected console errors (side panel, dashboard, service worker; 503s during the simulated outage excluded; ${thirdPartyErrors} third-party job-page network errors excluded${LIVE ? `; ${liveNetErrors} live job-API throttling responses excluded` : ''})`, consoleErrors.length === 0, consoleErrors.join(' | '));
   const passed = results.filter((r) => r.ok).length;
   fs.mkdirSync(path.join(root, 'test-output'), { recursive: true });
   fs.writeFileSync(path.join(root, 'test-output', 'e2e-v2.json'), JSON.stringify({ passed, total: results.length, results }, null, 2));

@@ -6,6 +6,7 @@ import { STATUSES, setStatus, updateJob, addJob, normalizeUrl, toCSV, fromCSV, m
 import { kpis, pipeline, weeklyApplications, followUps, topMatches } from './stats.js';
 import { upsertAnswer, editAnswer, removeAnswer } from './answers.js';
 import { norm } from './keywords.js';
+import { displayLocation } from './places.js';
 import { $, h, s, download } from './dom.js';
 
 const ST_LABEL = { saved: 'stSaved', applied: 'stApplied', interview: 'stInterview', offer: 'stOffer', rejected: 'stRejected' };
@@ -167,7 +168,7 @@ function renderMatches() {
     const sc = j.match?.score ?? 0;
     return h('li', { class: 'mrow' },
       h('span', { class: `score${sc >= 60 ? '' : sc >= 40 ? ' mid' : ' low'}`, text: `${sc}%` }),
-      h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: j.title }), h('span', { dir: 'auto', text: [j.company, j.location].filter(Boolean).join(' · ') })),
+      h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: j.title }), h('span', { dir: 'auto', text: [j.company, displayLocation(j.location, getLang())].filter(Boolean).join(' · ') })),
       h('div', { class: 'fact' },
         h('button', { type: 'button', class: 'icon sm save-btn', 'aria-label': `${t('saveTracker')}: ${j.title}`, title: t('saveTracker'), onclick: async () => {
           const r = addJob(st.tracker, j);
