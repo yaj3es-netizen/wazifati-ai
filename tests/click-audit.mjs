@@ -14,6 +14,7 @@ const ONLY = process.env.AUDIT_ONLY || '';
 const COMBOS = [['en', 'light'], ['ar', 'dark'], ['ar', 'light'], ['en', 'dark']].filter(([l, th]) => !ONLY || ONLY === `${l}-${th}`);
 const audited = [];
 const dead = [];
+const closures = [];
 
 // ---------- in-page instrumentation ----------
 async function instrument(P) {
@@ -157,9 +158,15 @@ async function auditCombo(lang, theme) {
   await jobTab.goto('https://careers.example-sa.com/jobs/1');
 
   // ---- wizard (fresh profile) ----
-  const W = await openPanel(ctx, sw);
-  W.setDefaultTimeout(6000);
-  watchErrors(W, `audit-${tag}-wizard`, errors);
+  let W;
+  let crashed = false;
+  const openW = async () => {
+    W = await openPanel(ctx, sw);
+    W.setDefaultTimeout(6000);
+    watchErrors(W, `audit-${tag}-wizard`, errors);
+    W.on('crash', () => { crashed = true; });
+  };
+  await openW();
   await W.evaluate(async (th) => { await chrome.storage.local.set({ settings: { lang: '', theme: th, liGapMs: 0, webGapMs: 0 } }); }, theme);
   await W.reload();
   await W.waitForSelector('#wizard:not([hidden])');
@@ -215,13 +222,24 @@ async function auditCombo(lang, theme) {
     const probs = await textProblems(W);
     check(`${tag} ${name}: no null/undefined/NaN/raw keys on screen`, probs.length === 0, probs.join(' ; '));
     const list = await controls(W, SCOPE[name]);
-    for (const c of list) {
-      const eff = await clickAndJudge(W, ctx, c, { pageLabel: name });
-      record(tag, name, c, eff);
-      const changed = Array.isArray(eff) && (eff.includes('store') || eff.includes('nav'));
-      if (changed) await restore(); else await fresh();
-      await nav(W).catch((e) => console.log(`  nav ${name} failed: ${e.message.split('\n')[0]}`));
-      await sleep(80);
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      try {
+        const eff = await clickAndJudge(W, ctx, c, { pageLabel: name });
+        record(tag, name, c, eff);
+        const changed = Array.isArray(eff) && (eff.includes('store') || eff.includes('nav'));
+        if (changed) await restore(); else await fresh();
+        await nav(W).catch((e) => console.log(`  nav ${name} failed: ${e.message.split('\n')[0]}`));
+        await sleep(80);
+      } catch (e) {
+        // The side panel page went away. A renderer crash (Chromium, not the extension) is retried once for this control;
+        // a page closed for any other reason is recorded and fails the run.
+        if (!W.isClosed() || closures.filter((x) => x.tag === tag).length >= 3) throw e;
+        closures.push({ tag, screen: name, after: list[i - 1]?.label || '(screen open)', crash: crashed });
+        console.log(`  panel page closed on ${tag} ${name} after "${list[i - 1]?.label || '(screen open)'}" (renderer crash: ${crashed}) - reopening`);
+        crashed = false;
+        await openW(); await restore(); await nav(W).catch(() => {}); i--;
+      }
     }
   }
   await W.close();
@@ -272,6 +290,7 @@ for (const [l, th] of COMBOS) await auditCombo(l, th);
 const real = audited.filter((r) => Array.isArray(r.effects.split) && r.effects !== 'gone' && r.effects !== 'single-option');
 const perCombo = Object.fromEntries(COMBOS.map(([l, th]) => [`${l}-${th}`, audited.filter((r) => r.tag === `${l}-${th}` && r.effects !== 'gone').length]));
 check(`click audit: every control does something (${audited.filter((r) => r.effects !== 'gone').length} clicks, ${JSON.stringify(perCombo)})`, dead.length === 0, dead.map((d) => `${d.tag} ${d.screen} "${d.label}" ${d.key} ${d.effects}`).join('\n'));
+check(`click audit: the side panel never closed except by a Chromium renderer crash (${closures.length} reopened: ${JSON.stringify(closures)})`, closures.every((x) => x.crash), JSON.stringify(closures));
 const relevant = errors.filter((e) => !/Failed to load resource/.test(e));
 check('click audit: no console errors while clicking everything', relevant.length === 0, relevant.slice(0, 10).join('\n'));
 fs.mkdirSync(path.join(root, 'test-output'), { recursive: true });

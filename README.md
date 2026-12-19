@@ -82,11 +82,13 @@ Full policy: [PRIVACY.md](PRIVACY.md).
 
 ```bash
 npm ci && npx playwright install chromium   # (Linux: npx playwright install-deps chromium)
-npm run test:unit        # unit + browser-fixture tests (run-unit.mjs → unit-v11.mjs, unit-v2.mjs, autofill.test.mjs)
+npm run test:unit        # unit + browser-fixture tests (run-unit.mjs → unit-v11.mjs, unit-v2.mjs, unit-v22.mjs, autofill.test.mjs)
 npm run test:e2e         # v1.0 flows in the real extension (tests/e2e.mjs)
 npm run test:e2e11       # v1.1 flows: Arabic home, kit, answers, AI rotation, auto-step, nudge (tests/e2e-v11.mjs)
 npm run test:e2e2        # v2.x flows: one click EN + AR, compact results + job page, 320 px, menu/nav, manual path + outage, dashboard, Fursa migration (tests/e2e-v2.mjs)
-npm run verify-boards    # live check of the 40 starter company boards
+npm run test:e2e22       # v2.2 flows: Makkah CV, tour, strict results + Nearby, filters + alerts, insights, Gmail + WhatsApp send, one key field (tests/e2e-v22.mjs)
+npm run test:audit       # clicks every control in EN light, AR dark, AR light, EN dark (tests/click-audit.mjs)
+npm run verify-boards    # live check of the starter company boards
 sh tools/test-pass.sh <n>  # full pass on the unzipped release zip
 npm run build            # dist/wazifati-ai-<version>.zip + SHA256SUMS.txt
 ```

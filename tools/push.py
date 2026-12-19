@@ -3,7 +3,7 @@
 
 Usage: python3 tools/push.py "commit message"
 Optional env: PUSH_BRANCH=branch (default main; created from main if missing), PUSH_REPO=owner/name (default yaj3es-netizen/wazifati-ai), PUSH_EXCLUDE=dir1,file2 (top-level paths left out
-of this commit, for milestone commits).
+of this commit, for milestone commits), PUSH_ONLY=dir1,dir2 (update only these top-level paths, keep the rest of the branch).
 Auth is injected by the sandbox gateway for api.github.com (no token in env).
 Files excluded: node_modules, .git, tmp/, test-output/, *.log
 """
@@ -37,6 +37,7 @@ def req(method, url, body=None, tries=4):
     raise SystemExit("giving up")
 
 
+ONLY_TOP = {x.strip() for x in os.environ.get("PUSH_ONLY", "").split(",") if x.strip()}
 SKIP_TOP = {x.strip() for x in os.environ.get("PUSH_EXCLUDE", "").split(",") if x.strip()}
 
 
@@ -48,7 +49,7 @@ def files():
                 continue
             p = os.path.join(d, f)
             rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
-            if rel.split("/")[0] in SKIP_TOP:
+            if rel.split("/")[0] in SKIP_TOP or (ONLY_TOP and rel.split("/")[0] not in ONLY_TOP):
                 continue
             yield rel, p
 
@@ -62,7 +63,8 @@ def main():
         head = main_head
         req("POST", f"{API}/git/refs", {"ref": f"refs/heads/{BRANCH}", "sha": main_head})
     commit = req("GET", f"{API}/git/commits/{head}")
-    remote = {x["sha"] for x in req("GET", f"{API}/git/trees/{commit['tree']['sha']}?recursive=1").get("tree", []) if x["type"] == "blob"}
+    rtree = [x for x in req("GET", f"{API}/git/trees/{commit['tree']['sha']}?recursive=1").get("tree", []) if x["type"] == "blob"]
+    remote = {x["sha"] for x in rtree}
     tree = []
     n = up = 0
     for rel, p in files():
@@ -76,7 +78,12 @@ def main():
         mode = "100755" if os.access(p, os.X_OK) and rel.endswith((".sh", ".py")) else "100644"
         tree.append({"path": rel, "mode": mode, "type": "blob", "sha": blob["sha"]})
         n += 1
-    t = req("POST", f"{API}/git/trees", {"tree": tree})  # full tree (no base) => mirrors local folder
+    if ONLY_TOP:  # milestone: update only these top-level paths on top of the current tree (deleting files gone locally)
+        local = {e["path"] for e in tree}
+        tree += [{"path": x["path"], "mode": "100644", "type": "blob", "sha": None} for x in rtree if x["path"].split("/")[0] in ONLY_TOP and x["path"] not in local]
+        t = req("POST", f"{API}/git/trees", {"base_tree": commit["tree"]["sha"], "tree": tree})
+    else:
+        t = req("POST", f"{API}/git/trees", {"tree": tree})  # full tree (no base) => mirrors local folder
     c = req("POST", f"{API}/git/commits", {"message": msg, "tree": t["sha"], "parents": [head]})
     req("PATCH", f"{API}/git/refs/heads/{BRANCH}", {"sha": c["sha"], "force": False})
     print(f"pushed {n} files ({up} new blobs) -> commit {c['sha'][:10]} ({msg})")
