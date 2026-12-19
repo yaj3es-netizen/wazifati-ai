@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { routeLocal } from './lib.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -57,6 +58,7 @@ async function main() {
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`[${label}] ${m.text()} @ ${m.location()?.url || ''}`); });
     page.on('pageerror', (e) => consoleErrors.push(`[${label}] pageerror: ${e.message}`));
   };
+  await routeLocal(ctx); // v2.2.1 local sources: empty pages, never the internet
   for (const pat of EXTERNAL) await ctx.route(pat, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>stub</body></html>' }));
   // Job APIs: recorded responses by default (deterministic, and polite to the public APIs); E2E_LIVE=1 hits the real APIs.
   const LIVE = !!process.env.E2E_LIVE;

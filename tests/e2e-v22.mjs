@@ -101,8 +101,9 @@ async function flow(lang) {
   check(`${L} tour: menu can replay it`, await (async () => { await P.click('#menuBtn'); await P.click('#tourBtn'); const v = await P.isVisible('#tour'); await P.click('#tourSkip'); return v && (await P.isHidden('#tour')); })());
 
   // ---- results ----
-  const rows = await P.$$eval('#jobsList .jrow', (r) => r.map((x) => ({ t: x.querySelector('.t').textContent, meta: x.querySelector('.meta').textContent, src: x.querySelector('.src').textContent })));
-  const metas = rows.map((r) => r.meta).join('\n');
+  const rows = await P.$$eval('#jobsList .jrow', (r) => r.map((x) => ({ t: x.querySelector('.t').textContent, meta: x.querySelector('.meta')?.textContent ?? null, src: x.querySelector('.src').textContent })));
+  const metas = rows.map((r) => r.meta || '').join('\n');
+  check(`${L} results: no empty company line (a hiring post that names no company or place has no meta line at all)`, rows.every((r) => r.meta === null || r.meta.trim().length > 0), rows.filter((r) => r.meta !== null && !r.meta.trim()).map((r) => r.t).join(';'));
   check(`${L} results: many relevant Makkah jobs (${rows.length}) from several sources`, rows.length >= 8 && new Set(rows.map((r) => r.src.split(' · ')[0])).size >= 3, rows.map((r) => `${r.t} | ${r.src}`).join(' ; '));
   check(`${L} results: strict location (no Riyadh, Jeddah or Taif when "nearby" is off; the Veolia Riyadh role is gone)`, !/Riyadh|الرياض|Jeddah|جدة|Taif|الطائف|Veolia/.test(metas), metas);
   check(`${L} results: every row shows its source and when it was posted`, rows.every((r) => r.src.trim().length > 2), rows.map((r) => r.src).join(' ; '));

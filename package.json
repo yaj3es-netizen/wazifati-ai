@@ -1,13 +1,13 @@
 {
   "name": "wazifati-ai",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "private": true,
-  "description": "Wazifati AI (وظيفتي) – Arabic-first job assistant Chrome extension for Saudi Arabia and the GCC: jobs in your city from company sites, LinkedIn, remote boards and hiring posts. Dev tooling only; the extension itself has no build step.",
+  "description": "Wazifati AI (وظيفتي) – Arabic-first job assistant Chrome extension for Saudi Arabia and the GCC: jobs in your city from company sites, LinkedIn, remote boards, local Saudi sites (Mourjan, Telegram channels, Tanqeeb, Naukrigulf, Bayt) and hiring posts. Dev tooling only; the extension itself has no build step.",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "vendor": "node tools/vendor.mjs",
-    "test": "node tests/run-unit.mjs && node tests/e2e.mjs && node tests/e2e-v11.mjs && node tests/e2e-v2.mjs && node tests/e2e-v22.mjs && node tests/click-audit.mjs",
+    "test": "node tests/run-unit.mjs && node tests/e2e.mjs && node tests/e2e-v11.mjs && node tests/e2e-v2.mjs && node tests/e2e-v22.mjs && node tests/e2e-v221.mjs && node tests/click-audit.mjs",
     "test:unit": "node tests/run-unit.mjs",
     "test:e2e": "node tests/e2e.mjs",
     "test:e2e11": "node tests/e2e-v11.mjs",
@@ -16,7 +16,9 @@
     "verify-boards": "node tools/verify-boards.mjs",
     "test:e2e22": "node tests/e2e-v22.mjs",
     "test:audit": "node tests/click-audit.mjs",
-    "test:pass": "sh tools/test-pass.sh"
+    "test:pass": "sh tools/test-pass.sh",
+    "test:e2e221": "node tests/e2e-v221.mjs",
+    "live": "node tools/live-extension.mjs"
   },
   "devDependencies": {
     "mammoth": "^1.8.0",

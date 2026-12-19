@@ -3,7 +3,7 @@
 // "auto-fill each step" (SPA watcher + background re-fill on navigation) → answer capture → daily nudge → zero console errors.
 // Also writes screenshots of simple mode (AR + EN) to store/screenshots/raw/.
 import { chromium } from 'playwright';
-import { shiftDates } from './lib.mjs';
+import { shiftDates, routeLocal } from './lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -58,6 +58,7 @@ async function main() {
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`[${label}] ${m.text()} @ ${m.location()?.url || ''}`); });
     page.on('pageerror', (e) => consoleErrors.push(`[${label}] pageerror: ${e.message}`));
   };
+  await routeLocal(ctx); // v2.2.1 local sources: empty pages, never the internet
   for (const pat of ['https://www.linkedin.com/**', 'https://*.indeed.com/**', 'https://www.bayt.com/**', 'https://www.google.com/**', 'https://mail.google.com/**', 'https://wa.me/**', 'https://aistudio.google.com/**', 'https://console.groq.com/**']) await ctx.route(pat, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>stub</body></html>' }));
   // recorded job APIs (same as the v1.0 E2E)
   const api = (f) => fs.readFileSync(path.join(here, 'fixtures/api', f), 'utf8');

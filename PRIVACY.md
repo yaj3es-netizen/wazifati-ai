@@ -1,6 +1,6 @@
 # Wazifati AI (وظيفتي): Privacy Policy
 
-**Effective date:** 19 December 2026. **Applies to:** Wazifati AI 2.2.0 and later. This policy replaces earlier versions, including the one for Fursa, the extension Wazifati AI replaced. The same policy is shown in the extension (`privacy.html`).
+**Effective date:** 20 December 2026. **Applies to:** Wazifati AI 2.2.1 and later. This policy replaces earlier versions, including the one for Fursa, the extension Wazifati AI replaced. The same policy is shown in the extension (`privacy.html`).
 
 [العربية](#سياسة-الخصوصية)
 
@@ -25,6 +25,7 @@
 ## What leaves your device, and when
 
 - **Job search and alerts.** When you search, and in the background for alerts (every 6, 12 or 24 hours, as you choose), Wazifati AI requests public job listings from company career sites (Greenhouse, Lever, SmartRecruiters, Ashby, Workable, Recruitee, Workday), public LinkedIn job listings, and remote job boards (Remotive, Himalayas, Jobicy, Remote OK, Working Nomads). These requests carry your search words, city and date range, and no cookies.
+- **Local job sites (Makkah, Jeddah and Taif).** For these cities the search also reads public listings on Mourjan, public Telegram job channels (through their t.me web preview), Tanqeeb, Naukrigulf and, if you turn it on, Bayt. Mourjan and Telegram get no cookies. Tanqeeb, Naukrigulf and Bayt are requested with this browser’s own cookies for those sites, as when you visit them, so their bot checks pass. When one of them still asks to check the browser, Wazifati AI may load its list once in a background tab of your open window, at most once every 30 minutes, and closes it right away. Alerts never open a tab. Each site, and the background tab, can be turned off in Settings, Local sites.
 - **Web search.** The search also runs Google searches built from your search words and city, in a small minimised window that closes by itself. It runs in your browser, so Google handles it like a search you made. Alerts skip this step, and you can turn off “Web and social” in Filters.
 - **Job details.** When you open a job, Wazifati AI loads that posting to compare its skills with your CV. When you save a job from a page, it reads the job details on that page.
 - **Filling forms.** When you press “Fill this page”, use the shortcut, or turn on “Fill each step” for a tab, Wazifati AI reads the form on that page and writes your details and saved answers into it. Nothing is submitted.
@@ -54,7 +55,7 @@ Why each permission is needed, in more detail: [store/permissions.md](store/perm
 
 - **Export:** Settings, Backup, Download. The tracker can also be exported as CSV or JSON.
 - **Delete:** Settings, Delete everything. Removing the extension also deletes its data.
-- **Turn off:** new-job alerts in Settings, web search in Filters, and saving typed answers in Saved answers.
+- **Turn off:** new-job alerts and each local job site in Settings, web search in Filters, and saving typed answers in Saved answers.
 - **Coming from Fursa:** an in-place update keeps your data, and a Fursa backup file can be restored on the first screen. Nothing is uploaded.
 
 ## Children
@@ -75,7 +76,7 @@ Changes are published here and in the extension with a new effective date, and n
 
 ## سياسة الخصوصية
 
-**تاريخ السريان:** 19 ديسمبر 2026. **تنطبق على:** وظيفتي 2.2.0 وما بعده. تحل هذه السياسة محل الإصدارات السابقة، ومنها سياسة إضافة «فرصة» التي حلّت وظيفتي محلها. السياسة نفسها معروضة داخل الإضافة (`privacy.html`).
+**تاريخ السريان:** 20 ديسمبر 2026. **تنطبق على:** وظيفتي 2.2.1 وما بعده. تحل هذه السياسة محل الإصدارات السابقة، ومنها سياسة إضافة «فرصة» التي حلّت وظيفتي محلها. السياسة نفسها معروضة داخل الإضافة (`privacy.html`).
 
 ### باختصار
 
@@ -98,6 +99,7 @@ Changes are published here and in the extension with a new effective date, and n
 ### ما يخرج من جهازك ومتى
 
 - **البحث والتنبيهات:** عند البحث، وفي الخلفية للتنبيهات (كل 6 أو 12 أو 24 ساعة حسب الاختيار)، تطلب وظيفتي الوظائف المنشورة من مواقع الشركات (Greenhouse وLever وSmartRecruiters وAshby وWorkable وRecruitee وWorkday) ووظائف LinkedIn العامة ومواقع العمل عن بعد (Remotive وHimalayas وJobicy وRemote OK وWorking Nomads). تحمل هذه الطلبات كلمات البحث والمدينة والمدة، دون ملفات تعريف الارتباط.
+- **المواقع المحلية (مكة وجدة والطائف):** لهذه المدن يقرأ البحث أيضًا الإعلانات العامة في مرجان وقنوات التوظيف العامة في تيليجرام (عبر صفحة المعاينة في t.me) وتنقيب ونوكري جلف، وبيت عند تفعيله. لا تُرسل ملفات تعريف الارتباط إلى مرجان وتيليجرام. أما تنقيب ونوكري جلف وبيت فتُطلب بملفات تعريف الارتباط الخاصة بها في هذا المتصفح، كما عند زيارتها، ليجتاز البحث تحققها من المتصفح. وإن طلب أحدها التحقق مرة أخرى فقد تحمّل وظيفتي قائمته مرة واحدة في تبويب خلفي في النافذة المفتوحة، مرة كل 30 دقيقة على الأكثر، ثم تغلقه فورًا. لا تفتح التنبيهات أي تبويب. ويمكن إيقاف كل موقع، والتبويب الخلفي، من الإعدادات، المواقع المحلية.
 - **البحث في الويب:** يشمل البحث عمليات بحث في Google مبنية على كلمات البحث والمدينة، في نافذة صغيرة مصغّرة تُغلق تلقائيًا. تعمل في متصفحك، فيتعامل معها Google كبحث أجريته بنفسك. لا تستخدمها التنبيهات، ويمكن إيقاف «الويب والتواصل الاجتماعي» من التصفية.
 - **تفاصيل الوظيفة:** عند فتح وظيفة تحمّل وظيفتي إعلانها لمقارنة مهاراته بسيرتك. وعند حفظ وظيفة من صفحة تقرأ بيانات الوظيفة في تلك الصفحة.
 - **تعبئة النماذج:** عند الضغط على «تعبئة هذه الصفحة» أو الاختصار، أو تفعيل «تعبئة كل خطوة» لتبويب، تقرأ وظيفتي النموذج في تلك الصفحة وتكتب فيه بياناتك وإجاباتك المحفوظة، دون إرسال الطلب.
@@ -125,7 +127,7 @@ Changes are published here and in the extension with a new effective date, and n
 
 - **التصدير:** الإعدادات، نسخة احتياطية، تنزيل. ويمكن تصدير الطلبات بصيغة CSV أو JSON.
 - **الحذف:** الإعدادات، حذف كل شيء. وإزالة الإضافة تحذف بياناتها.
-- **الإيقاف:** تنبيهات الوظائف من الإعدادات، والبحث في الويب من التصفية، وحفظ الإجابات المكتوبة من الإجابات المحفوظة.
+- **الإيقاف:** تنبيهات الوظائف وكل موقع محلي من الإعدادات، والبحث في الويب من التصفية، وحفظ الإجابات المكتوبة من الإجابات المحفوظة.
 - **الانتقال من «فرصة»:** التحديث في المجلد نفسه يحافظ على البيانات، ويمكن استرجاع نسخة «فرصة» الاحتياطية في الشاشة الأولى. لا يُرفع أي شيء.
 
 ### الأطفال

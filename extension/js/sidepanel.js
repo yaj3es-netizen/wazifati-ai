@@ -701,7 +701,7 @@ function localSummary(local) {
   for (const [id, v] of Object.entries(local)) {
     if (!v || typeof v !== 'object') continue;
     const st = typeof v.status === 'object' && v.status ? Object.values(v.status) : [v.status];
-    out[id] = { jobs: v.jobs || 0, status: st.includes('needs-visit') ? 'needs-visit' : st.includes('challenge') ? 'challenge' : 'ok' };
+    out[id] = { jobs: v.jobs || 0, requests: v.requests || 0, status: st.includes('needs-visit') ? 'needs-visit' : st.includes('challenge') ? 'challenge' : 'ok' };
   }
   return out;
 }
