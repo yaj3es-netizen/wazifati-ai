@@ -7,9 +7,13 @@ export const ATS_ORIGINS = ['https://*.greenhouse.io/*', 'https://jobs.lever.co/
 export const FORM_ORIGINS = ['https://docs.google.com/forms/*', 'https://forms.office.com/*', 'https://forms.microsoft.com/*', 'https://forms.cloud.microsoft/*'];
 const FILES = ['content/textmatch.js', 'content/autofill.js'];
 
+/** The page the user is looking at. Skips Wazifati's own pages (the panel can also be open as a tab or window). */
 export async function getActiveTab() {
+  const own = chrome.runtime.getURL('');
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  return tab || null;
+  if (tab && !(tab.url || '').startsWith(own)) return tab;
+  const tabs = await chrome.tabs.query({ active: true, windowType: 'normal' });
+  return tabs.find((x) => !(x.url || '').startsWith(own)) || null;
 }
 
 /** Profile as sent to the page (adds a default cover letter if none). */

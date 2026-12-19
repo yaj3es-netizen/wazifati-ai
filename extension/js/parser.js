@@ -210,7 +210,8 @@ function splitList(lines) {
   for (const l of lines) {
     for (const part of l.split(/[,،;|•·▪●◦✓]|\s-\s|\s{2,}/)) {
       const p = part.replace(/^[\-–*\s]+|[\s.]+$/g, '').trim();
-      if (p && p.length <= 40 && p.split(/\s+/).length <= 5) items.push(p);
+      // "الجنسية: سعودي" / "Nationality: Saudi" is a profile line that ran into the list, not a skill
+      if (p && p.length <= 40 && p.split(/\s+/).length <= 5 && !/[:：]/.test(p)) items.push(p);
     }
   }
   return items;
@@ -243,10 +244,11 @@ export function dictionaryTitles(text, dict) {
       if (k.length < 4) continue;
       const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const re = hasArabic(k) ? new RegExp(`(^|[^\\u0600-\\u06FF])${esc}($|[^\\u0600-\\u06FF])`) : new RegExp(`\\b${esc}\\b`, 'i');
-      if (re.test(norm)) out.push({ title, familyId: f.id });
+      if (re.test(norm)) out.push({ title, familyId: f.id, k });
     }
   }
-  return out;
+  // longest match wins: "IT Support Technician" is not also a generic "Technician"
+  return out.filter((x) => !out.some((y) => y !== x && y.k.length > x.k.length && y.k.includes(x.k))).map(({ k, ...rest }) => rest);
 }
 
 function uniqCI(arr) {

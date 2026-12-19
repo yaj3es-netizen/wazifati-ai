@@ -3,6 +3,7 @@
 // Fursa v1.x → Wazifati AI storage/alarm migration and Fursa backup restore, and zero unexpected console errors.
 // Job APIs use recorded responses by default (E2E_LIVE=1 for the real public APIs). Screenshots → store/screenshots/raw/v2-*.png
 import { chromium } from 'playwright';
+import { linkedinCards } from './lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,6 +20,7 @@ const results = [];
 const check = (name, cond, detail = '') => { results.push({ name, ok: !!cond, detail: String(detail).slice(0, 400) }); console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${cond ? '' : '  -> ' + String(detail).slice(0, 400)}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const consoleErrors = [];
+let thirdPartyErrors = 0;
 let allowNet = false;
 let liveNetErrors = 0; // during the simulated outage, Chrome logs "Failed to load resource" for the 5xx answers – expected
 
@@ -32,6 +34,9 @@ const proxy = (() => {
 const api = (f) => fs.readFileSync(path.join(here, 'fixtures/api', f), 'utf8');
 const starter = JSON.parse(fs.readFileSync(path.join(EXT, 'data/boards.json'), 'utf8')).boards.map((b) => b.token.toLowerCase());
 const known = (tok) => starter.includes(tok.toLowerCase());
+// v2.2 shows the last 15 days: recorded postings are re-dated to "posted 1–9 days ago" (ISO dates and epoch-ms createdAt)
+let recentI = 0;
+const recent = (text) => text.replace(/"(\d{4}-\d\d-\d\d)(T[\d:.]+(Z|[+-]\d\d:?\d\d)?)?"/g, () => `"${new Date(Date.now() - (1 + (recentI++ % 9)) * 864e5).toISOString()}"`).replace(/"createdAt":\s*\d{13}/g, () => `"createdAt":${Date.now() - (1 + (recentI++ % 9)) * 864e5}`);
 
 async function launch(label, { locale = 'en-US', lang = 'en-US', outage = null, width = 420, height = 860, ext = EXT, profileDir = null } = {}) {
   profileDir = profileDir || fs.mkdtempSync(path.join(os.tmpdir(), `wazifati2-${label}-`));
@@ -45,9 +50,21 @@ async function launch(label, { locale = 'en-US', lang = 'en-US', outage = null, 
   const down = (r) => (outage && outage.on ? r.fulfill({ status: 503, body: '' }) || true : false);
   if (LIVE && outage) for (const host of ['https://boards-api.greenhouse.io/**', 'https://api.lever.co/**', 'https://api.smartrecruiters.com/**']) await ctx.route(host, (r) => { if (!down(r)) r.continue(); });
   if (!LIVE) {
-    await ctx.route('https://boards-api.greenhouse.io/**', (r) => { if (down(r)) return; const tok = r.request().url().split('/boards/')[1].split('/')[0]; r.fulfill(known(tok) ? { status: 200, contentType: 'application/json', body: tok === 'tamara' ? api('greenhouse-sample.json') : '{"jobs":[]}' } : { status: 404, body: '' }); });
-    await ctx.route('https://api.lever.co/**', (r) => { if (down(r)) return; const tok = r.request().url().split('/postings/')[1].split('?')[0]; r.fulfill({ status: 200, contentType: 'application/json', body: tok === 'palantir' ? api('lever-palantir.json') : '[]' }); });
-    await ctx.route('https://api.smartrecruiters.com/**', (r) => { if (down(r)) return; const u = r.request().url(); const tok = u.split('/companies/')[1].split('/')[0]; r.fulfill({ status: 200, contentType: 'application/json', body: tok === 'DeliveryHero' && u.includes('country=sa') ? api('smartrecruiters-deliveryhero-sa.json') : '{"content":[],"totalFound":0}' }); });
+    await ctx.route('https://boards-api.greenhouse.io/**', (r) => { if (down(r)) return; const tok = r.request().url().split('/boards/')[1].split('/')[0]; r.fulfill(known(tok) ? { status: 200, contentType: 'application/json', body: tok === 'tamara' ? recent(api('greenhouse-sample.json')) : '{"jobs":[]}' } : { status: 404, body: '' }); });
+    await ctx.route('https://api.lever.co/**', (r) => { if (down(r)) return; const tok = r.request().url().split('/postings/')[1].split('?')[0]; r.fulfill({ status: 200, contentType: 'application/json', body: tok === 'palantir' ? recent(api('lever-palantir.json')) : '[]' }); });
+    await ctx.route('https://api.smartrecruiters.com/**', (r) => { if (down(r)) return; const u = r.request().url(); const tok = u.split('/companies/')[1].split('/')[0]; r.fulfill({ status: 200, contentType: 'application/json', body: tok === 'DeliveryHero' && u.includes('country=sa') ? recent(api('smartrecruiters-deliveryhero-sa.json')) : '{"content":[],"totalFound":0}' }); });
+  }
+  if (!LIVE) {
+    // LinkedIn's public search: a Jeddah accountant role (the Arabic CV's city) and nothing elsewhere; down during the outage
+    await ctx.route('https://www.linkedin.com/jobs-guest/**', (r) => { if (down(r)) return; const u = new URL(r.request().url()); const loc = (u.searchParams.get('location') || '').toLowerCase();
+      const cards = u.pathname.includes('seeMoreJobPostings') && Number(u.searchParams.get('start') || 0) === 0 && /jeddah/.test(loc) ? linkedinCards([[4300000001, 'Accountant', 'Almarai', 'Jeddah, Makkah, Saudi Arabia', 2], [4300000002, 'محاسب', 'شركة جدة للتجارة', 'جدة، السعودية', 4]]) : '';
+      r.fulfill({ status: 200, contentType: 'text/html', body: cards }); });
+    // v2.2 sources this suite does not assert on: answered empty (or down during the outage) so no test talks to the internet
+    await ctx.route('https://*.myworkdayjobs.com/**', (r) => { if (down(r)) return; r.fulfill({ status: 200, contentType: 'application/json', body: '{"total":0,"jobPostings":[]}' }); });
+    await ctx.route('https://api.ashbyhq.com/**', (r) => { if (down(r)) return; r.fulfill({ status: 200, contentType: 'application/json', body: '{"jobs":[]}' }); });
+    await ctx.route('https://apply.workable.com/**', (r) => { if (down(r)) return; r.fulfill({ status: 200, contentType: 'application/json', body: '{"jobs":[]}' }); });
+    await ctx.route('https://*.recruitee.com/**', (r) => { if (down(r)) return; r.fulfill({ status: 200, contentType: 'application/json', body: '{"offers":[]}' }); });
+    for (const host of ['https://remotive.com/**', 'https://himalayas.app/**', 'https://jobicy.com/**', 'https://remoteok.com/**', 'https://www.workingnomads.com/**']) await ctx.route(host, (r) => { if (down(r)) return; r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }); });
   }
   let [sw] = ctx.serviceWorkers();
   if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 20000 });
@@ -65,6 +82,10 @@ function watch(page, label) {
     if (allowNet && /Failed to load resource/.test(m.text())) return;
     // live mode only: the public job APIs may throttle a busy IP (HTTP 429) – the app counts those boards as unreachable
     if (LIVE && /Failed to load resource/.test(m.text()) && /boards-api\.greenhouse\.io|api\.lever\.co|api\.smartrecruiters\.com/.test(m.location()?.url || '')) { liveNetErrors++; return; }
+    // third-party job pages opened by the app (LinkedIn 429 throttling, network errors on external job sites) are not the
+    // extension's errors; anything from chrome-extension:// (the extension itself) still fails the check
+    const src = m.location()?.url || '';
+    if (/Failed to load resource|net::ERR_/.test(m.text()) && /^https?:\/\//.test(src) && !src.startsWith('chrome-extension://')) { thirdPartyErrors++; return; }
     consoleErrors.push(txt);
   });
   page.on('pageerror', (e) => consoleErrors.push(`[${label}] pageerror: ${e.message}`));
@@ -95,10 +116,10 @@ async function oneClick({ lang }) {
   const firstRunButtons = await P.$$eval('#wizard [data-step="1"] button.primary', (b) => b.filter((x) => x.offsetParent).length);
   const words = await P.evaluate(() => { const c = document.querySelector('#wizard [data-step="1"]').cloneNode(true); c.querySelectorAll('select').forEach((x) => x.replaceWith(x.selectedOptions?.[0]?.textContent || 'x')); document.body.append(c); const w = c.innerText.trim().split(/\s+/).length; c.remove(); return w; });
   check(`${L} v2.1 first run: one primary button and short copy (${words} words on screen)`, firstRunButtons === 1 && words <= 40, `${firstRunButtons} primary · ${words} words`);
-  check(`${L} one-click: UI language follows the browser (${ar ? 'Arabic, RTL' : 'English, LTR'})`, (await P.getAttribute('html', 'dir')) === (ar ? 'rtl' : 'ltr') && (await P.textContent('#wzGo')) === (ar ? 'ابحث عن وظائفي' : 'Find my jobs'));
+  check(`${L} one-click: UI language follows the browser (${ar ? 'Arabic, RTL' : 'English, LTR'})`, (await P.getAttribute('html', 'dir')) === (ar ? 'rtl' : 'ltr') && (await P.textContent('#wzGo')) === (ar ? 'البحث عن وظائف' : 'Find jobs'));
   const groups = await P.$$eval('#wzLoc optgroup', (g) => g.map((x) => [x.label, x.querySelectorAll('option').length]));
   const opts = await P.$$eval('#wzLoc option', (o) => o.map((x) => x.value));
-  check(`${L} one-click: GCC location list grouped by country (6 countries + Remote)`, groups.length === 7 && ['riyadh', 'jeddah', 'dubai', 'uae', 'doha', 'kuwait', 'manama', 'muscat', 'remote'].every((x) => opts.includes(x)), JSON.stringify(groups));
+  check(`${L} one-click: city list grouped (Saudi cities, Gulf cities, Other with Remote only)`, groups.length === 3 && ['makkah', 'riyadh', 'jeddah', 'dubai', 'doha', 'kuwait', 'manama', 'muscat', ''].every((x) => opts.includes(x)), JSON.stringify(groups));
   await P.screenshot({ path: path.join(SHOTS, `v2-${lang}-1-first-run.png`) });
   await P.emulateMedia({ colorScheme: 'dark' });
   await P.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
@@ -108,7 +129,7 @@ async function oneClick({ lang }) {
   await P.waitForFunction(() => document.documentElement.dataset.theme === 'light');
   if (!ar) {
     await P.click('#wzGo');
-    check('EN one-click: pressing the button without a CV gives a clear message', (await P.textContent('#wzGoStatus')).includes('Choose your CV first'));
+    check('EN one-click: pressing the button without a CV gives a clear message', (await P.textContent('#wzGoStatus')).includes('Add your CV first'));
   }
   const cv = ar ? 'cv-ar.pdf' : 'cv-en.pdf';
   await P.setInputFiles('#wzCv', fx(cv));
@@ -121,17 +142,18 @@ async function oneClick({ lang }) {
   const t0 = Date.now();
   await P.click('#wzGo');
   check(`${L} one-click: progress screen with 4 stages`, (await P.$$eval('#wzProgress li', (l) => l.length)) === 4 && (await P.isVisible('#wzProgress')));
-  await P.waitForSelector('#simpleJobs:not([hidden])', { timeout: 45000 }).catch(() => {});
+  await P.waitForSelector('#tab-jobs:not([hidden])', { timeout: 90000 }).catch(() => {});
+  await P.waitForSelector('#tour:not([hidden])', { timeout: 4000 }).then(() => P.click('#tourSkip')).catch(() => {});
   const ms = Date.now() - t0;
   const stages = await P.$$eval('#wzProgress li', (l) => l.map((x) => x.dataset.state));
-  check(`${L} one-click: parse → keywords → fetch → rank all done, results opened (${(ms / 1000).toFixed(1)} s)`, stages.every((x) => x === 'done') && (await P.isVisible('#sjList')), stages.join(','));
-  const cards = await P.$$eval('#sjList .card', (c) => c.map((x) => ({ t: x.querySelector('.title span').textContent, m: x.querySelector('.meta').textContent, s: parseInt(x.querySelector('.score').textContent, 10) })));
+  check(`${L} one-click: parse → keywords → fetch → rank all done, results opened (${(ms / 1000).toFixed(1)} s)`, stages.every((x) => x === 'done') && (await P.isVisible('#jobsList')), stages.join(','));
+  const cards = await P.$$eval('#jobsList .card', (c) => c.map((x) => ({ t: x.querySelector('.title .t').textContent, m: x.querySelector('.meta').textContent, s: parseInt(x.querySelector('.score').textContent, 10) })));
   // v2.1: compact rows – no filled buttons in the list, quiet icon actions with labels, region-limited remote roles excluded
-  const rowInfo = await P.$$eval('#sjList .card', (c) => c.map((x) => ({ primary: x.querySelectorAll('button.primary').length, acts: [...x.querySelectorAll('.jrow-actions button')].map((b) => b.getAttribute('aria-label') || ''), h: x.getBoundingClientRect().height })));
-  check(`${L} v2.1 results: compact rows (no filled buttons, ≤ 72 px tall, labelled icon actions)`, rowInfo.length >= 1 && rowInfo.every((r) => r.primary === 0 && r.h <= 72 && r.acts.length === 2 && r.acts.every((a) => a.length > 3)), JSON.stringify(rowInfo.slice(0, 3)));
+  const rowInfo = await P.$$eval('#jobsList .card', (c) => c.map((x) => ({ primary: x.querySelectorAll('button.primary').length, acts: [...x.querySelectorAll('.jrow-actions button')].map((b) => b.getAttribute('aria-label') || ''), h: x.getBoundingClientRect().height })));
+  check(`${L} v2.1 results: compact rows (no filled buttons, ≤ 88 px tall with the source line, labelled icon actions)`, rowInfo.length >= 1 && rowInfo.every((r) => r.primary === 0 && r.h <= 88 && r.acts.length === 2 && r.acts.every((a) => a.length > 3)), JSON.stringify(rowInfo.slice(0, 3)));
   check(`${L} v2.1 results: no remote role limited to another region (e.g. "Remote - US")`, !cards.some((c) => /remote\s*[-–(,:]\s*(us|usa|united states|canada|europe|uk)\b/i.test(c.m)), JSON.stringify(cards.map((c) => c.m)));
   const kws = await store('keywords');
-  const locs = await store('locations');
+  const search = await store('search');
   const prof = await store('profile');
   const cache = await store('jobsCache');
   if (!ar) {
@@ -143,16 +165,16 @@ async function oneClick({ lang }) {
   } else {
     check('AR one-click: Arabic CV profile saved (الاسم، الجوال، البريد)', prof.name === 'محمد عبدالله العتيبي' && prof.phone === '+966501234567' && prof.email === 'm.otaibi@example.com', JSON.stringify({ n: prof.name, p: prof.phone }));
     check('AR one-click: bilingual keywords built and switched on (محاسب + Accountant)', kws.some((k) => k.term === 'محاسب' && k.on) && kws.some((k) => /^accountant$/i.test(k.term) && k.on), kws.filter((k) => k.on).map((k) => k.term).join(','));
-    if (!LIVE) check('AR one-click: few roles in جدة → widened to Saudi Arabia + remote, explained in Arabic, Accountant found', cards.some((c) => c.t === 'Accountant') && (await P.textContent('#sjWhere')).includes('جدة') && (await P.textContent('#sjWhere')).includes('السعودية'), `${await P.textContent('#sjWhere')} | ${JSON.stringify(cards.slice(0, 4))}`);
-    else check('AR one-click (live): results opened', cards.length >= 1 || (await P.isVisible('#sjList .empty')));
+    if (!LIVE) check('AR one-click (v2.2 strict city): جدة only, never الرياض; the status line names جدة', !cards.some((c) => /الرياض|Riyadh/.test(c.m)) && (await P.textContent('#jobsWhere')).includes('جدة'), `${await P.textContent('#jobsWhere')} | ${JSON.stringify(cards.slice(0, 4))}`);
+    else check('AR one-click (live): results opened', cards.length >= 1 || (await P.isVisible('#jobsList .empty')));
   }
-  check(`${L} one-click: one location first, then its country + remote saved`, JSON.stringify(locs) === JSON.stringify([ar ? 'jeddah' : 'riyadh', 'saudi', 'remote']), JSON.stringify(locs));
-  check(`${L} one-click: onboarding finished + results cached for the dashboard`, (await store('onboardingDone')) === true && cache && cache.ranked.length >= cards.length && cache.oneClick?.locId === (ar ? 'jeddah' : 'riyadh'), JSON.stringify(cache?.oneClick));
+  check(`${L} one-click: the CV city is the search city (strict; nearby off, remote on)`, search.cityId === (ar ? 'jeddah' : 'riyadh') && !search.nearby && search.remote !== false, JSON.stringify(search));
+  check(`${L} one-click: onboarding finished + results cached for the dashboard`, (await store('onboardingDone')) === true && cache && cache.ranked.length >= cards.length && cache.cityId === (ar ? 'jeddah' : 'riyadh'), JSON.stringify(cache?.cityId));
   check(`${L} one-click: every visible string translated (no raw keys)`, (await noRawKeys(P)).length === 0, (await noRawKeys(P)).join(','));
   // keyboard: focusing a row action reveals the quiet actions
   if (cards.length) {
-    await P.focus('#sjList .card .save-btn');
-    const op = await P.$eval('#sjList .card .jrow-actions', (e) => getComputedStyle(e).opacity);
+    await P.focus('#jobsList .card .save-btn');
+    const op = await P.$eval('#jobsList .card .jrow-actions', (e) => getComputedStyle(e).opacity);
     check(`${L} v2.1 results: row actions revealed on keyboard focus`, op === '1', op);
     await P.evaluate(() => document.activeElement.blur());
   }
@@ -165,7 +187,7 @@ async function oneClick({ lang }) {
   await P.waitForFunction(() => document.documentElement.dataset.theme === 'light');
   // results → job detail (one primary action) → apply kit → tracker (feeds the dashboard)
   if (cards.length) {
-    await P.locator('#sjList .card').first().locator('.jrow-main').click();
+    await P.locator('#jobsList .card').first().locator('.jrow-main').click();
     await P.waitForSelector('#jobView:not([hidden])');
     const jv = await P.evaluate(() => ({ t: document.querySelector('#jvTitle').textContent, prim: [...document.querySelectorAll('button.primary')].filter((b) => b.offsetParent).map((b) => b.id), nav: document.querySelector('.tabs').checkVisibility() }));
     check(`${L} v2.1 job detail: row opens the job with ONE primary action ("Prepare application")`, jv.t === cards[0].t && jv.prim.length === 1 && jv.prim[0] === 'jvKit' && !jv.nav, JSON.stringify(jv));
@@ -179,7 +201,7 @@ async function oneClick({ lang }) {
     await P.waitForSelector('#kit:not([hidden])');
     await P.click('#kitApplied');
     await P.click('#kitClose');
-    check(`${L} v2.1 kit back → job detail → back → results`, (await P.isVisible('#jobView')) && await (async () => { await P.click('#jvBack'); return P.isVisible('#sjList'); })());
+    check(`${L} v2.1 kit back → job detail → back → results`, (await P.isVisible('#jobView')) && await (async () => { await P.click('#jvBack'); return P.isVisible('#jobsList'); })());
   }
   // narrow side panel (320 px): nothing overflows horizontally
   await P.setViewportSize({ width: 320, height: 760 });
@@ -192,7 +214,7 @@ async function oneClick({ lang }) {
     check('AR v2.1: bundled IBM Plex Sans Arabic font loaded locally (no remote fonts)', font);
   }
   // back to home: details notice hidden (CV had phone + email), dashboard entry visible
-  await P.click('#simpleJobs .sj-back');
+  await P.click('.tabs [data-tab="home"]');
   check(`${L} home: dashboard button + no "add details" notice when the CV had phone and email`, (await P.isVisible('#bigDash')) && (await P.isHidden('#detailsCard')));
   await P.click('#bigDash');
   const opened = await P.evaluate(() => window.__opened.slice(-1)[0]);
@@ -202,7 +224,7 @@ async function oneClick({ lang }) {
   await P.click('#menuBtn');
   const items = await P.$$eval('#menu [role=menuitem]', (m) => m.map((x) => x.id || x.getAttribute('href')));
   await P.keyboard.press('Escape');
-  check(`${L} v2.1 header: one menu button; menu has dashboard, language, theme, help; Escape closes`, hdr.join() === 'menuBtn' && items.join() === 'dashBtn,langToggle,themeToggle,help.html' && (await P.isHidden('#menu')) && (await P.getAttribute('#menuBtn', 'aria-expanded')) === 'false', `${hdr} | ${items}`);
+  check(`${L} v2.1 header: one menu button; menu has dashboard, language, theme, tour, help; Escape closes`, hdr.join() === 'menuBtn' && items.join() === 'dashBtn,langToggle,themeToggle,tourBtn,helpLink' && (await P.isHidden('#menu')) && (await P.getAttribute('#menuBtn', 'aria-expanded')) === 'false', `${hdr} | ${items}`);
   const nav = await P.$$eval('.tabs [role=tab]', (b) => b.map((x) => x.dataset.tab));
   check(`${L} v2.1 nav: 5 sections with icons + short labels`, nav.join() === 'home,jobs,tracker,profile,settings' && (await P.$$eval('.tabs [role=tab]', (b) => b.every((x) => x.querySelector('svg') && x.textContent.trim().length <= 12))));
   await P.evaluate(() => document.activeElement?.blur());
@@ -259,9 +281,12 @@ async function dashboard({ ctx, extId, P }, { lang, dark }) {
   const due = await D.$$eval('#followups .frow.due strong', (x) => x.map((y) => y.textContent));
   const up = await D.$$eval('#followups .frow:not(.due) strong', (x) => x.map((y) => y.textContent));
   check(`${L}: follow-ups due now + next 7 days listed`, due.includes('Junior Data Analyst') && due.includes('Operations Analyst') && up.includes('Graduate Analyst Programme'), JSON.stringify({ due, up }));
+  await D.evaluate(() => { window.__req = null; chrome.storage.onChanged.addListener((c) => { if (c.outreachRequest?.newValue) window.__req = c.outreachRequest.newValue; }); });
   await D.locator('#followups .frow.due', { hasText: 'Operations Analyst' }).locator('.write-btn').click();
-  const gm = await D.evaluate(() => window.__opened.slice(-1)[0]);
-  check(`${L}: "Write follow-up" opens a Gmail draft to the saved contact (never sends)`, /^https:\/\/mail\.google\.com\/mail\/\?view=cm/.test(gm) && gm.includes('noura%40example.com'), gm);
+  await D.waitForFunction(() => window.__req, null, { timeout: 5000 }).catch(() => {});
+  const req = await D.evaluate(() => window.__req);
+  const opReq = (await D.evaluate(() => chrome.storage.local.get('tracker'))).tracker.find((j) => j.title === 'Operations Analyst');
+  check(`${L}: "Write follow-up" hands the job to the panel's Messages page (follow-up template; sending there asks first)`, req && req.template === 'followup' && req.jobId === opReq?.id, JSON.stringify(req));
   // weekly chart
   const bars = await D.$$eval('#weekly svg g.bar', (g) => g.map((x) => Number(x.querySelector('text.v').textContent)));
   const in8w = tr.filter((j) => j.appliedAt && Date.now() - new Date(j.appliedAt).getTime() < 7 * 7 * 864e5).length;
@@ -281,7 +306,7 @@ async function dashboard({ ctx, extId, P }, { lang, dark }) {
     await D.locator('#followups .frow.due', { hasText: 'Junior Data Analyst' }).locator('button', { hasText: 'Done' }).click();
     await D.waitForFunction(() => ![...document.querySelectorAll('#followups .frow.due strong')].some((x) => x.textContent === 'Junior Data Analyst'));
     check('EN dashboard: "Done" clears a due follow-up', (await store('tracker')).find((j) => j.id === 't1').followUpDone === true);
-    await D.locator('#followups .frow.due', { hasText: 'Operations Analyst' }).locator('button', { hasText: '+3 days' }).click();
+    await D.locator('#followups .frow.due', { hasText: 'Operations Analyst' }).locator('button', { hasText: 'In 3 days' }).click();
     await D.waitForFunction(() => [...document.querySelectorAll('#followups .frow:not(.due) strong')].some((x) => x.textContent === 'Operations Analyst'));
     const sn = (await store('tracker')).find((j) => j.id === 't7');
     check('EN dashboard: "+3 days" snoozes the follow-up into the upcoming list', new Date(sn.followUpAt).getTime() > Date.now() + 2.5 * 864e5);
@@ -323,8 +348,8 @@ async function dashboard({ ctx, extId, P }, { lang, dark }) {
     const imp = path.join(os.tmpdir(), 'wazifati-import.csv');
     fs.writeFileSync(imp, 'title,company,url,status\nTrainee Accountant,Almarai,https://jobs.example.com/almarai-1,saved\nJunior Data Analyst,Tamara,https://jobs.example.com/t1,applied\n');
     await D.setInputFiles('#importTracker', imp);
-    await D.waitForFunction(() => /Imported/.test(document.querySelector('#dataStatus').textContent));
-    check('EN dashboard: tracker CSV import merges with dedupe', (await D.textContent('#dataStatus')).includes('Imported: 1 new · 1 already tracked'), await D.textContent('#dataStatus'));
+    await D.waitForFunction(() => /added/.test(document.querySelector('#dataStatus').textContent));
+    check('EN dashboard: tracker CSV import merges with dedupe', (await D.textContent('#dataStatus')).includes('1 added, 1 already there'), await D.textContent('#dataStatus'));
     // live update from another page (the side panel)
     await P.evaluate(async () => { const { tracker } = await chrome.storage.local.get('tracker'); tracker[0] = { ...tracker[0], title: 'Live-updated role' }; await chrome.storage.local.set({ tracker }); });
     await D.waitForFunction(() => document.querySelector('#pipeline').textContent.includes('Live-updated role'), null, { timeout: 5000 }).catch(() => {});
@@ -373,17 +398,18 @@ async function manualPathWithOutage() {
   await P.click('#wzNext3');
   await P.waitForSelector('#wzRetry:not([hidden])', { timeout: 40000 }).catch(() => {});
   const st = await P.$$eval('#wzProgress li', (l) => l.map((x) => x.dataset.state));
-  check('manual path: all boards down → clear error on the fetch stage + Try again', st[2] === 'error' && (await P.isVisible('#wzRetry')) && (await P.textContent('#wzRunStatus')).includes('No company board could be reached'), `${st} ${await P.textContent('#wzRunStatus')}`);
+  check('manual path: all boards down → clear error on the fetch stage + Try again', st[2] === 'error' && (await P.isVisible('#wzRetry')) && (await P.textContent('#wzRunStatus')).includes('No job source answered'), `${st} ${await P.textContent('#wzRunStatus')}`);
   await P.screenshot({ path: path.join(SHOTS, 'v2-en-error-retry.png') });
   check('manual path: onboarding not marked done after a failure', (await store('onboardingDone')) !== true);
   outage.on = false;
   await sleep(200);
   allowNet = false;
   await P.click('#wzRetry');
-  await P.waitForSelector('#simpleJobs:not([hidden])', { timeout: 45000 }).catch(() => {});
-  check('manual path: Try again → results for Dubai (widened to UAE + remote when few)', (await P.isVisible('#simpleJobs')) && JSON.stringify(await store('locations')) === JSON.stringify(['dubai', 'uae', 'remote']), JSON.stringify(await store('locations')));
+  await P.waitForSelector('#tab-jobs:not([hidden])', { timeout: 90000 }).catch(() => {});
+  await P.waitForSelector('#tour:not([hidden])', { timeout: 4000 }).then(() => P.click('#tourSkip')).catch(() => {});
+  check('manual path: Try again → results for Dubai (strict city)', (await P.isVisible('#tab-jobs')) && (await store('search')).cityId === 'dubai', JSON.stringify(await store('search')));
   check('manual path: keywords from the chosen job type (Data Analyst + محلل بيانات)', (await store('keywords')).some((k) => k.term === 'Data Analyst' && k.on) && (await store('keywords')).some((k) => k.term === 'محلل بيانات' && k.on));
-  await P.click('#simpleJobs .sj-back');
+  await P.click('.tabs [data-tab="home"]');
   check('manual path: home asks for missing phone ("Add details")', await P.isVisible('#detailsCard'));
   await P.click('#detailsBtn');
   check('manual path: "Add details" opens the profile form', await P.isVisible('#tab-profile'));
@@ -402,7 +428,7 @@ async function migration() {
   const old = await launch('migrate-old', { ext: extDir, profileDir });
   const O = await openPanel(old.ctx, old.extId, 'panel-v1');
   // let the old install finish its own onInstalled work first (it stamps the schema), so it cannot race the seeded data
-  await O.waitForFunction(() => chrome.storage.local.get('schemaVersion').then((x) => x.schemaVersion === 2), null, { timeout: 10000 }).catch(() => {});
+  await O.waitForFunction(() => chrome.storage.local.get('schemaVersion').then((x) => x.schemaVersion === 3), null, { timeout: 10000 }).catch(() => {});
   await sleep(500);
   const future = new Date(Date.now() + 5 * 864e5).toISOString();
   // A Fursa v1.x profile: same keys, v1.0-style AI settings, legacy "fursa-*" alarms, no schemaVersion.
@@ -434,9 +460,9 @@ async function migration() {
   const alarms = await Q.evaluate(() => chrome.alarms.getAll().then((a) => a.map((x) => x.name)));
   const settings = await s2('settings');
   check('migration: Fursa v1.x data kept after updating in place (profile, tracker, answers, keywords)', (await s2('profile')).name === 'Omar Al-Harbi' && (await s2('tracker')).length === 1 && (await s2('answers')).length === 1 && (await s2('keywords')).length === 1, JSON.stringify(await s2('tracker')));
-  check('migration: schemaVersion 2 stamped + migratedFrom recorded', (await s2('schemaVersion')) === 2 && (await s2('migratedFrom'))?.from === '1.x');
+  check('migration: schemaVersion 3 stamped + migratedFrom recorded', (await s2('schemaVersion')) === 3 && (await s2('migratedFrom'))?.from === '1.x');
   check('migration: v1.0 AI settings become the Groq provider entry (key kept locally)', Array.isArray(settings.aiProviders) && settings.aiProviders[0]?.id === 'groq' && settings.aiProviders[0]?.apiKey === 'gsk_test_only_not_real', JSON.stringify(settings.aiProviders));
-  check('migration: legacy fursa-* alarms replaced by wazifati-* (follow-up kept)', !alarms.some((a) => a.startsWith('fursa-')) && alarms.includes('wazifati-follow-f1') && alarms.includes('wazifati-followup-check') && alarms.includes('wazifati-daily-nudge'), alarms.join(','));
+  check('migration: legacy fursa-* alarms replaced by wazifati-* (follow-up kept, daily nudge → wazifati-alerts)', !alarms.some((a) => a.startsWith('fursa-')) && alarms.includes('wazifati-follow-f1') && alarms.includes('wazifati-followup-check') && alarms.includes('wazifati-alerts'), alarms.join(','));
   check('migration: user lands on home (no first-run screen) with their name', (await Q.isVisible('#home')) && (await Q.textContent('#homeHello')).includes('Omar'));
   // Fursa backup file (from another browser / the separate Fursa extension) restored on the first-run screen
   await Q.evaluate(() => chrome.storage.local.clear());
@@ -448,7 +474,7 @@ async function migration() {
   await Q.setInputFiles('#wzRestore', bf);
   await Q.waitForSelector('#home:not([hidden])', { timeout: 10000 }).catch(() => {});
   await sleep(300);
-  check('migration: a Fursa backup file restores on the first-run screen (→ home, migrated)', (await Q.isVisible('#home')) && (await Q.textContent('#homeHello')).includes('Reem') && (await storeOf(Q)('schemaVersion')) === 2 && (await storeOf(Q)('tracker'))[0].title === 'HR Coordinator');
+  check('migration: a Fursa backup file restores on the first-run screen (→ home, migrated)', (await Q.isVisible('#home')) && (await Q.textContent('#homeHello')).includes('Reem') && (await storeOf(Q)('schemaVersion')) === 3 && (await storeOf(Q)('tracker'))[0].title === 'HR Coordinator');
   await ctx.close();
 }
 
@@ -463,7 +489,7 @@ async function main() {
   await ar.ctx.close();
   await manualPathWithOutage();
   await migration();
-  check(`ZERO unexpected console errors (side panel, dashboard, service worker; 503s during the simulated outage excluded${LIVE ? `; ${liveNetErrors} live job-API throttling responses excluded` : ''})`, consoleErrors.length === 0, consoleErrors.join(' | '));
+  check(`ZERO unexpected console errors (side panel, dashboard, service worker; 503s during the simulated outage excluded; ${thirdPartyErrors} third-party job-page network errors excluded${LIVE ? `; ${liveNetErrors} live job-API throttling responses excluded` : ''})`, consoleErrors.length === 0, consoleErrors.join(' | '));
   const passed = results.filter((r) => r.ok).length;
   fs.mkdirSync(path.join(root, 'test-output'), { recursive: true });
   fs.writeFileSync(path.join(root, 'test-output', 'e2e-v2.json'), JSON.stringify({ passed, total: results.length, results }, null, 2));

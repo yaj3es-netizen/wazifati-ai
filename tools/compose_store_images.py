@@ -67,40 +67,40 @@ def save(im, n):
     print(os.path.relpath(p, ROOT))
 
 
-# 1 – the promise: first run → ranked jobs (EN) and Arabic dark
+def top(name, h=860):
+    im = raw(name)
+    return im.crop((0, 0, im.width, min(im.height, h)))
+
+
+# 1 – jobs in your city (EN light, AR dark)
 im = bg()
-caption(im, "One CV, one location, one click", "Your CV stays on your device. Jobs ranked for your city.", "سيرة واحدة، مدينة واحدة، ضغطة واحدة")
-row(im, [raw("v2-en-1-first-run"), raw("v2-en-2-results", prefer_live=True), raw("v2-ar-1-first-run-dark")])
+caption(im, "Jobs in your city", "Company sites, LinkedIn, remote boards and hiring posts. Your CV stays on your device.", "وظائف في مدينتك")
+row(im, [top("v22-en-1-first-run"), top("v22-en-3c-results-nearby"), top("v22-ar-3-results")])
 save(im, 1)
 
-# 2 – one job, one primary action
+# 2 – the job page: keyword match, interview prep
 im = bg()
-caption(im, "Open a job. Prepare. Apply.", "Cover letter, screening answers and a follow-up reminder – ready in one tap.")
-row(im, [raw("v2-en-2b-job", prefer_live=True), raw("v11-en-kit"), raw("v2-ar-2b-job-dark", prefer_live=True)])
+caption(im, "See how you match", "Skills you have, skills you are missing, and questions to prepare.", "تطابق المهارات")
+row(im, [top("v22-en-4-job"), top("v22-en-4b-prep"), top("v22-ar-4-job")])
 save(im, 2)
 
-# 3 – dashboard (English)
+# 3 – tracking
 im = bg()
-caption(im, "Your search at a glance", "Pipeline, follow-ups and weekly progress.")
-dash = raw("v2-en-4-dashboard")
-dash = fit_w(dash.crop((0, 0, dash.width, min(dash.height, int(dash.width * 0.62)))), 1160)
-shadow_paste(im, dash.crop((0, 0, dash.width, min(dash.height, 640))), 60, 132)
+caption(im, "Track every application", "Pipeline, follow-ups and weekly progress.", "تابع طلباتك")
+row(im, [top("v22-en-8-dashboard"), top("v22-ar-8-dashboard"), top("v22-en-6-settings")])
 save(im, 3)
 
-# 4 – Arabic first, light and dark
+# 4 – sending with a confirm step
 im = bg()
-caption(im, "Arabic first – light and dark", "Right-to-left interface, Arabic CV parsing and templates.", "بالعربية أولًا")
-dark = raw("v2-ar-4-dashboard-dark")
-dark = fit_w(dark.crop((0, 0, dark.width, int(dark.width * 0.62))), 820)
-shadow_paste(im, dark.crop((0, 0, dark.width, min(dark.height, 640))), 40, 132)
-shadow_paste(im, fit_h(raw("v2-ar-3-home"), 640), 900, 132)
+caption(im, "Send from your own Gmail or WhatsApp", "Your CV attached. Nothing goes out until you confirm.", "أرسل بعد التأكيد")
+row(im, [top("v22-en-7-messages"), top("v22-en-5-gmail-confirm"), top("v22-ar-5-gmail-confirm")])
 save(im, 4)
 
 # 5 – fill any application form
 im = bg()
-caption(im, "Fill this page – you press Submit", "Greenhouse, Lever, Workday, SmartRecruiters, Google and Microsoft Forms.")
+caption(im, "Fill the form. You press Submit.", "Greenhouse, Lever, Workday, SmartRecruiters, Google and Microsoft Forms.")
 form = raw("form-filled")
 f = fit_h(form, 640)
 shadow_paste(im, f.crop((0, 0, min(f.width, 700), 640)), 80, 132)
-shadow_paste(im, fit_h(raw("v2-en-3-home"), 640), 860, 132)
+shadow_paste(im, fit_h(top("v22-en-2b-tour-last"), 640), 860, 132)
 save(im, 5)

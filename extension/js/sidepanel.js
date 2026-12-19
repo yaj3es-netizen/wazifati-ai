@@ -1,23 +1,30 @@
-// Wazifati – side panel controller.
-import { t, setLang, getLang, applyI18n, detectLang } from './i18n.js';
-import { load, save, getSettings, clearAll, exportAll, importAll, migrateStorage, DEFAULT_SETTINGS } from './storage.js';
+// Wazifati AI – side panel controller.
+import { t, setLang, getLang, applyI18n, detectLang, setGender } from './i18n.js';
+import { load, save, getSettings, clearAll, exportAll, importAll, migrateStorage, DEFAULT_SETTINGS, DEFAULT_SEARCH } from './storage.js';
 import { parseCvText, hasArabic } from './parser.js';
 import { extractTextFromFile } from './extract.js';
 import { expandKeywords, synonymsFor, toEnglish, parseAiKeywords, norm, scoreFamilies } from './keywords.js';
-import { buildSearchUrls, BOARD_LABELS, gmailComposeUrl, mailtoUrl, whatsappUrl, isBlockedUrl } from './urls.js';
-import { fetchBoards, planFetches, fetchBoard, parseBoardInput, PROVIDERS } from './jobs.js';
-import { filterAndRank, rankForLocation, countryOf } from './match.js';
+import { buildSearchUrls, BOARD_LABELS, mailtoUrl, whatsappUrl, isBlockedUrl } from './urls.js';
+import { fetchBoard, parseBoardInput, PROVIDERS } from './jobs.js';
+import { rankForCity, defaultLevel, sourceBreakdown } from './match.js';
+import { runSearch } from './search.js';
+import { buildDorks, SOURCE_LABELS, linkedinDescription, htmlText } from './sources.js';
+import { CITIES, cityById, cityIdOf, displayLocation, COUNTRY_NAMES } from './places.js';
 import { STATUSES, addJob, setStatus, updateJob, removeJob, isTracked, appliedOn, countsByStatus, toCSV, fromCSV, mergeImport, dueFollowUps } from './tracker.js';
-import { renderTemplate, jobShareText, dailySummaryText, defaultCoverLetter } from './outreach.js';
-import { originPattern, createRouter, enabledProviders, chromeAiStatus, chromeUsageStore, PROVIDER_PRESETS, presetFor, TASKS, CHROME_AI_ID } from './ai.js';
-import { fillTab, getActiveTab, originOf, ATS_ORIGINS, FORM_ORIGINS, openQuestions, putDraft } from './fill.js';
+import { renderTemplate, jobShareText, dailySummaryText, defaultCoverLetter, recruiterMessage } from './outreach.js';
+import { createRouter, enabledProviders, chromeAiStatus, chromeUsageStore, PROVIDER_PRESETS, TASKS, CHROME_AI_ID } from './ai.js';
+import { validateKey, detectProvider, maskKey, KEY_PROVIDERS } from './aikey.js';
+import { fillTab, getActiveTab, openQuestions, putDraft } from './fill.js';
 import { upsertAnswer, removeAnswer, editAnswer, COMMON_QUESTIONS } from './answers.js';
 import { buildKit, kitTrackerEntry, kitText, KIT_FOLLOWUP_DAYS } from './kit.js';
+import { detectGender } from './gender.js';
+import { keywordGap, interviewQuestions, salaryHint, findDuplicate, extractJobFromPage } from './insights.js';
+import { waNumber } from './send.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-/** Tiny DOM builder – always uses textContent, never innerHTML, so job data cannot inject markup. */
+/** Tiny DOM builder – text only (textContent), never innerHTML, so job data cannot inject markup. Empty kids are skipped. */
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -28,9 +35,10 @@ function h(tag, attrs = {}, ...kids) {
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false && kid !== '') el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return el;
 }
+const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false && k !== ''));
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const ICONS = {
@@ -39,26 +47,23 @@ const ICONS = {
   search: ['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z', 'm20 20-3.5-3.5'],
   inbox: ['M3 13h5l1.5 3h5L16 13h5', 'M5.5 5h13L21 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5V13z'],
   chat: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
-  mail: ['M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'm3.5 7 8.5 6 8.5-6'],
   trash: ['M4 7h16', 'M10 11v6M14 11v6', 'M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7', 'M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7'],
   bell: ['M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z', 'M10 20a2 2 0 0 0 4 0'],
 };
-/** Inline stroke icon (static path data only – never user data). */
 function icon(name, size = 16) {
   const svg = document.createElementNS(SVGNS, 'svg');
   for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) svg.setAttribute(k, String(v));
   for (const d of ICONS[name] || []) { const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d); svg.append(p); }
   return svg;
 }
-/** Empty state: small icon + one line + (optionally) one button. */
 function emptyState(ic, text, btn) {
   return h('li', { class: 'empty' }, h('span', { class: 'e-icon' }, icon(ic, 20)), h('span', { text }), btn ? h('button', { type: 'button', class: 'small', text: btn.text, onclick: btn.onclick }) : null);
 }
 
 const state = {
-  dict: null, starterBoards: [], profile: {}, keywords: [], locations: ['saudi', 'remote'], tracker: [], settings: { ...DEFAULT_SETTINGS },
-  customBoards: [], removedBoards: [], jobsCache: null, rawJobs: null, onboardingDone: false, trFilter: 'all', pendingOrigin: null, fetching: false, boardCache: new Map(),
-  answers: [], view: 'advanced', prevView: 'advanced', tab: 'profile', kit: null, aiOk: false, wzFamilies: new Set(), simpleSub: '', job: null, jobFrom: 'home',
+  dict: null, starterBoards: [], profile: {}, keywords: [], tracker: [], settings: { ...DEFAULT_SETTINGS }, search: { ...DEFAULT_SEARCH },
+  customBoards: [], removedBoards: [], jobsCache: null, results: null, raw: null, onboardingDone: false, tourDone: false, trFilter: 'all', fetching: false, boardCache: new Map(),
+  answers: [], alerts: [], alertNew: [], view: 'home', tab: 'jobs', kit: null, aiOk: false, wzFamilies: new Set(), job: null, jobFrom: 'jobs', descCache: new Map(), page: null, trOpen: new Set(),
 };
 
 function status(el, msg, kind = '') {
@@ -69,19 +74,69 @@ function status(el, msg, kind = '') {
   node.classList.toggle('err', kind === 'err');
 }
 
+/** Inline check for empty required fields (no browser bubbles): marks them, focuses the first and says what is missing. */
+function missing(fields, statusSel, msgKey) {
+  const empty = fields.filter((f) => f && !String(f.value || '').trim());
+  fields.forEach((f) => f && f.toggleAttribute('aria-invalid', empty.includes(f)));
+  if (!empty.length) return false;
+  empty[0].focus();
+  status(statusSel, t(msgKey), 'err');
+  const clear = () => { empty.forEach((f) => f.removeAttribute('aria-invalid')); };
+  empty.forEach((f) => f.addEventListener('input', clear, { once: true }));
+  return true;
+}
+
 let toastTimer;
 function toast(msg) {
   const el = $('#toast');
   el.textContent = msg;
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
 }
 
-const fmtDate = (iso) => { if (!iso) return ''; try { return new Date(iso).toLocaleDateString(getLang() === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return iso.slice(0, 10); } };
+const locale = () => (getLang() === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB');
+const fmtDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }); };
+function ago(iso) {
+  if (!iso) return '';
+  const d = new Date(iso).getTime();
+  if (Number.isNaN(d)) return '';
+  const days = Math.floor((Date.now() - d) / 864e5);
+  if (days <= 0) return t('today');
+  if (days === 1) return t('yesterday');
+  if (days === 2) return t('daysAgo2');
+  if (days <= 10) return t('daysAgoFew', { n: days });
+  if (days < 30) return t('daysAgo', { n: days });
+  return fmtDate(iso);
+}
 
-function openTab(url) { chrome.tabs.create({ url }); }
+function openTab(url) { if (url) chrome.tabs.create({ url }); }
 function openDashboard() { openTab(chrome.runtime.getURL('dashboard.html')); }
+const gender = () => (state.profile.gender === 'female' ? 'f' : state.profile.gender === 'male' ? 'm' : state.profile.genderAuto || '');
+
+// ---------------- Sheet (in-panel dialog; replaces alert/confirm and pop-up windows) ----------------
+let sheetResolve = null;
+function openSheet({ title, body = [], actions = [] }) {
+  closeSheet(null);
+  fill($('#sheetTitle'), title || '');
+  fill($('#sheetBody'), ...body);
+  fill($('#sheetActions'), ...actions.map((a) => h('button', { type: 'button', class: `${a.primary ? 'primary' : a.danger ? 'danger-solid' : 'ghost'}${a.small === false ? '' : ''}`, text: a.text, dataset: { act: a.id || '' }, onclick: async (e) => {
+    if (a.onclick) { const keep = await a.onclick(e); if (keep === true) return; }
+    closeSheet(a.value ?? a.id ?? true);
+  } })));
+  $('#sheet').hidden = false;
+  setTimeout(() => ($('#sheetActions .primary') || $('#sheetActions button'))?.focus(), 30);
+  return new Promise((r) => { sheetResolve = r; });
+}
+function closeSheet(v) {
+  if ($('#sheet') && !$('#sheet').hidden) $('#sheet').hidden = true;
+  if (sheetResolve) { const r = sheetResolve; sheetResolve = null; r(v); }
+}
+async function confirmSheet(title, text, okText, danger = false) {
+  const v = await openSheet({ title, body: [h('p', { text })], actions: [{ id: 'cancel', text: t('cancel'), value: false }, { id: 'ok', text: okText, primary: !danger, danger, value: true }] });
+  return v === true;
+}
+const sheetLine = (k, v) => h('div', { class: 'kv' }, h('span', { class: 'k', text: k }), h('span', { class: 'v', dir: 'auto', text: v }));
 
 // ---------------- Boot ----------------
 async function boot() {
@@ -92,29 +147,38 @@ async function boot() {
   state.dict = dict;
   state.starterBoards = boards.boards;
   await migrateStorage();
-  const data = await load();
+  const data = await load([...['profile', 'keywords', 'tracker', 'customBoards', 'removedBoards', 'jobsCache', 'onboardingDone', 'answers', 'search', 'alerts', 'tourDone', 'alertNew']]);
   state.settings = await getSettings();
   state.profile = data.profile || {};
   state.keywords = data.keywords || [];
-  state.locations = data.locations || ['saudi', 'remote'];
   state.tracker = data.tracker || [];
   state.customBoards = data.customBoards || [];
   state.removedBoards = data.removedBoards || [];
   state.jobsCache = data.jobsCache || null;
   state.onboardingDone = !!data.onboardingDone;
+  state.tourDone = !!data.tourDone;
   state.answers = data.answers || [];
+  state.alerts = data.alerts || [];
+  state.alertNew = data.alertNew || [];
+  state.search = { ...DEFAULT_SEARCH, ...(data.search || {}), sources: { ...DEFAULT_SEARCH.sources, ...((data.search || {}).sources || {}) } };
+  if (!state.search.level && data.onboardingDone) state.search.level = defaultLevel(state.profile);
   setLang(state.settings.lang || detectLang(navigator.language));
+  setGender(gender());
   applyTheme();
   wire();
-  state.tab = 'profile';
   renderAll();
   const params = new URLSearchParams(location.search);
   if (!state.onboardingDone) { showView('wizard'); wzGo(1); }
-  else if (params.get('tab')) { showView('advanced'); switchTab(params.get('tab')); }
-  else if (state.settings.simpleMode) { showView('home'); if (params.get('view') === 'jobs') startSimpleJobs(); }
-  else switchTab('profile');
+  else if (params.get('tab')) switchTab(params.get('tab'));
+  else if (params.get('view') === 'jobs') switchTab('jobs');
+  else if (params.get('view') === 'tracker') switchTab('tracker');
+  else switchTab('home');
   refreshAiOk();
   refreshAutoStep();
+  document.body.dataset.ready = '1';
+  refreshActiveTab();
+  const { outreachRequest } = await load(['outreachRequest']);
+  if (outreachRequest && Date.now() - (outreachRequest.at || 0) < 120000 && state.onboardingDone) handleOutreachRequest(outreachRequest);
 }
 
 function applyTheme() {
@@ -129,17 +193,22 @@ async function saveSettings(patch) {
   state.settings = { ...state.settings, ...patch };
   await save({ settings: state.settings });
 }
+async function saveSearch(patch = {}) {
+  state.search = { ...state.search, ...patch };
+  await save({ search: state.search });
+}
 
 function renderAll() {
+  setGender(gender());
   applyI18n(document, getLang());
-  ['#cvStatus', '#kwStatus', '#searchStatus', '#trStatus', '#orStatus', '#stStatus', '#boardStatus', '#aiStatus', '#homeStatus', '#kitStatus', '#ansStatus', '#nudgeStatus', '#wzCvStatus', '#wzStatus3', '#wzGoStatus'].forEach((s) => status(s, ''));
+  ['#cvStatus', '#kwStatus', '#searchStatus', '#trStatus', '#orStatus', '#stStatus', '#boardStatus', '#aiStatus', '#homeStatus', '#kitStatus', '#ansStatus', '#nudgeStatus', '#wzCvStatus', '#wzStatus3', '#wzGoStatus', '#gapStatus', '#prepStatus'].forEach((s) => status(s, ''));
   $('#versionText').textContent = t('version', { v: chrome.runtime.getManifest().version });
   renderProfile();
   renderKeywords();
-  renderLocations();
-  renderJobsControls();
+  renderFilters();
   renderJobs();
   renderBoards();
+  renderAlerts();
   renderTracker();
   renderOutreachJobs();
   renderSettings();
@@ -151,26 +220,21 @@ function renderAll() {
 }
 
 // ---------------- Navigation ----------------
-// Bottom nav: Home · Search · Tracker · Profile · Settings. Keywords, Outreach and Answers are sub-pages of Search,
-// Tracker and Profile (their parent stays highlighted). Job detail and the apply kit are focused pages without the nav.
 const PARENT_TAB = { keywords: 'jobs', outreach: 'tracker', answers: 'profile' };
-
-function markNav(top) {
-  $$('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === top)));
-}
+function markNav(top) { $$('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === top))); }
 
 function switchTab(name) {
-  if (name === 'home') { showSimpleSub(''); showView('home'); return; }
+  if (name === 'home') { showView('home'); return; }
   state.tab = name;
-  if (state.view !== 'advanced') showView('advanced');
-  else { $$('main > section[role=tabpanel]').forEach((s) => { s.hidden = s.id !== `tab-${name}`; }); markNav(PARENT_TAB[name] || name); window.scrollTo(0, 0); }
-  if (name === 'jobs') renderJobsControls();
-  if (name === 'outreach') { renderOutreachJobs(); if (!$('#orBody').value) regenOutreach(); }
+  showView('tab');
+  if (name === 'jobs') { renderFilters(); renderJobs(); }
+  if (name === 'outreach') { renderOutreachJobs(); if (!$('#orBody').value) regenOutreach(); refreshChannels(); }
   if (name === 'tracker') renderTracker();
   if (name === 'answers') renderAnswers();
+  if (name === 'settings') renderSettings();
 }
 
-/** Views: 'wizard' (first run), 'home', 'advanced' (Search/Tracker/Profile/Settings pages), 'job' (job detail), 'kit' (apply kit). */
+/** Views: 'wizard' (first run), 'home', 'tab' (Search/Tracker/Profile/Settings and sub-pages), 'job', 'kit'. */
 function showView(view) {
   if (view !== state.view && (view === 'kit' || view === 'job')) state.prevView = state.view;
   state.view = view;
@@ -182,12 +246,11 @@ function showView(view) {
   $('#home').hidden = view !== 'home';
   $('#kit').hidden = view !== 'kit';
   $('#jobView').hidden = view !== 'job';
-  const adv = view === 'advanced';
-  $$('main > section[role=tabpanel]').forEach((s) => { s.hidden = !adv || s.id !== `tab-${state.tab}`; });
+  $$('main > section[role=tabpanel]').forEach((s) => { s.hidden = view !== 'tab' || s.id !== `tab-${state.tab}`; });
   $('.tabs').hidden = focused;
   $('.topbar').hidden = view === 'wizard';
-  markNav(view === 'home' ? 'home' : adv ? PARENT_TAB[state.tab] || state.tab : '');
-  if (view === 'home') renderHome();
+  markNav(view === 'home' ? 'home' : view === 'tab' ? PARENT_TAB[state.tab] || state.tab : '');
+  if (view === 'home') { renderHome(); refreshActiveTab(); }
   window.scrollTo(0, 0);
 }
 
@@ -205,12 +268,29 @@ function toggleMenu() {
   if (open) m.querySelector('[role=menuitem]')?.focus();
 }
 
-// ---------------- First run: one CV, one location, one click ----------------
+// ---------------- Cities ----------------
+const SA_ORDER = ['makkah', 'jeddah', 'riyadh', 'madinah', 'dammam', 'khobar', 'dhahran', 'taif', 'jubail', 'ahsa', 'qatif', 'yanbu', 'abha', 'khamis', 'tabuk', 'neom', 'buraidah', 'unaizah', 'hail', 'jazan', 'najran', 'baha', 'alula', 'rabigh', 'kaec', 'thuwal', 'diriyah', 'kharj', 'arar', 'sakaka'];
+function citySelect(sel, value) {
+  const ar = getLang() === 'ar';
+  const name = (c) => (ar ? c.ar : c.en);
+  const sa = SA_ORDER.map(cityById).filter(Boolean);
+  const gcc = CITIES.filter((c) => c.cc !== 'sa');
+  fill(sel,
+    h('optgroup', { label: COUNTRY_NAMES.sa[ar ? 'ar' : 'en'] }, ...sa.map((c) => h('option', { value: c.id, text: name(c) }))),
+    h('optgroup', { label: t('gccCities') }, ...gcc.map((c) => h('option', { value: c.id, text: `${name(c)}, ${COUNTRY_NAMES[c.cc][ar ? 'ar' : 'en']}` }))),
+    h('optgroup', { label: t('ocOther') }, h('option', { value: '', text: t('remoteOnly') })));
+  sel.value = value ?? '';
+  if (sel.value !== (value ?? '')) sel.value = 'riyadh';
+}
+const lastLabel = (d) => t(`last${[1, 3, 7, 15, 30].includes(Number(d)) ? Number(d) : 15}`);
+const cityName = (id) => { const c = cityById(id); return c ? c[getLang() === 'ar' ? 'ar' : 'en'] : t('remoteOnly'); };
+
+// ---------------- First run ----------------
 function wzGo(step) {
   state.wzStep = step;
   $$('#wizard [data-step]').forEach((el) => { el.hidden = Number(el.dataset.step) !== step; });
   $$('[data-ob-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.obLang === getLang())));
-  if (step === 1) renderLocSelect();
+  if (step === 1) citySelect($('#wzLoc'), state.wzLocId ?? (cityIdOf(state.profile.city) || 'riyadh'));
   if (step === 3) {
     const p = state.profile;
     $('#wzName').value = p.name || ''; $('#wzPhone').value = p.phone || ''; $('#wzEmail').value = p.email || '';
@@ -219,35 +299,7 @@ function wzGo(step) {
 }
 function wzLabels() {
   if (state.wzFile) $('#wzCvLabel').textContent = state.wzFile.name;
-  if (state.wzStep === 1) renderLocSelect();
-}
-
-/** GCC location picker grouped by country (cities first, then "all of <country>"), plus Remote. */
-function renderLocSelect() {
-  const sel = $('#wzLoc');
-  if (!sel || !state.dict) return;
-  const ar = getLang() === 'ar';
-  const prev = sel.value || state.wzLocId || guessLocId(state.profile);
-  const locs = state.dict.locations;
-  const groups = [];
-  for (const l of locs) {
-    if (l.id === 'remote') continue;
-    let g = groups.find((x) => x.cc === l.cc);
-    if (!g) { g = { cc: l.cc, label: ar ? (locs.find((c) => c.cc === l.cc && (c.kind === 'country' || c.id === 'saudi'))?.ar || l.country) : l.country, items: [] }; groups.push(g); }
-    g.items.push(l);
-  }
-  const label = (l) => (l.kind === 'country' || l.id === 'saudi' ? t('ocAllOf', { c: ar ? l.ar : l.en }) : ar ? l.ar : l.en);
-  sel.replaceChildren(...groups.map((g) => h('optgroup', { label: g.label }, ...g.items.map((l) => h('option', { value: l.id, text: label(l) })))),
-    h('optgroup', { label: t('ocOther') }, h('option', { value: 'remote', text: ar ? 'عن بعد' : 'Remote' })));
-  sel.value = locs.some((l) => l.id === prev) ? prev : 'riyadh';
-}
-
-/** Map a parsed/typed city (Arabic or English) to a dictionary location id. */
-function guessLocId(p) {
-  const c = norm(p?.city || '');
-  if (!c || !state.dict) return '';
-  const hit = state.dict.locations.find((l) => l.id !== 'remote' && [l.en, l.ar].some((x) => { const n = norm(x); return n && (c === n || c.includes(n) || n.includes(c)); }));
-  return hit ? hit.id : '';
+  if (state.wzStep === 1) citySelect($('#wzLoc'), $('#wzLoc').value || state.wzLocId || 'riyadh');
 }
 
 const POPULAR = ['accountant', 'data_analyst', 'customer_service', 'sales', 'admin_assistant', 'hr', 'marketing', 'software_engineer', 'it_support', 'civil_engineer', 'nurse', 'teacher', 'business_analyst', 'graphic_design', 'logistics', 'management_trainee'];
@@ -256,15 +308,14 @@ function renderFamilies() {
   const scored = scoreFamilies(state.profile || {}, state.dict).slice(0, 4).map((x) => x.family.id);
   if (!state.wzFamilies.size) scored.slice(0, 2).forEach((id) => state.wzFamilies.add(id));
   const ids = [...new Set([...scored, ...POPULAR])].slice(0, 14);
-  $('#wzFamilies').replaceChildren(...ids.map((id) => {
+  fill($('#wzFamilies'), ...ids.map((id) => {
     const f = state.dict.families.find((x) => x.id === id);
     if (!f) return null;
-    const on = state.wzFamilies.has(id);
-    return h('button', { type: 'button', 'aria-pressed': String(on), dataset: { family: id }, text: ar ? f.ar[0] : f.en[0], onclick: (e) => {
+    return h('button', { type: 'button', 'aria-pressed': String(state.wzFamilies.has(id)), dataset: { family: id }, text: ar ? f.ar[0] : f.en[0], onclick: (e) => {
       if (state.wzFamilies.has(id)) state.wzFamilies.delete(id); else state.wzFamilies.add(id);
       e.currentTarget.setAttribute('aria-pressed', String(state.wzFamilies.has(id)));
     } });
-  }).filter(Boolean));
+  }));
 }
 
 async function finishWizard() {
@@ -272,17 +323,6 @@ async function finishWizard() {
   await save({ onboardingDone: true });
 }
 
-function familiesToKeywords() {
-  let n = 0;
-  for (const id of state.wzFamilies) {
-    const f = state.dict.families.find((x) => x.id === id);
-    if (!f) continue;
-    [...f.en.slice(0, 2), ...f.ar.slice(0, 2)].forEach((term) => { if (addKeyword(term, 'dictionary', true)) n++; });
-  }
-  return n;
-}
-
-/** Choosing a CV file parses it right away (on this device) so the location can be pre-selected from the CV. */
 function onWizardCv(file) {
   if (!file) return;
   state.wzFile = file;
@@ -290,7 +330,7 @@ function onWizardCv(file) {
   $('#wzDrop').classList.add('done');
   status('#wzGoStatus', '');
   state.wzParse = handleCvFile(file, '#wzCvStatus').then((ok) => {
-    if (ok && !state.wzLocTouched) { const id = guessLocId(state.profile); if (id) { $('#wzLoc').value = id; state.wzLocId = id; } }
+    if (ok && !state.wzLocTouched) { const id = cityIdOf(state.profile.city); if (id) { $('#wzLoc').value = id; state.wzLocId = id; } }
     if (!ok) { $('#wzDrop').classList.remove('done'); state.wzFile = null; $('#wzCvLabel').textContent = t('ocCvDrop'); }
     return ok;
   });
@@ -299,79 +339,61 @@ function onWizardCv(file) {
 function stage(name, st, note = '') {
   const li = $(`#wzProgress [data-stage="${name}"]`);
   if (!li) return;
-  li.dataset.state = st; // pending | active | done | error
+  li.dataset.state = st;
   li.querySelector('small').textContent = note;
 }
 
-/**
- * THE one click: parse the CV (if still running) → build bilingual keywords → fetch public company boards → rank for the
- * chosen location (widening to the country + remote when the city alone has few matches) → open the results.
- */
+/** The one click: CV → keywords → every source → strict ranking for the chosen city → results (+ short tour). */
 async function runOneClick({ fromManual = false } = {}) {
   if (state.ocRunning) return;
-  const locId = fromManual ? (state.wzLocId || $('#wzLoc').value || 'riyadh') : $('#wzLoc').value;
-  const loc = allLocations().find((l) => l.id === locId);
+  const cityId = fromManual ? (state.wzLocId ?? $('#wzLoc').value) : $('#wzLoc').value;
   if (!fromManual && !state.wzFile && !state.wzParse) { status('#wzGoStatus', t('ocNeedCv'), 'err'); $('#wzDrop').focus(); return; }
   state.ocRunning = true;
-  state.wzLocId = locId;
+  state.wzLocId = cityId;
   $('#wzRetry').hidden = true; $('#wzBack').hidden = true; status('#wzRunStatus', '');
   ['cv', 'kw', 'fetch', 'rank'].forEach((x) => stage(x, 'pending'));
   wzGo(2);
   try {
-    // 1) CV
     if (fromManual) stage('cv', 'done', t('ocSkipped'));
     else {
       stage('cv', 'active');
       const ok = await state.wzParse;
       if (!ok) { stage('cv', 'error'); throw Object.assign(new Error($('#wzCvStatus').textContent || t('ocCvFail')), { stage: 'cv' }); }
-      stage('cv', 'done', [state.profile.name, state.profile.degree].filter(Boolean).join(' · '));
+      stage('cv', 'done', [state.profile.name, state.profile.degree].filter(Boolean).join(' · ').slice(0, 80));
     }
-    // 2) keywords (EN + AR from the CV titles/skills/major, or from the chosen job types)
     stage('kw', 'active');
     state.keywords.forEach((k) => { k.on = false; });
-    if (fromManual) familiesToKeywords();
     const p = state.profile;
+    if (fromManual) {
+      for (const id of state.wzFamilies) {
+        const f = state.dict.families.find((x) => x.id === id);
+        [...(f?.en.slice(0, 3) || []), ...(f?.ar.slice(0, 2) || [])].forEach((term) => { if (!addKeyword(term, 'dictionary', true)) { const k = state.keywords.find((x) => norm(x.term) === norm(term)); if (k) k.on = true; } });
+      }
+    }
     if (p.skills?.length || p.titles?.length || p.degree) {
       const { keywords } = expandKeywords(p, state.dict);
-      keywords.forEach((k, i) => { const ex = state.keywords.find((x) => norm(x.term) === norm(k.term)); if (ex) { if (i < 10) ex.on = true; } else addKeyword(k.term, k.source === 'cv' ? 'cv' : k.source, i < 10); });
+      keywords.forEach((k, i) => { const ex = state.keywords.find((x) => norm(x.term) === norm(k.term)); if (ex) { if (i < 16) ex.on = true; } else addKeyword(k.term, k.source === 'cv' ? 'cv' : k.source, i < 16); });
     }
-    if (fromManual) for (const id of state.wzFamilies) { const f = state.dict.families.find((x) => x.id === id); [...(f?.en.slice(0, 2) || []), ...(f?.ar.slice(0, 2) || [])].forEach((term) => { const k = state.keywords.find((x) => norm(x.term) === norm(term)); if (k) k.on = true; }); }
     if (!activeKeywords().length) { stage('kw', 'error'); throw Object.assign(new Error(t('ocNoKeywords')), { stage: 'kw' }); }
     await saveKeywords();
     const act = activeKeywords();
     stage('kw', 'done', t('ocKwDone', { n: act.length, ex: act.slice(0, 3).map((k) => k.term).join(' · ') }));
-    // location + profile city
-    const country = countryOf(loc, allLocations());
-    state.locations = [...new Set([loc?.id, country?.id, 'remote'].filter(Boolean))];
-    await save({ locations: state.locations });
-    const ar = getLang() === 'ar';
-    if (loc && loc.id !== 'remote' && loc.kind !== 'country' && loc.id !== 'saudi') {
-      const patch = { city: state.profile.city || (ar ? loc.ar : loc.en) };
-      if (!state.profile.country && country) patch.country = country.en;
-      await saveProfile({ ...state.profile, ...patch }, true);
-    }
-    renderLocations(); renderProfile();
-    // 3) fetch
+    const c = cityById(cityId);
+    // first run: the career level comes from the CV (a recent graduate sees entry roles, not senior ones)
+    await saveSearch({ cityId: cityId || '', remote: true, level: state.search.levelSetByUser ? state.search.level : defaultLevel(p) });
+    if (c && !state.profile.city) await saveProfile({ ...state.profile, city: getLang() === 'ar' ? c.ar : c.en, country: state.profile.country || COUNTRY_NAMES[c.cc].en }, true);
+    renderProfile();
     stage('fetch', 'active');
     if (!navigator.onLine) { stage('fetch', 'error'); throw Object.assign(new Error(t('offline')), { stage: 'fetch' }); }
-    const res = await fetchAllBoards(selectedLocations(), (d, total) => stage('fetch', 'active', t('ocFetchProgress', { done: d, total })));
-    const ok = res.filter((r) => !r.error).length;
-    if (!ok) { stage('fetch', 'error'); throw Object.assign(new Error(t('ocFetchFail')), { stage: 'fetch' }); }
-    stage('fetch', 'done', t('ocFetchDone', { n: state.rawJobs.length, b: ok }));
-    // 4) rank for the chosen location
-    stage('rank', 'active');
-    const r = rankForLocation(state.rawJobs, loc, { keywords: activeKeywords(), skills: state.profile.skills || [] }, allLocations());
-    state.oneClick = { locId: loc?.id || '', widened: r.widened, at: new Date().toISOString() };
-    state.jobsCache = { at: new Date().toISOString(), errors: res.length - ok, ranked: r.ranked.slice(0, 200).map(({ snippet, ...rest }) => rest), oneClick: state.oneClick };
-    await save({ jobsCache: state.jobsCache });
+    const r = await doSearch({ onStage: (msg) => stage('fetch', 'active', msg) });
+    if (!r || (!r.raw.length && !r.answered)) { stage('fetch', 'error'); throw Object.assign(new Error(t('ocFetchFail')), { stage: 'fetch' }); }
+    stage('fetch', 'done', t('ocFetchDone', { n: r.raw.length }));
     stage('rank', 'done', t('results', { n: r.ranked.length }));
     await finishWizard();
     state.ocRunning = false;
-    await new Promise((x) => setTimeout(x, 350));
-    showView('home');
-    showSimpleSub('jobs');
-    renderSimpleJobs();
-    renderJobs();
+    await new Promise((x) => setTimeout(x, 300));
+    switchTab('jobs');
+    if (!state.tourDone) setTimeout(() => startTour(), 400);
   } catch (e) {
     console.warn('[Wazifati] one-click stopped:', e && e.message);
     status('#wzRunStatus', e.message || String(e), 'err');
@@ -383,7 +405,7 @@ async function runOneClick({ fromManual = false } = {}) {
 }
 
 // ---------------- Profile ----------------
-const PROFILE_FIELDS = ['name', 'firstName', 'lastName', 'email', 'phone', 'city', 'country', 'nationality', 'idType', 'noticePeriod', 'expectedSalary', 'relocate', 'gender', 'university', 'degree', 'graduationYear', 'gpa', 'summary', 'coverLetter'];
+const PROFILE_FIELDS = ['name', 'firstName', 'lastName', 'email', 'phone', 'city', 'country', 'nationality', 'idType', 'noticePeriod', 'expectedSalary', 'relocate', 'university', 'degree', 'graduationYear', 'gpa', 'summary', 'coverLetter'];
 
 function renderProfile() {
   const f = $('#profileForm');
@@ -395,10 +417,23 @@ function renderProfile() {
   f.elements.skills.value = (p.skills || []).join(', ');
   f.elements.experience.value = (p.experience || []).join('\n');
   f.elements.education.value = (p.education || []).join('\n');
-  const dl = $('#cityList');
-  dl.replaceChildren(...state.dict.locations.filter((l) => l.id !== 'remote').map((l) => h('option', { value: getLang() === 'ar' ? l.ar : l.en })));
+  fill($('#cityList'), ...CITIES.map((c) => h('option', { value: getLang() === 'ar' ? c.ar : c.en })));
   renderCompleteness();
   $('#cvName').textContent = p.cvFileName || t('cvTitle');
+  renderGender();
+}
+
+function renderGender() {
+  const g = state.profile.gender || (state.profile.genderAuto === 'f' ? 'female' : state.profile.genderAuto === 'm' ? 'male' : '');
+  $$('#genderSeg [data-gender]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gender === g)));
+  $('#genderNote').textContent = state.profile.gender ? '' : state.profile.genderAuto ? t('genderAuto') : '';
+}
+
+async function setUserGender(value) {
+  await saveProfile({ ...state.profile, gender: value }, true);
+  setGender(gender());
+  renderAll();
+  toast(t('saved'));
 }
 
 function readProfileForm() {
@@ -410,10 +445,7 @@ function readProfileForm() {
   p.skills = f.elements.skills.value.split(/[,،\n]+/).map((s) => s.trim()).filter(Boolean);
   p.experience = f.elements.experience.value.split('\n').map((s) => s.trim()).filter(Boolean);
   p.education = f.elements.education.value.split('\n').map((s) => s.trim()).filter(Boolean);
-  if (p.name && !p.firstName && !p.lastName) {
-    const parts = p.name.split(/\s+/);
-    p.firstName = parts[0]; p.lastName = parts.slice(1).join(' ');
-  }
+  if (p.name && !p.firstName && !p.lastName) { const parts = p.name.split(/\s+/); p.firstName = parts[0]; p.lastName = parts.slice(1).join(' '); }
   return p;
 }
 
@@ -421,7 +453,6 @@ function completeness(p) {
   const checks = [p.name, p.email, p.phone, p.city, p.degree, p.graduationYear, (p.skills || []).length, p.links?.linkedin, p.nationality, p.idType, p.noticePeriod, p.expectedSalary, p.coverLetter];
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
-
 function renderCompleteness() {
   const n = completeness(state.profile);
   $('#completeness').textContent = t('completeness', { n });
@@ -429,10 +460,21 @@ function renderCompleteness() {
 }
 
 async function saveProfile(p, quiet) {
+  if (!p.gender) { const d = detectGender(p, state.cvText || ''); p.genderAuto = d.gender; p.genderConfidence = d.confidence; }
   state.profile = p;
   await save({ profile: p });
+  setGender(gender());
   renderCompleteness();
   if (!quiet) { status('#profileSaved', t('saved'), 'ok'); setTimeout(() => status('#profileSaved', ''), 2000); }
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
 }
 
 async function handleCvFile(file, statusSel = '#cvStatus') {
@@ -440,36 +482,42 @@ async function handleCvFile(file, statusSel = '#cvStatus') {
   status(statusSel, t('cvParsing'));
   try {
     const text = await extractTextFromFile(file);
-    if (!text || text.trim().length < 20) throw new Error(getLang() === 'ar' ? 'لم نجد نصًا (قد يكون الملف صورة ممسوحة)' : 'no text found (the file may be a scanned image)');
+    if (!text || text.trim().length < 20) throw new Error(t('cvNoText'));
+    state.cvText = text;
     const parsed = parseCvText(text, state.dict);
     const uni = (parsed.education || []).find((l) => /university|college|institute|جامعة|كلية|معهد/i.test(l));
     const merged = { ...state.profile };
     let n = 0;
     for (const [k, v] of Object.entries(parsed)) {
-      if (k === 'links') {
-        merged.links = { ...(merged.links || {}) };
-        for (const [lk, lv] of Object.entries(v)) if (lv) { merged.links[lk] = lv; n++; }
-      } else if (Array.isArray(v) ? v.length : v) { merged[k] = v; if (['name', 'email', 'phone', 'city', 'nationality', 'degree', 'graduationYear', 'gpa', 'skills', 'experience', 'education', 'titles'].includes(k)) n++; }
+      if (k === 'links') { merged.links = { ...(merged.links || {}) }; for (const [lk, lv] of Object.entries(v)) if (lv) { merged.links[lk] = lv; n++; } }
+      else if (Array.isArray(v) ? v.length : v) { merged[k] = v; if (['name', 'email', 'phone', 'city', 'nationality', 'degree', 'graduationYear', 'gpa', 'skills', 'experience', 'education', 'titles'].includes(k)) n++; }
     }
+    if (merged.skills) merged.skills = merged.skills.filter((s) => !/[:：]/.test(s));
     if (uni && !state.profile.university) merged.university = uni.split(/[,،|–-]/).find((s) => /university|college|institute|جامعة|كلية|معهد/i.test(s))?.trim() || uni;
-    if (!merged.country && /riyadh|jeddah|dammam|khobar|dhahran|makkah|madinah|taif|abha|tabuk|jubail|yanbu|qassim|hail|najran|jazan|al ahsa|buraidah|qatif/i.test(merged.city || '')) merged.country = 'Saudi Arabia';
+    const cid = cityIdOf(merged.city || '');
+    if (!merged.country && cid) merged.country = COUNTRY_NAMES[cityById(cid).cc].en;
     merged.cvFileName = file.name;
     merged.cvParsedAt = new Date().toISOString();
+    if (!merged.gender) { const d = detectGender(merged, text); merged.genderAuto = d.gender; merged.genderConfidence = d.confidence; }
+    setGender(merged.gender === 'female' ? 'f' : merged.gender === 'male' ? 'm' : merged.genderAuto);
     if (!merged.coverLetter) merged.coverLetter = defaultCoverLetter(merged, parsed.lang === 'ar' ? 'ar' : getLang());
-    await saveProfile(merged, true);
-    renderProfile();
+    // keep the file itself on this device so it can be attached to emails sent from Gmail
+    if (file.size <= 4 * 1024 * 1024) { try { await save({ cvFile: { name: file.name, type: file.type || 'application/pdf', base64: await fileToBase64(file), size: file.size, savedAt: new Date().toISOString() } }); } catch (_) { /* attachment is optional */ } }
+    state.profile = merged;
+    await save({ profile: merged });
+    renderProfile(); renderHome();
     status(statusSel, t('cvParsed', { n }), 'ok');
     if (!state.keywords.length && statusSel === '#cvStatus') suggestKeywords(true);
     return true;
   } catch (e) {
     console.warn('[Wazifati] CV parse failed', e);
-    status(statusSel, t('cvError', { e: e.message || e }), 'err');
+    status(statusSel, t('cvError'), 'err');
     return false;
   }
 }
 
-// ---------------- Keywords & locations ----------------
-async function saveKeywords() { await save({ keywords: state.keywords }); renderKeywords(); renderJobsControls(); }
+// ---------------- Keywords ----------------
+async function saveKeywords() { await save({ keywords: state.keywords }); renderKeywords(); renderSitesControls(); }
 
 function addKeyword(term, source = 'manual', on = true) {
   const k = norm(term);
@@ -480,20 +528,19 @@ function addKeyword(term, source = 'manual', on = true) {
 
 function suggestKeywords(quiet) {
   const p = state.profile;
-  if (!p || (!p.skills?.length && !p.titles?.length && !p.degree)) { status('#kwStatus', t('kwEmpty'), 'err'); return; }
+  if (!p || (!p.skills?.length && !p.titles?.length && !p.degree)) { status('#kwStatus', t('kwEmpty')); return; }
   const { keywords } = expandKeywords(p, state.dict);
   let n = 0;
-  keywords.forEach((k, i) => { if (addKeyword(k.term, k.source === 'cv' ? 'cv' : k.source, i < 10)) n++; });
+  keywords.forEach((k, i) => { if (addKeyword(k.term, k.source === 'cv' ? 'cv' : k.source, i < 12)) n++; });
   saveKeywords();
   if (!quiet) status('#kwStatus', t('kwSuggested', { n }), 'ok');
 }
 
 const SRC_LABEL = { cv: 'srcCv', dictionary: 'srcDictionary', graduate: 'srcGraduate', ai: 'srcAi', manual: 'srcManual' };
-
 function renderKeywords() {
   const box = $('#kwChips');
-  if (!state.keywords.length) { box.replaceChildren(h('p', { class: 'subtle', text: t('kwEmpty') })); return; }
-  box.replaceChildren(...state.keywords.map((k, i) => h('span', { class: `chip${k.on ? ' on' : ''}`, role: 'button', tabindex: '0', 'aria-pressed': String(!!k.on), dir: 'auto', title: t(SRC_LABEL[k.source] || 'srcManual'),
+  if (!state.keywords.length) { fill(box, h('p', { class: 'subtle', text: t('kwEmpty') })); return; }
+  fill(box, ...state.keywords.map((k, i) => h('span', { class: `chip${k.on ? ' on' : ''}`, role: 'button', tabindex: '0', 'aria-pressed': String(!!k.on), dir: 'auto', title: t(SRC_LABEL[k.source] || 'srcManual'),
     onclick: (e) => { if (e.target.closest('.x')) return; k.on = !k.on; saveKeywords(); },
     onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); k.on = !k.on; saveKeywords(); } } },
   k.term,
@@ -505,191 +552,222 @@ function showSynonyms(term) {
   const box = $('#kwSyn');
   if (!syn.length) { box.hidden = true; return; }
   box.hidden = false;
-  box.replaceChildren(h('span', { text: t('kwSynonyms') }), ...syn.map((s) => h('button', { type: 'button', class: 'ghost', dir: 'auto', text: `+ ${s}`, onclick: (e) => { addKeyword(s, 'dictionary'); e.target.remove(); saveKeywords(); } })));
+  fill(box, h('span', { text: t('kwSynonyms') }), ...syn.map((s) => h('button', { type: 'button', class: 'ghost small', dir: 'auto', text: `+ ${s}`, onclick: (e) => { addKeyword(s, 'dictionary'); e.currentTarget.remove(); saveKeywords(); } })));
 }
 
-function allLocations() {
-  const custom = (state.settings.customLocations || []);
-  return [...state.dict.locations, ...custom];
-}
-function selectedLocations() {
-  const all = allLocations();
-  return state.locations.map((id) => all.find((l) => l.id === id)).filter(Boolean);
-}
-
-function renderLocations() {
-  const ar = getLang() === 'ar';
-  $('#locChips').replaceChildren(...allLocations().map((l) => {
-    const on = state.locations.includes(l.id);
-    return h('button', { type: 'button', class: `chip${on ? ' on' : ''}`, 'aria-pressed': String(on), text: ar ? l.ar : l.en, onclick: async () => {
-      state.locations = on ? state.locations.filter((x) => x !== l.id) : [...state.locations, l.id];
-      await save({ locations: state.locations });
-      renderLocations(); renderJobsControls();
-    } });
-  }));
-}
-
-// ---------------- Jobs ----------------
 function activeKeywords() { return state.keywords.filter((k) => k.on); }
-
 function activeBoards() {
   const removed = new Set(state.removedBoards);
   return [...state.starterBoards.filter((b) => !removed.has(`${b.provider}:${b.token}`)), ...state.customBoards];
 }
 
-function renderJobsControls() {
-  const ar = getLang() === 'ar';
-  const kws = activeKeywords().length ? activeKeywords() : state.keywords;
-  const ks = $('#sKeyword');
-  const prevK = ks.value;
-  ks.replaceChildren(...(kws.length ? kws.map((k) => h('option', { value: k.term, text: k.term })) : [h('option', { value: '', text: t('kwEmpty') })]));
-  if (prevK && kws.some((k) => k.term === prevK)) ks.value = prevK;
-  const ls = $('#sLocation');
-  const prevL = ls.value;
-  const sel = selectedLocations();
-  const locs = [...sel, ...allLocations().filter((l) => !sel.includes(l))];
-  ls.replaceChildren(...locs.map((l) => h('option', { value: l.id, text: ar ? l.ar : l.en })));
-  if (prevL) ls.value = prevL;
-  $('#boardButtons').replaceChildren(...Object.keys(BOARD_LABELS).map((key) => h('button', { type: 'button', dataset: { board: key }, text: BOARD_LABELS[key], onclick: () => openBoardSearch(key) })));
-  $('#liveHint').textContent = t('liveHint', { n: activeBoards().length });
+// ---------------- Search ----------------
+function renderFilters() {
+  const s = state.search;
+  citySelect($('#fCity'), s.cityId || '');
+  $('#fDays').value = String(s.days || 15);
+  if (!$('#fDays').value) $('#fDays').value = '15';
+  $('#fLevel').value = s.level || 'any';
+  $('#fNearby').checked = !!s.nearby;
+  $('#fRemote').checked = s.remote !== false;
+  $('#fExclude').value = (s.exclude || []).join(', ');
+  $('#fSrcBoards').checked = s.sources.boards !== false;
+  $('#fSrcLinkedin').checked = s.sources.linkedin !== false;
+  $('#fSrcRemote').checked = s.sources.remoteApis !== false;
+  $('#fSrcWeb').checked = s.sources.web !== false;
+  const c = cityById(s.cityId);
+  $('#fNearbyLabel').textContent = c && c.near.length ? t('fNearbyCities', { list: c.near.slice(0, 3).map(cityName).join(getLang() === 'ar' ? '، ' : ', ') }) : t('fNearby');
+  $('#fNearby').disabled = !(c && c.near.length);
+  const custom = s.nearby || s.days !== 15 || (s.exclude || []).length || s.remote === false || Object.values(s.sources).some((v) => v === false);
+  $('#filterDot').hidden = !custom;
+  renderSitesControls();
 }
 
-async function openBoardSearch(key) {
-  const kw = $('#sKeyword').value;
-  if (!kw) { status('#searchStatus', t('kwEmpty'), 'err'); return; }
-  const loc = allLocations().find((l) => l.id === $('#sLocation').value);
-  const urls = buildSearchUrls(kw, loc, toEnglish(kw, state.dict));
-  if (key === 'jadarat') {
-    // Start the copy inside the click (user gesture) but never block opening the tab on it.
-    try { navigator.clipboard.writeText(kw).catch(() => {}); } catch (_) { /* clipboard unavailable */ }
-    status('#searchStatus', t('jadaratCopied'), 'ok');
-  } else status('#searchStatus', '');
-  openTab(urls[key]);
+function readFilters() {
+  return {
+    cityId: $('#fCity').value, days: Number($('#fDays').value) || 15, level: $('#fLevel').value, levelSetByUser: $('#fLevel').value !== state.search.level || !!state.search.levelSetByUser, nearby: $('#fNearby').checked, remote: $('#fRemote').checked,
+    exclude: $('#fExclude').value.split(/[,،]+/).map((x) => x.trim()).filter(Boolean),
+    sources: { boards: $('#fSrcBoards').checked, linkedin: $('#fSrcLinkedin').checked, remoteApis: $('#fSrcRemote').checked, web: $('#fSrcWeb').checked },
+  };
 }
 
-function jobScoreClass(s) { return s >= 60 ? '' : s >= 40 ? ' mid' : ' low'; }
-
-function currentRanked() {
-  if (!state.rawJobs) return (state.jobsCache && state.jobsCache.ranked) || [];
-  const skills = state.profile.skills || [];
-  return filterAndRank(state.rawJobs, { keywords: activeKeywords(), skills, locations: selectedLocations() });
+function toggleFilters(open) {
+  const show = open ?? $('#filters').hidden;
+  $('#filters').hidden = !show;
+  $('#filterBtn').setAttribute('aria-expanded', String(show));
 }
+
+/** Ask the service worker to run the web search dorks in a background window. */
+async function dorkRunner(queries) {
+  const r = await chrome.runtime.sendMessage({ type: 'web-search', queries, gapMs: state.settings.webGapMs });
+  return (r && r.runs) || [];
+}
+
+/** Search every source for the current filters; renders as results arrive. Returns the runSearch result (or null). */
+async function doSearch({ onStage } = {}) {
+  if (state.fetching) return null;
+  if (!navigator.onLine) { status('#jobsStatus', t('offline')); return null; }
+  state.fetching = true;
+  const st = (m) => { status('#jobsStatus', m); onStage && onStage(m); };
+  $('#sjSkeleton').hidden = !!$('#jobsList .jrow');
+  if (!$('#jobsList .jrow')) fill($('#jobsList'));
+  $('#sjRefresh').disabled = true;
+  $('#bigFind').disabled = true;
+  const prog = { boards: [0, 0], linkedin: [0, 0] };
+  try {
+    const s = state.search;
+    const r = await runSearch({
+      boards: activeBoards(), cityId: s.cityId, nearby: s.nearby, remote: s.remote !== false, remoteScope: s.remoteScope || 'any', days: s.days || 15,
+      keywords: activeKeywords(), skills: state.profile.skills || [], exclude: s.exclude || [], level: s.level || 'any', sources: s.sources,
+      dorkRunner: s.sources.web !== false ? dorkRunner : null, boardCache: state.boardCache, linkedinGapMs: state.settings.liGapMs,
+      onProgress: ({ stage: stg, done, total }) => {
+        if (prog[stg]) prog[stg] = [done, total];
+        st(t('searchingProgress', { a: prog.boards[0], b: prog.boards[1] || '…', c: prog.linkedin[0], d: prog.linkedin[1] || '…' }));
+      },
+    });
+    state.raw = r.raw;
+    state.results = r.ranked;
+    // how many more the "nearby" switch would add, from what we already have
+    let nearbyExtra = 0;
+    const c = cityById(s.cityId);
+    if (c && c.near.length && !s.nearby) nearbyExtra = rankForCity(r.raw, { cityId: s.cityId, nearby: true, remote: false, days: s.days, keywords: activeKeywords(), skills: state.profile.skills || [], exclude: s.exclude, level: s.level }).ranked.filter((j) => j.match.where === 'nearby').length;
+    state.jobsCache = { at: new Date().toISOString(), cityId: s.cityId, ranked: r.ranked.slice(0, 300).map(({ snippet, ...rest }) => ({ ...rest, snippet: (snippet || '').slice(0, 300) })), bySource: r.bySource, nearbyExtra, web: r.web };
+    await save({ jobsCache: state.jobsCache, alertNew: [] });
+    state.alertNew = [];
+    return r;
+  } catch (e) {
+    console.warn('[Wazifati] search failed', e);
+    return null;
+  } finally {
+    state.fetching = false;
+    $('#sjSkeleton').hidden = true;
+    $('#sjRefresh').disabled = false;
+    $('#bigFind').disabled = false;
+    renderJobs();
+    renderHome();
+  }
+}
+
+function currentResults() { return state.results || state.jobsCache?.ranked || []; }
 
 function renderJobs() {
   const list = $('#jobsList');
-  let ranked = currentRanked();
-  if ($('#hideSenior').checked) ranked = ranked.filter((j) => !j.match?.senior);
+  let ranked = currentResults();
   const q = norm($('#jobsFilter').value);
   if (q) ranked = ranked.filter((j) => norm(`${j.title} ${j.company} ${j.location}`).includes(q));
-  $('#jobsFilter').hidden = !(state.rawJobs || state.jobsCache);
-  if (!state.rawJobs && !state.jobsCache) { list.replaceChildren(); return; }
-  if (!state.fetching) {
-    const errs = state.jobsCache?.errors || 0;
-    status('#jobsStatus', ranked.length ? [t('results', { n: ranked.length }), state.jobsCache?.at ? fmtDate(state.jobsCache.at) : '', errs ? t('fetchErrors', { n: errs }) : ''].filter(Boolean).join(' · ') : '', '');
+  const has = !!(state.results || state.jobsCache);
+  $('#jobsFilter').hidden = !has || currentResults().length < 8;
+  const s = state.search;
+  const where = [cityName(s.cityId), s.nearby ? t('withNearby') : '', s.remote !== false && s.cityId ? t('plusRemote') : ''].filter(Boolean).join(' ');
+  $('#jobsWhere').textContent = has ? `${where} · ${lastLabel(s.days)}` : '';
+  const extra = state.jobsCache?.nearbyExtra || 0;
+  $('#nearbyHint').hidden = !(has && extra && !s.nearby);
+  if (extra) $('#nearbyHint').textContent = t('nearbyMore', { n: extra, list: (cityById(s.cityId)?.near || []).slice(0, 2).map(cityName).join(getLang() === 'ar' ? ' و' : ' & ') });
+  if (state.fetching) { if (!ranked.length) return; }
+  else status('#jobsStatus', has ? t('results', { n: ranked.length }) : '');
+  if (!has && !state.fetching) { fill(list, emptyState('search', t('noSearchYet'), { text: t('fetchJobs'), onclick: () => doSearch() })); return; }
+  if (!ranked.length && !state.fetching) {
+    fill(list, emptyState('search', t('noResults'), extra && !s.nearby ? { text: t('fNearby'), onclick: async () => { await saveSearch({ nearby: true }); renderFilters(); doSearch(); } } : { text: t('filters'), onclick: () => toggleFilters(true) }));
+    return;
   }
-  if (!ranked.length && !state.fetching) { list.replaceChildren(emptyState('search', t('noResults'), { text: t('tabKeywords'), onclick: () => switchTab('keywords') })); return; }
-  list.replaceChildren(...ranked.slice(0, 150).map((j) => jobRow(j, 'jobs')));
+  const isNew = new Set(state.alertNew || []);
+  fill(list, ...ranked.slice(0, 200).map((j) => jobRow(j, 'jobs', isNew.has(j.id || j.url))));
 }
 
-/**
- * One compact job row: title, company · city and a match pill. Clicking the row opens the job page (primary action
- * "Prepare application" lives there); quiet icon actions (save, open) appear on hover/focus and stay visible on touch.
- */
-function jobRow(j, from) {
+/** Job row: title + match, company · place, source · posted. Quiet save/open icons. */
+function jobRow(j, from, isNew = false) {
   const tracked = isTracked(state.tracker, j.url);
   const s = j.match?.score ?? 0;
-  const save = h('button', { type: 'button', class: 'icon sm save-btn', 'aria-pressed': String(tracked), 'aria-label': `${tracked ? t('savedTracker') : t('saveTracker')} – ${j.title}`, title: tracked ? t('savedTracker') : t('saveTracker'),
+  const lang = getLang();
+  const src = j.source === 'social' ? t('hiringPost') : SOURCE_LABELS[j.source] || j.source || '';
+  const save = h('button', { type: 'button', class: 'icon sm save-btn', 'aria-pressed': String(tracked), 'aria-label': `${tracked ? t('savedTracker') : t('saveTracker')}: ${j.title}`, title: tracked ? t('savedTracker') : t('saveTracker'),
     onclick: (e) => { e.stopPropagation(); saveJobToTracker(j, e.currentTarget); } }, icon('bookmark', 16));
-  return h('li', { class: 'card jrow' },
+  return h('li', { class: `card jrow${isNew ? ' is-new' : ''}` },
     h('button', { type: 'button', class: 'jrow-main', onclick: () => openJob(j, from) },
       h('span', { class: 'title' }, h('span', { class: 't', dir: 'auto', text: j.title }), h('span', { class: `score${jobScoreClass(s)}`, title: t('match'), text: `${s}%` })),
-      h('span', { class: 'meta', dir: 'auto', text: [j.company, shortLoc(j.location)].filter(Boolean).join(' · ') })),
+      h('span', { class: 'meta', dir: 'auto', text: [j.company, displayLocation(j.location, lang, { remote: j.match?.where === 'remote' })].filter(Boolean).join(' · ') }),
+      h('span', { class: 'src' }, isNew ? h('span', { class: 'new', text: t('newTag') }) : null, [src, ago(j.date), j.salary ? t('salaryShort') : ''].filter(Boolean).join(' · '))),
     h('div', { class: 'jrow-actions' }, save,
-      h('button', { type: 'button', class: 'icon sm open-btn', 'aria-label': `${t('open')} – ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 16))));
+      h('button', { type: 'button', class: 'icon sm open-btn', 'aria-label': `${t('open')}: ${j.title}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 16))));
 }
-
-/** "Riyadh, Riyadh Province, Saudi Arabia" → "Riyadh, Saudi Arabia" (keeps rows on one line). */
-function shortLoc(loc) {
-  const parts = String(loc || '').split(/\s*,\s*/).filter(Boolean);
-  return parts.length > 2 ? `${parts[0]}, ${parts[parts.length - 1]}` : parts.join(', ');
-}
+function jobScoreClass(s) { return s >= 60 ? '' : s >= 40 ? ' mid' : ' low'; }
 
 async function saveJobToTracker(job, btn) {
+  const dup = findDuplicate(state.tracker, job);
   const r = addJob(state.tracker, job);
   if (!r.added) { toast(t('trDuplicate')); if (btn) btn.setAttribute('aria-pressed', 'true'); return; }
   state.tracker = r.list;
   await save({ tracker: state.tracker });
   if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.title = t('savedTracker'); }
-  toast(t('trAdded'));
+  toast(dup ? t('dupSaved', { d: fmtDate(dup.appliedAt || dup.savedAt) }) : t('trAdded'));
   renderHome();
   renderOutreachJobs();
 }
 
-/** Fetch every active board for these locations (30-minute per-board cache); sets state.rawJobs. */
-async function fetchAllBoards(locations, onProgress) {
-  const plan = planFetches(activeBoards(), locations);
-  // Re-use boards fetched in the last 30 minutes (polite to the public APIs, faster for the user).
-  const key = (b) => `${b.provider}:${b.token}:${b.opts?.country || ''}`;
-  const fresh = Date.now() - 30 * 60 * 1000;
-  const isFresh = (b) => (state.boardCache.get(key(b))?.at || 0) > fresh;
-  const cached = plan.filter(isFresh).map((b) => state.boardCache.get(key(b)).result);
-  const todo = plan.filter((b) => !isFresh(b));
-  onProgress && onProgress(cached.length, plan.length);
-  const got = await fetchBoards(todo, { concurrency: 6, onProgress: (d) => onProgress && onProgress(d + cached.length, plan.length) });
-  got.forEach((r, i) => { if (!r.error) state.boardCache.set(key(todo[i]), { at: Date.now(), result: r }); });
-  const res = [...cached, ...got];
-  state.rawJobs = res.flatMap((r) => r.jobs);
-  return res;
+// ---------------- Sites + boards ----------------
+function renderSitesControls() {
+  const ar = getLang() === 'ar';
+  const kws = activeKeywords().length ? activeKeywords() : state.keywords;
+  const ks = $('#sKeyword');
+  const prevK = ks.value;
+  fill(ks, ...(kws.length ? kws.map((k) => h('option', { value: k.term, text: k.term })) : [h('option', { value: '', text: t('kwEmpty') })]));
+  if (prevK && kws.some((k) => k.term === prevK)) ks.value = prevK;
+  const ls = $('#sLocation');
+  const prevL = ls.value || state.search.cityId || 'riyadh';
+  fill(ls, ...CITIES.map((c) => h('option', { value: c.id, text: ar ? c.ar : c.en })));
+  ls.value = cityById(prevL) ? prevL : 'riyadh';
+  fill($('#boardButtons'), ...Object.keys(BOARD_LABELS).map((key) => h('button', { type: 'button', class: 'small', dataset: { board: key }, text: BOARD_LABELS[key], onclick: () => openBoardSearch(key) })));
 }
 
-async function doFetchJobs() {
-  if (state.fetching) return;
-  const st = (m, k) => ['#jobsStatus', '#sjStatus'].forEach((x) => status(x, m, k));
-  if (!navigator.onLine) { st(t('offline'), 'err'); return; }
-  state.fetching = true;
-  $('#fetchJobs').disabled = true;
-  $('#bigFind').disabled = true;
-  $('#sjList').querySelectorAll('.empty').forEach((x) => x.remove());
-  $('#sjSkeleton').hidden = !!$('#sjList .card');
-  $('#sjRefresh').disabled = true;
-  try {
-    const res = await fetchAllBoards(selectedLocations(), (d, total) => st(t('fetching', { done: d, total })));
-    const errors = res.filter((r) => r.error).length;
-    state.fetching = false;
-    if (errors === res.length && res.length) throw new Error(t('ocFetchFail'));
-    const ranked = currentRanked();
-    state.jobsCache = { at: new Date().toISOString(), errors, ranked: ranked.slice(0, 200).map(({ snippet, ...rest }) => rest), oneClick: state.oneClick || null };
-    await save({ jobsCache: state.jobsCache });
-  } catch (e) {
-    state.fetching = false;
-    state.fetchError = e.message;
-  } finally {
-    state.fetching = false;
-    $('#fetchJobs').disabled = false;
-    $('#bigFind').disabled = false;
-    $('#sjSkeleton').hidden = true;
-    $('#sjRefresh').disabled = false;
-    renderJobs();
-    renderSimpleJobs();
-    if (state.fetchError) { st(t('errGeneric', { e: state.fetchError }), 'err'); state.fetchError = ''; }
-  }
+function boardLoc(id) { const c = cityById(id); return c ? { id: c.id, en: c.en, ar: c.ar, cc: c.cc, country: COUNTRY_NAMES[c.cc].en } : null; }
+async function openBoardSearch(key) {
+  const kw = $('#sKeyword').value;
+  if (!kw) { status('#searchStatus', t('kwEmpty')); return; }
+  const urls = buildSearchUrls(kw, boardLoc($('#sLocation').value), toEnglish(kw, state.dict));
+  if (key === 'jadarat') { try { navigator.clipboard.writeText(kw).catch(() => {}); } catch (_) { /* no clipboard */ } status('#searchStatus', t('jadaratCopied'), 'ok'); }
+  else status('#searchStatus', '');
+  openTab(urls[key]);
 }
 
 function renderBoards() {
   const removed = new Set(state.removedBoards);
   const all = [...state.starterBoards.map((b) => ({ ...b, starter: true })), ...state.customBoards];
-  $('#boardList').replaceChildren(...all.filter((b) => !removed.has(`${b.provider}:${b.token}`)).map((b) => h('li', {},
+  fill($('#boardList'), ...all.filter((b) => !removed.has(`${b.provider}:${b.token}`)).map((b) => h('li', {},
     h('span', { text: `${b.name || b.token} · ${PROVIDERS[b.provider]?.label || b.provider}` }),
-    h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('boardRemove')} – ${b.name || b.token}`, title: t('boardRemove'), onclick: async () => {
+    h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('boardRemove')}: ${b.name || b.token}`, title: t('boardRemove'), onclick: async () => {
       if (b.starter) { state.removedBoards.push(`${b.provider}:${b.token}`); await save({ removedBoards: state.removedBoards }); }
       else { state.customBoards = state.customBoards.filter((x) => !(x.provider === b.provider && x.token === b.token)); await save({ customBoards: state.customBoards }); }
-      renderBoards(); renderJobsControls();
+      renderBoards();
     } }, icon('trash', 14)))));
+}
+
+// ---------------- Alerts (saved searches) ----------------
+function alertLabel(a) { return `${cityName(a.cityId)}${a.nearby ? ` ${t('withNearby')}` : ''} · ${lastLabel(a.days)}`; }
+function renderAlerts() {
+  const list = $('#alertsList');
+  if (!state.alerts.length) { fill(list, h('li', { class: 'muted', text: t('alertsEmpty') })); return; }
+  fill(list, ...state.alerts.map((a) => h('li', {},
+    h('span', { text: alertLabel(a) + (a.lastRunAt ? ` · ${t('checkedAgo', { d: ago(a.lastRunAt) })}` : '') }),
+    h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('remove')}: ${alertLabel(a)}`, title: t('remove'), onclick: async () => {
+      state.alerts = state.alerts.filter((x) => x.id !== a.id); await save({ alerts: state.alerts }); renderAlerts(); toast(t('alertRemoved'));
+    } }, icon('trash', 14)))));
+}
+async function saveAlert() {
+  const f = readFilters();
+  const id = `a${Date.now().toString(36)}`;
+  if (state.alerts.some((a) => a.cityId === f.cityId && !!a.nearby === f.nearby && a.days === f.days)) { toast(t('alertExists')); return; }
+  const seen = currentResults().map((j) => j.id || j.url).slice(0, 2000);
+  state.alerts.push({ id, cityId: f.cityId, nearby: f.nearby, remote: f.remote, days: f.days, level: f.level, exclude: f.exclude, createdAt: new Date().toISOString(), seen });
+  await save({ alerts: state.alerts });
+  if (state.settings.dailyNudge === false) { await saveSettings({ dailyNudge: true }); renderSettings(); }
+  chrome.runtime.sendMessage({ type: 'alarms-refresh' }).catch(() => {});
+  renderAlerts();
+  $('#alertsBox').open = true;
+  toast(t('alertSaved', { h: state.settings.alertEvery || 12 }));
 }
 
 // ---------------- Tracker ----------------
 const ST_LABEL = { saved: 'stSaved', applied: 'stApplied', interview: 'stInterview', offer: 'stOffer', rejected: 'stRejected' };
-
 async function saveTracker() { await save({ tracker: state.tracker }); renderTracker(); renderOutreachJobs(); }
 
 function renderTracker() {
@@ -698,39 +776,36 @@ function renderTracker() {
   $('#goalText').textContent = t('trGoal', { n: today, g: goal });
   $('#goalBar').style.width = `${Math.min(100, Math.round((today / goal) * 100))}%`;
   const counts = countsByStatus(state.tracker);
-  $('#trFilters').replaceChildren(...['all', ...STATUSES].map((s) => h('button', { type: 'button', class: `chip${state.trFilter === s ? ' on' : ''}`, 'aria-pressed': String(state.trFilter === s), onclick: () => { state.trFilter = s; renderTracker(); } },
+  fill($('#trFilters'), ...['all', ...STATUSES].map((s) => h('button', { type: 'button', class: `chip${state.trFilter === s ? ' on' : ''}`, 'aria-pressed': String(state.trFilter === s), onclick: () => { state.trFilter = s; renderTracker(); } },
     t(s === 'all' ? 'all' : ST_LABEL[s]), h('span', { class: 'count', text: String(s === 'all' ? state.tracker.length : counts[s] || 0) }))));
   const due = new Set(dueFollowUps(state.tracker).map((j) => j.id));
   const items = state.tracker.filter((j) => state.trFilter === 'all' || j.status === state.trFilter)
     .sort((a, b) => (due.has(b.id) - due.has(a.id)) || STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  if (!items.length) { $('#trList').replaceChildren(emptyState('inbox', t('trEmpty'), state.tracker.length ? null : { text: t('bigFind'), onclick: () => { switchTab('home'); startSimpleJobs(); } })); return; }
-  state.trOpen = state.trOpen || new Set();
-  $('#trList').replaceChildren(...items.map((j) => trackerRow(j, due.has(j.id))));
+  if (!items.length) { fill($('#trList'), emptyState('inbox', t('trEmpty'), state.tracker.length ? null : { text: t('bigFind'), onclick: () => switchTab('jobs') })); return; }
+  fill($('#trList'), ...items.map((j) => trackerRow(j, due.has(j.id))));
 }
 
-/** Compact tracker row: title + company and a status pill; details (follow-up, notes, actions) expand in place. */
 function trackerRow(j, isDue) {
   const open = state.trOpen.has(j.id);
   const sel = h('select', { class: 'st-select', 'aria-label': t('statusFor', { role: j.title }), onchange: async (e) => { state.tracker = setStatus(state.tracker, j.id, e.target.value, { reminderDays: Number(state.settings.reminderDays) || 0 }); const u = state.tracker.find((x) => x.id === j.id); if (u?.followUpAt) scheduleFollowUp(u); await saveTracker(); renderHome(); } },
     ...STATUSES.map((s) => h('option', { value: s, text: t(ST_LABEL[s]), selected: s === j.status })));
   const bodyId = `tr-body-${j.id}`;
-  const meta = [j.company, shortLoc(j.location), j.matchScore !== '' && j.matchScore !== undefined ? `${j.matchScore}%` : ''].filter(Boolean).join(' · ');
+  const meta = [j.company, displayLocation(j.location, getLang()), j.matchScore !== '' && j.matchScore !== undefined && j.matchScore !== null ? `${j.matchScore}%` : ''].filter(Boolean).join(' · ');
   const li = h('li', { class: `card trow st-${j.status}` },
     h('div', { class: 'tr-head' },
       h('button', { type: 'button', class: 'tr-main', 'aria-expanded': String(open), 'aria-controls': bodyId, onclick: () => { if (state.trOpen.has(j.id)) state.trOpen.delete(j.id); else state.trOpen.add(j.id); renderTracker(); } },
         h('span', { class: 'title' }, isDue ? h('span', { class: 'due-dot', title: t('dueNow') }) : null, h('span', { class: 't', dir: 'auto', text: j.title })),
-        h('span', { class: 'meta', dir: 'auto', text: meta || '—' })),
+        h('span', { class: 'meta', dir: 'auto', text: meta || t('noCompany') })),
       sel));
   if (!open) return li;
   const follow = h('input', { type: 'date', value: (j.followUpAt || '').slice(0, 10), 'aria-label': t('trFollow') });
-  const notes = h('textarea', { rows: '2', placeholder: t('trNotes'), 'aria-label': t('trNotes'), dir: 'auto', onchange: async (e) => { state.tracker = updateJob(state.tracker, j.id, { notes: e.target.value }); await save({ tracker: state.tracker }); } });
+  const notes = h('textarea', { rows: '2', placeholder: t('trNotes'), 'aria-label': t('trNotes'), dir: 'auto', onchange: async (e) => { state.tracker = updateJob(state.tracker, j.id, { notes: e.target.value }); await save({ tracker: state.tracker }); toast(t('saved')); } });
   notes.value = j.notes || '';
-  const followUp = () => { const r = renderTemplate('followup', getLang(), state.profile, j, j.contactName || ''); openTab(gmailComposeUrl({ to: j.contactEmail || '', subject: r.subject, body: r.body })); };
   li.append(h('div', { class: 'tr-body', id: bodyId },
     h('div', { class: 'tr-line' }, h('span', { text: [t('trSavedOn', { d: fmtDate(j.savedAt) }), j.appliedAt ? t('trAppliedOn', { d: fmtDate(j.appliedAt) }) : ''].filter(Boolean).join(' · ') })),
     h('div', { class: 'tr-line' }, h('span', { text: t('trFollow') }), follow,
       h('button', { type: 'button', class: 'small', text: t('trRemind'), onclick: async () => {
-        if (!follow.value) return;
+        if (!follow.value) { follow.focus(); return; }
         const when = new Date(`${follow.value}T09:00:00`).toISOString();
         state.tracker = updateJob(state.tracker, j.id, { followUpAt: when, notifiedAt: '', followUpDone: false });
         scheduleFollowUp({ ...j, followUpAt: when });
@@ -739,14 +814,38 @@ function trackerRow(j, isDue) {
       } })),
     notes,
     h('div', { class: 'tr-acts' },
-      isDue ? h('button', { type: 'button', class: 'primary small', text: t('dueNow'), onclick: followUp }) : null,
+      isDue ? h('button', { type: 'button', class: 'primary small', text: t('dueNow'), onclick: () => writeTo(j, 'followup') }) : null,
       j.url ? h('button', { type: 'button', class: 'ghost small', text: t('open'), onclick: () => openTab(j.url) }) : null,
       h('button', { type: 'button', class: 'ghost small', text: t('applyKitShort'), onclick: () => openKit(j) }),
-      h('button', { type: 'button', class: 'ghost small', text: t('trEmail'), onclick: () => { switchTab('outreach'); $('#orJob').value = j.id; onOutreachJobChange(); if (j.status === 'applied') { $('#orTemplate').value = 'followup'; } else if (j.status === 'interview') { $('#orTemplate').value = 'thankyou'; } regenOutreach(); } }),
-      h('button', { type: 'button', class: 'ghost small', text: t('shareWa'), onclick: () => openTab(whatsappUrl(jobShareText(j, getLang()))) }),
+      h('button', { type: 'button', class: 'ghost small', text: t('trEmail'), onclick: () => writeTo(j, j.status === 'interview' ? 'thankyou' : j.status === 'applied' ? 'followup' : 'application') }),
       h('span', { class: 'spacer' }),
-      h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('trDelete')} – ${j.title}`, title: t('trDelete'), onclick: async () => { if (confirm(t('trConfirmDelete'))) { state.tracker = removeJob(state.tracker, j.id); await saveTracker(); renderHome(); } } }, icon('trash', 16)))));
+      h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('trDelete')}: ${j.title}`, title: t('trDelete'), onclick: async () => {
+        if (!(await confirmSheet(t('trDelete'), t('trConfirmDelete'), t('trDelete'), true))) return;
+        state.tracker = removeJob(state.tracker, j.id); await saveTracker(); renderHome(); toast(t('deleted'));
+      } }, icon('trash', 16)))));
   return li;
+}
+
+/** For a hiring post the "title" is the post text: use the matched role instead in messages. */
+function roleOf(j) { return j.source === 'social' ? { ...j, title: j.match?.keywordHits?.[0] || j.title.slice(0, 60) } : j; }
+
+function writeTo(j, template) {
+  switchTab('outreach');
+  $('#orJob').value = j.id;
+  onOutreachJobChange();
+  $('#orTemplate').value = template;
+  regenOutreach();
+}
+
+/** The dashboard asks for a message (e.g. "Write" on a follow-up): open Messages with that job and template. */
+async function handleOutreachRequest(req) {
+  if (!req || !req.jobId) return;
+  await save({ outreachRequest: null });
+  const { tracker = [] } = await load(['tracker']);
+  state.tracker = tracker;
+  renderOutreachJobs();
+  const j = state.tracker.find((x) => x.id === req.jobId);
+  if (j) writeTo(j, req.template || 'followup');
 }
 
 function scheduleFollowUp(job) {
@@ -761,11 +860,11 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-// ---------------- Outreach ----------------
+// ---------------- Outreach + sending ----------------
 function renderOutreachJobs() {
   const sel = $('#orJob');
   const prev = sel.value;
-  sel.replaceChildren(h('option', { value: '', text: t('orManual') }), ...state.tracker.map((j) => h('option', { value: j.id, text: `${j.title}${j.company ? ' – ' + j.company : ''}` })));
+  fill(sel, h('option', { value: '', text: t('orManual') }), ...state.tracker.map((j) => h('option', { value: j.id, text: `${j.title}${j.company ? `, ${j.company}` : ''}` })));
   if (prev && state.tracker.some((j) => j.id === prev)) sel.value = prev;
   if (!$('#orLang').dataset.touched) $('#orLang').value = getLang();
   $('#orMyWa').value = state.settings.myWhatsapp || '';
@@ -778,9 +877,9 @@ function onOutreachJobChange() {
     $('#orRole').value = j.title || '';
     $('#orRecipient').value = j.contactName || '';
     $('#orEmail').value = j.contactEmail || '';
+    $('#orPhone').value = j.contactPhone || '';
   }
 }
-
 function outreachJob() { return { company: $('#orCompany').value.trim(), title: $('#orRole').value.trim(), url: state.tracker.find((x) => x.id === $('#orJob').value)?.url || '' }; }
 
 function regenOutreach() {
@@ -794,54 +893,123 @@ function regenOutreach() {
 async function rememberContact() {
   const id = $('#orJob').value;
   if (!id) return;
-  state.tracker = updateJob(state.tracker, id, { contactName: $('#orRecipient').value.trim(), contactEmail: $('#orEmail').value.trim() });
+  state.tracker = updateJob(state.tracker, id, { contactName: $('#orRecipient').value.trim(), contactEmail: $('#orEmail').value.trim(), contactPhone: $('#orPhone').value.trim() });
   await save({ tracker: state.tracker });
 }
 
-// ---------------- AI (free providers with automatic rotation) ----------------
+async function refreshChannels() {
+  $('#waState').textContent = t('checking');
+  $('#gmState').textContent = t('checking');
+  chrome.runtime.sendMessage({ type: 'wa-status', open: false }).then((r) => {
+    const st = r?.state || 'none';
+    $('#waState').textContent = t(`wa_${st}`);
+    $('#waState').dataset.state = st;
+    $('#waLink').textContent = st === 'ready' ? t('waOpen') : t('waLink');
+  }).catch(() => { $('#waState').textContent = t('wa_none'); });
+  chrome.runtime.sendMessage({ type: 'gmail-status' }).then((r) => {
+    const st = r?.state || 'unknown';
+    $('#gmState').textContent = st === 'ready' ? (r.email || t('gm_ready')) : t(`gm_${st}`);
+    $('#gmState').dataset.state = st;
+    $('#gmOpen').textContent = st === 'ready' ? t('gmCheck') : t('gmSignIn');
+  }).catch(() => { $('#gmState').textContent = t('gm_unknown'); });
+}
+
+async function cvAttachment() { const { cvFile } = await load(['cvFile']); return cvFile && cvFile.base64 ? cvFile : null; }
+
+/** Confirm, then send one email from the user's Gmail (web compose in a background tab), CV attached when chosen. */
+async function sendGmail({ to, subject, body, attach = true, statusSel }) {
+  to = String(to || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { status(statusSel, t('needEmail'), 'err'); return false; }
+  const cv = attach ? await cvAttachment() : null;
+  const go = await openSheet({ title: t('sendConfirmGmail'), body: [sheetLine(t('to'), to), sheetLine(t('orSubject'), subject), h('pre', { class: 'preview', dir: 'auto', text: body.slice(0, 600) }), sheetLine(t('attachment'), cv ? cv.name : attach ? t('noCvSaved') : t('none'))],
+    actions: [{ id: 'cancel', text: t('cancel'), value: false }, { id: 'send', text: t('send'), primary: true, value: true }] });
+  if (go !== true) return false;
+  status(statusSel, t('sending'));
+  const r = await chrome.runtime.sendMessage({ type: 'gmail-send', to, subject, body, attach: !!cv }).catch((e) => ({ ok: false, error: e.message }));
+  if (r && r.ok) { status(statusSel, r.unverified ? t('sentUnverified') : t('sentGmail'), 'ok'); toast(t('sentGmail')); return true; }
+  if (r && r.error === 'signin') {
+    status(statusSel, t('gmNeedSignIn'), 'err');
+    openSheet({ title: t('gmSignIn'), body: [h('p', { text: t('gmNeedSignIn') })], actions: [{ id: 'ok', text: t('close'), primary: true }] });
+  } else status(statusSel, t('sendFailed', { e: t(`sendErr_${r?.error}`) !== `sendErr_${r?.error}` ? t(`sendErr_${r?.error}`) : r?.error || '' }), 'err');
+  return false;
+}
+
+/** Confirm, then send one WhatsApp message through WhatsApp Web (linked once with its QR code). */
+async function sendWhatsApp({ phone, text, statusSel }) {
+  const num = waNumber(phone);
+  if (!num) { status(statusSel, t('needPhone'), 'err'); return false; }
+  const go = await openSheet({ title: t('sendConfirmWa'), body: [sheetLine(t('to'), `+${num}`), h('pre', { class: 'preview', dir: 'auto', text: text.slice(0, 700) })],
+    actions: [{ id: 'cancel', text: t('cancel'), value: false }, { id: 'send', text: t('send'), primary: true, value: true }] });
+  if (go !== true) return false;
+  status(statusSel, t('sending'));
+  let r = await chrome.runtime.sendMessage({ type: 'wa-send', phone: num, text }).catch((e) => ({ ok: false, error: e.message }));
+  if (r && r.state === 'qr') {
+    const again = await openSheet({ title: t('waLinkTitle'), body: [h('p', { text: t('waLinkText') })], actions: [
+      { id: 'show', text: t('waShowQr'), onclick: async () => { await chrome.runtime.sendMessage({ type: 'wa-link' }); return true; } },
+      { id: 'retry', text: t('waLinkedSend'), primary: true, value: true }] });
+    if (again === true) r = await chrome.runtime.sendMessage({ type: 'wa-send', phone: num, text }).catch((e) => ({ ok: false, error: e.message }));
+  }
+  if (r && r.ok) { status(statusSel, t('sentWa'), 'ok'); toast(t('sentWa')); return true; }
+  status(statusSel, r?.state === 'qr' ? t('waLinkText') : t('sendFailed', { e: t(`sendErr_${r?.error}`) !== `sendErr_${r?.error}` ? t(`sendErr_${r?.error}`) : r?.error || '' }), 'err');
+  return false;
+}
+
+// ---------------- AI ----------------
 function router() { return createRouter({ providers: enabledProviders(state.settings), store: chromeUsageStore }); }
-
-/** Ask Chrome for access to the enabled providers' hosts (optional_host_permissions). Must run inside a click. */
-async function ensureAiPermission() {
-  const origins = [...new Set(enabledProviders(state.settings).filter((p) => p.baseUrl).map((p) => { try { return originPattern(p.baseUrl); } catch (_) { return null; } }).filter(Boolean))];
-  if (!origins.length) return true;
-  try { return await chrome.permissions.request({ origins }); } catch (_) { return false; }
-}
-
-async function aiRun(task) {
-  await ensureAiPermission();
-  return router().run(task);
-}
+async function aiRun(task) { return router().run(task); }
 
 async function refreshAiOk() {
   const ps = enabledProviders(state.settings);
   let ok = ps.some((p) => p.id !== CHROME_AI_ID);
   if (!ok && state.settings.aiChrome !== false) ok = ['available', 'downloadable', 'downloading'].includes(await chromeAiStatus('en'));
   state.aiOk = ok;
-  ['#kwAi', '#orAi', '#aiSummary', '#aiTranslate', '#kitTranslate'].forEach((sel) => { const el = $(sel); if (el) el.disabled = !ok; });
-  if ($('#aiDrafts')) $('#aiDrafts').hidden = !ok;
   return ok;
 }
 
+/** AI buttons are never dead: without a key they explain where to add one. */
+async function needAi() {
+  if (state.aiOk) return true;
+  await openSheet({ title: t('aiNeedTitle'), body: [h('p', { text: t('aiNeedText') })], actions: [{ id: 'later', text: t('later') }, { id: 'go', text: t('aiNeedGo'), primary: true, onclick: () => { switchTab('settings'); setTimeout(() => $('#aiKey').focus(), 50); } }] });
+  return false;
+}
 const aiErr = (e) => (e && e.tried ? e.tried.map((x) => `${x.id}: ${x.error || x.skipped}`).join(', ') : (e && e.message) || String(e));
+
+async function saveAiKey() {
+  const key = $('#aiKey').value.trim();
+  if (!key) { status('#aiKeyStatus', t('aiKeyEmpty')); $('#aiKey').focus(); return; }
+  const guess = detectProvider(key);
+  status('#aiKeyStatus', guess.length ? t('aiKeyChecking', { p: KEY_PROVIDERS[guess[0]].label }) : t('aiKeyChecking', { p: '' }));
+  $('#aiKeySave').disabled = true;
+  const r = await validateKey(key);
+  $('#aiKeySave').disabled = false;
+  if (!r.ok) { status('#aiKeyStatus', t(`aiKey_${r.reason}`), 'err'); return; }
+  await saveSettings({ aiKey: { key, provider: r.provider, model: r.model, baseUrl: r.baseUrl, label: r.label, checkedAt: new Date().toISOString() } });
+  $('#aiKey').value = '';
+  await refreshAiOk();
+  renderAiKey();
+  toast(t('aiKeySaved'));
+}
+
+function renderAiKey() {
+  const k = state.settings.aiKey;
+  $('#aiKey').placeholder = k ? maskKey(k.key) : t('aiKeyPh');
+  $('#aiKeyRemove').hidden = !k;
+  $('#aiKeyGet').hidden = !!k;
+  status('#aiKeyStatus', k ? t('aiKeyOk', { p: k.label || KEY_PROVIDERS[k.provider]?.label || k.provider, m: k.model }) : '', k ? 'ok' : '');
+}
 
 function renderProviders(usage) {
   const list = state.settings.aiProviders || [];
   const u = usage || {};
-  $('#aiProviders').replaceChildren(...PROVIDER_PRESETS.map((pre) => {
+  fill($('#aiProviders'), ...PROVIDER_PRESETS.map((pre) => {
     const cur = list.find((x) => x.id === pre.id) || { id: pre.id, enabled: false, apiKey: '', model: '', baseUrl: '' };
-    const freeCls = pre.free === 'free' ? '' : pre.free === 'trial' ? ' warn' : ' off';
     const meta = [];
     if (u.counts && u.counts[pre.id]) meta.push(t('aiUsage', { n: u.counts[pre.id] }));
-    if (u.cooldownUntil && u.cooldownUntil[pre.id] > Date.now()) meta.push(t('aiCooling', { t: new Date(u.cooldownUntil[pre.id]).toLocaleTimeString(getLang() === 'ar' ? 'ar-SA-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) }));
-    if (u.lastError && u.lastError[pre.id]) { const kind = String(u.lastError[pre.id]).split(':')[0]; meta.push(t(`aiErr_${kind}`) !== `aiErr_${kind}` ? t(`aiErr_${kind}`) : u.lastError[pre.id]); }
+    if (u.lastError && u.lastError[pre.id]) { const kind = String(u.lastError[pre.id]).split(':')[0]; meta.push(t(`aiErr_${kind}`) !== `aiErr_${kind}` ? t(`aiErr_${kind}`) : kind); }
     const dl = `models-${pre.id}`;
     return h('div', { class: 'prov', dataset: { prov: pre.id } },
       h('div', { class: 'head' },
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', class: 'p-en', checked: !!cur.enabled }), h('span', { text: pre.label })),
-        h('span', { class: `badge${freeCls}`, text: t(`aiFree_${pre.free}`) }),
-        h('span', { class: 'spacer' }),
-        pre.keyUrl ? h('button', { type: 'button', class: 'ghost small', text: t('aiGetKey'), onclick: () => openTab(pre.keyUrl) }) : null),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', class: 'p-en', checked: !!cur.enabled }), h('span', { text: pre.label }))),
       h('div', { class: 'grid' },
         h('label', {}, h('span', { text: t('aiKeyFor') }), h('input', { type: 'password', class: 'p-key', dir: 'ltr', autocomplete: 'off', value: cur.apiKey || '' })),
         h('label', {}, h('span', { text: t('aiModelFor') }), h('input', { class: 'p-model', dir: 'ltr', list: dl, placeholder: pre.model, value: cur.model || '' }), h('datalist', { id: dl }, ...pre.models.map((m) => h('option', { value: m })))),
@@ -858,13 +1026,6 @@ async function readProviders() {
   refreshAiOk();
 }
 
-async function renderAiStatus() {
-  const st = await chromeAiStatus(getLang() === 'ar' ? 'en' : getLang());
-  const el = $('#aiChromeStatus');
-  el.textContent = t(`aiStatus_${st}`);
-  el.className = `badge${st === 'available' ? '' : st === 'downloadable' || st === 'downloading' ? ' warn' : ' off'}`;
-}
-
 // ---------------- Settings ----------------
 function renderSettings() {
   const s = state.settings;
@@ -873,25 +1034,62 @@ function renderSettings() {
   $('#stGoal').value = s.dailyGoal;
   $('#stReminder').value = s.reminderDays;
   $('#stOverwrite').checked = !!s.overwrite;
-  $('#stSimple').checked = !!s.simpleMode;
   $('#stNudge').checked = s.dailyNudge !== false;
+  $('#stEvery').value = String(s.alertEvery || 12);
+  $('#stEvery').disabled = s.dailyNudge === false;
   $('#ansCapture').value = s.captureAnswers || 'ask';
   $('#aiChrome').checked = s.aiChrome !== false;
+  renderAiKey();
   chromeUsageStore.get().then((u) => renderProviders(u)).catch(() => renderProviders());
-  renderAiStatus().catch(() => {});
-  ['#kwAi', '#orAi', '#aiSummary', '#aiTranslate', '#kitTranslate'].forEach((sel) => { $(sel).disabled = !state.aiOk; });
-  chrome.permissions.contains({ origins: ATS_ORIGINS }).then((ok) => { $('#stAtsBtn').textContent = ok ? t('stAtsOk') : t('stAtsBtn'); $('#stAtsBtn').disabled = ok; }).catch(() => {});
+  chromeAiStatus('en').then((st) => { $('#aiChromeStatus').textContent = t(`aiStatus_${st}`); }).catch(() => {});
+  load(['lastAlertRun']).then(({ lastAlertRun }) => { if (lastAlertRun && !$('#nudgeStatus').textContent) $('#nudgeStatus').textContent = t('lastChecked', { d: ago(lastAlertRun.at) }); });
 }
 
-// ---------------- Fill ----------------
-async function doFill() {
+// ---------------- Fill + current page ----------------
+function tabKind(tab) {
+  if (!tab || !tab.url) return 'none';
+  if (!/^https?:/.test(tab.url)) return 'none';
+  if (isBlockedUrl(tab.url)) return 'board';
+  return 'page';
+}
+
+/** Home reflects the active tab: Fill only where it can work (no red errors), and "Save this job" on job pages. */
+async function refreshActiveTab() {
+  const tab = await getActiveTab().catch(() => null);
+  const kind = tabKind(tab);
+  const fillable = kind === 'page';
+  $('#bigFill').disabled = !fillable;
+  $('#fillHint').hidden = fillable;
+  $('#fillHint').textContent = kind === 'board' ? t('fillHintBoard') : t('fillHintNone');
+  $('#autoStep').disabled = !fillable;
   $('#homeGrant').hidden = true;
+  state.page = null;
+  $('#pageCard').hidden = true;
+  if (!tab || !/^https:/.test(tab.url || '')) return;
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractJobFromPage });
+    const job = r && r.result;
+    if (job && job.title) {
+      state.page = { ...job, tabId: tab.id, source: 'page' };
+      $('#pageTitle').textContent = [job.title, job.company].filter(Boolean).join(' · ');
+      const dup = findDuplicate(state.tracker, job, { includeSaved: true });
+      $('#pageDup').hidden = !dup;
+      if (dup) $('#pageDup').textContent = dup.status === 'saved' ? t('dupSavedOn', { d: fmtDate(dup.savedAt) }) : t('dupAppliedOn', { d: fmtDate(dup.appliedAt || dup.updatedAt) });
+      const tracked = isTracked(state.tracker, job.url);
+      $('#pageSaveLabel').textContent = tracked ? t('savedTracker') : t('saveTracker');
+      $('#pageSave').disabled = tracked;
+      $('#pageCard').hidden = false;
+    }
+  } catch (_) { /* page not readable (e.g. Chrome Web Store) */ }
+}
+
+async function doFill() {
   const p = state.profile;
-  if (!p || (!p.email && !p.name)) { status('#homeStatus', t('fillNoProfile'), 'err'); return; }
+  if (!p || (!p.email && !p.name)) { status('#homeStatus', t('fillNoProfile')); return; }
   const tab = await getActiveTab();
-  if (!tab || !tab.id) { status('#homeStatus', t('fillNoTab'), 'err'); return; }
-  if (tab.url && /^https?:/.test(tab.url) && isBlockedUrl(tab.url)) { status('#homeStatus', t('fillBlocked'), 'err'); return; }
+  if (tabKind(tab) !== 'page') { refreshActiveTab(); return; }
   const l = getLang();
+  status('#homeStatus', t('filling'));
   const res = await fillTab(tab, p, {
     lang: l, overwrite: state.settings.overwrite, answers: state.answers, capture: state.settings.captureAnswers || 'ask', watch: $('#autoStep').checked, toastStep: t('toastStep', {}, l),
     toast: t('toastFilled', {}, l), toastNone: t('fillNone', {}, l), toastBlocked: t('fillBlocked', {}, l),
@@ -900,21 +1098,15 @@ async function doFill() {
 }
 
 function showFillResult(res, tab) {
-  let msg, kind = '';
-  if (res.blocked) { msg = t('fillBlocked'); kind = 'err'; }
-  else if (res.ok) { msg = res.filled ? t('fillDone', { n: res.filled }) : t('fillNone'); kind = res.filled ? 'ok' : ''; }
-  else if (res.noAccess) {
-    state.pendingOrigin = tab ? originOf(tab.url) : null;
-    msg = t('fillNoAccess'); kind = 'err';
-  } else { msg = t('fillNoTab'); kind = 'err'; }
-  status('#homeStatus', msg, kind);
-  $('#homeGrant').hidden = !(res.noAccess && state.pendingOrigin);
+  if (res.ok) { status('#homeStatus', res.filled ? t('fillDone', { n: res.filled }) : t('fillNone'), res.filled ? 'ok' : ''); return; }
+  status('#homeStatus', res.blocked ? t('fillHintBoard') : res.noAccess ? t('fillNoAccess') : '');
+  $('#homeGrant').hidden = !res.noAccess || !tab;
+  state.pendingOrigin = res.noAccess && tab ? tab.url : null;
 }
 
-function grantAndFill() {
+async function grantAndFill() {
   if (!state.pendingOrigin) return;
-  // Called directly from the click so Chrome shows its permission prompt.
-  chrome.permissions.request({ origins: [state.pendingOrigin] }).then((ok) => { if (ok) { $('#homeGrant').hidden = true; doFill(); } }).catch((e) => status('#homeStatus', t('errGeneric', { e: e.message }), 'err'));
+  try { const u = new URL(state.pendingOrigin); const ok = await chrome.permissions.request({ origins: [`${u.origin}/*`] }); if (ok) { $('#homeGrant').hidden = true; doFill(); } } catch (_) { /* declined */ }
 }
 
 async function refreshAutoStep() {
@@ -928,18 +1120,17 @@ async function refreshAutoStep() {
 
 async function toggleAutoStep(on) {
   const tab = await getActiveTab();
-  if (!tab) { $('#autoStep').checked = false; status('#homeStatus', t('fillNoTab'), 'err'); return; }
-  if (on && (!state.profile || (!state.profile.email && !state.profile.name))) { $('#autoStep').checked = false; status('#homeStatus', t('fillNoProfile'), 'err'); return; }
+  if (!tab || tabKind(tab) !== 'page') { $('#autoStep').checked = false; refreshActiveTab(); return; }
+  if (on && (!state.profile || (!state.profile.email && !state.profile.name))) { $('#autoStep').checked = false; status('#homeStatus', t('fillNoProfile')); return; }
   const r = await chrome.runtime.sendMessage({ type: 'autostep-set', tabId: tab.id, on });
   if (on && !(r && r.on)) { $('#autoStep').checked = false; showFillResult(r || { ok: false }, tab); return; }
-  status('#homeStatus', on ? `${t('autoStepOn')} ${r.filled ? t('fillDone', { n: r.filled }) : ''}` : t('autoStepOff'), on ? 'ok' : '');
+  status('#homeStatus', on ? [t('autoStepOn'), r.filled ? t('fillDone', { n: r.filled }) : ''].filter(Boolean).join(' ') : t('autoStepOff'), on ? 'ok' : '');
 }
 
 async function doAiDrafts() {
-  if (!state.aiOk) { status('#homeStatus', t('aiNone'), 'err'); return; }
-  const granted = ensureAiPermission(); // keep inside the click for the permission prompt
+  if (!(await needAi())) return;
   const tab = await getActiveTab();
-  await granted;
+  if (tabKind(tab) !== 'page') { status('#homeStatus', t('fillHintNone')); return; }
   const r = await openQuestions(tab, 5);
   if (!r.ok) { showFillResult(r, tab); return; }
   if (!r.questions.length) { status('#homeStatus', t('aiDraftsNone')); return; }
@@ -961,98 +1152,103 @@ function renderHome() {
   $('#homeHello').textContent = first ? t('homeHello', { name: first }) : t('homeHelloAnon');
   const due = dueFollowUps(state.tracker).length;
   $('#bigTrackSub').textContent = state.tracker.length ? (due ? t('bigTrackSub', { n: state.tracker.length, d: due }) : String(state.tracker.length)) : '';
-  const cached = state.jobsCache?.ranked?.filter((j) => !j.match?.senior).length || 0;
-  $('#bigFindSub').textContent = cached ? String(Math.min(cached, 30)) : '';
-  $('#aiDrafts').hidden = !state.aiOk;
-  $('#detailsCard').hidden = !!(state.profile.name && state.profile.phone && state.profile.email);
-  if (state.simpleSub === 'jobs') renderSimpleJobs();
-}
-
-function showSimpleSub(sub) {
-  state.simpleSub = sub;
-  $('#homeMain').hidden = !!sub;
-  $('#simpleJobs').hidden = sub !== 'jobs';
-  window.scrollTo(0, 0);
-}
-
-async function startSimpleJobs() {
-  showSimpleSub('jobs');
-  if (!state.keywords.length) {
-    if (state.profile.skills?.length || state.profile.titles?.length || state.profile.degree) suggestKeywords(true);
-    if (!state.keywords.length) { renderSimpleJobs(); return; }
-  }
-  if (!activeKeywords().length) { state.keywords.slice(0, 8).forEach((k) => { k.on = true; }); await saveKeywords(); }
-  renderSimpleJobs();
-  await doFetchJobs();
-}
-
-/** Simple mode: the user's ONE location first (state.locations[0]), widened to its country + remote when few match. */
-function simpleRanked() {
-  const primary = allLocations().find((l) => l.id === state.locations[0]);
-  if (!state.rawJobs) {
-    const cached = (state.jobsCache && state.jobsCache.ranked) || [];
-    state.simpleWidened = !!state.jobsCache?.oneClick?.widened;
-    return cached.filter((j) => !j.match?.senior);
-  }
-  const r = rankForLocation(state.rawJobs, primary, { keywords: activeKeywords(), skills: state.profile.skills || [] }, allLocations());
-  state.simpleWidened = r.widened;
-  return r.ranked;
-}
-
-function renderSimpleJobs() {
-  if (!$('#sjList')) return;
-  const ranked = simpleRanked().slice(0, 30);
-  const primary = allLocations().find((l) => l.id === state.locations[0]);
-  const ar = getLang() === 'ar';
-  const where = primary ? (ar ? primary.ar : primary.en) : '';
-  const country = countryOf(primary, allLocations());
-  const remote = ar ? 'عن بعد' : 'remote';
-  $('#sjWhere').textContent = !where ? '' : state.simpleWidened && country && country !== primary ? t('ocWidened', { place: where, country: ar ? country.ar : country.en, remote }) : where;
-  const kw = activeKeywords()[0] || state.keywords[0];
-  const loc = selectedLocations().find((l) => l.id !== 'remote') || allLocations()[0];
-  $('#sjBoards').replaceChildren(...(kw ? Object.keys(BOARD_LABELS).map((key) => h('button', { type: 'button', text: BOARD_LABELS[key], onclick: () => { const urls = buildSearchUrls(kw.term, loc, toEnglish(kw.term, state.dict)); if (key === 'jadarat') { try { navigator.clipboard.writeText(kw.term).catch(() => {}); } catch (_) { /* no clipboard */ } } openTab(urls[key]); } })) : []));
-  if (!state.fetching && !ranked.length) {
-    status('#sjStatus', '');
-    const noKw = !state.keywords.length;
-    $('#sjList').replaceChildren(noKw
-      ? emptyState('search', t('kwEmpty'), { text: t('tabProfile'), onclick: () => switchTab('profile') })
-      : emptyState('search', state.rawJobs || state.jobsCache ? t('noResults') : t('simpleJobsEmpty'), { text: state.rawJobs || state.jobsCache ? t('tabKeywords') : t('fetchJobs'), onclick: () => (state.rawJobs || state.jobsCache ? switchTab('keywords') : doFetchJobs()) }));
-    return;
-  }
-  if (!state.fetching) status('#sjStatus', t('results', { n: ranked.length }));
-  $('#sjList').replaceChildren(...ranked.map((j) => jobRow(j, 'home')));
+  const n = currentResults().length;
+  $('#bigFindSub').textContent = n ? String(n) : '';
+  $('#detailsCard').hidden = !(state.onboardingDone && !(state.profile.name && state.profile.phone && state.profile.email));
+  const p = state.profile;
+  $('#genderAsk').hidden = !(p.name && !p.gender && (!p.genderAuto || (p.genderConfidence || 0) < 0.8));
 }
 
 // ---------------- Job detail ----------------
 function openJob(job, from) {
   state.job = job;
   state.jobFrom = from;
+  state.insTab = 'gap';
   renderJobView();
   showView('job');
   $('#jvKit').focus({ preventScroll: true });
+  loadInsights(job);
 }
 
 function renderJobView() {
   const j = state.job;
   if (!j) return;
+  const lang = getLang();
   const s = j.match?.score ?? 0;
   $('#jvTitle').textContent = j.title;
-  $('#jvMeta').textContent = [j.company, j.location, j.date ? fmtDate(j.date) : ''].filter(Boolean).join(' · ');
+  $('#jvMeta').textContent = [j.company, displayLocation(j.location, lang, { remote: j.match?.where === 'remote' }) || j.location].filter(Boolean).join(' · ');
   $('#jvScore').textContent = `${s}%`;
   $('#jvScore').className = `score${jobScoreClass(s)}`;
   $('#jvScore').title = t('match');
+  const src = j.source === 'social' ? t('hiringPost') : SOURCE_LABELS[j.source] || j.source || '';
+  $('#jvSrc').textContent = [src ? t('viaSource', { s: src }) : '', j.date ? t('postedOn', { d: ago(j.date) }) : '', ...(j.alsoOn || []).map((x) => SOURCE_LABELS[x] || x).slice(0, 2).map((x) => t('alsoOn', { s: x }))].filter(Boolean).join(' · ');
+  const dup = findDuplicate(state.tracker, j);
+  $('#jvDup').hidden = !dup;
+  if (dup) $('#jvDup').textContent = t('dupAppliedOn', { d: fmtDate(dup.appliedAt || dup.updatedAt) });
+  const sal = salaryHint(j);
+  $('#jvSalary').hidden = !sal;
+  if (sal) $('#jvSalary').textContent = t('salaryLine', { s: sal });
   const tags = [...new Set([...(j.match?.keywordHits || []), ...(j.match?.skills || [])])].slice(0, 6);
-  $('#jvTags').replaceChildren(...tags.map((x) => h('span', { class: 'tag', dir: 'auto', text: x })));
+  fill($('#jvTags'), ...tags.map((x) => h('span', { class: 'tag', dir: 'auto', text: x })));
   $('#jvTags').hidden = !tags.length;
-  $('#jvSrc').textContent = PROVIDERS[j.source]?.label ? t('viaSource', { s: PROVIDERS[j.source].label }) : '';
   const tracked = isTracked(state.tracker, j.url);
   $('#jvSave').setAttribute('aria-pressed', String(tracked));
   $('#jvSaveLabel').textContent = tracked ? t('savedTracker') : t('saveTracker');
+  const contact = j.contact && (j.contact.phones?.length || j.contact.emails?.length);
+  $('#jvContact').hidden = !contact;
+  $$('.ins-tabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', String((b.id === 'insGapBtn') === (state.insTab !== 'prep'))));
+  $('#insGap').hidden = state.insTab === 'prep';
+  $('#insPrep').hidden = state.insTab !== 'prep';
 }
 
-function closeJob() {
-  if (state.jobFrom === 'jobs') { switchTab('jobs'); renderJobs(); }
-  else { showView('home'); showSimpleSub('jobs'); }
+/** Job description text for insights: the posting's own API when there is one, else the page's JobPosting data. */
+async function jobDescription(j) {
+  if (state.descCache.has(j.url)) return state.descCache.get(j.url);
+  let text = j.description || '';
+  try {
+    if (!text && j.source === 'linkedin') text = await linkedinDescription(j.url);
+    const gh = String(j.id || '').match(/^gh:([^:]+):(\d+)/) || String(j.url || '').match(/greenhouse\.io\/([^/?#]+)\/jobs\/(\d+)/);
+    if (!text && gh) { const d = await (await fetch(`https://boards-api.greenhouse.io/v1/boards/${gh[1]}/jobs/${gh[2]}`, { credentials: 'omit' })).json(); text = htmlText(htmlText(d.content || '')); }
+    const lv = String(j.url || '').match(/jobs\.lever\.co\/([^/?#]+)\/([0-9a-f-]{36})/);
+    if (!text && lv) { const d = await (await fetch(`https://api.lever.co/v0/postings/${lv[1]}/${lv[2]}`, { credentials: 'omit' })).json(); text = d.descriptionPlain || htmlText(d.description || ''); }
+    if (!text && /^https:/.test(j.url || '') && !['social'].includes(j.source)) {
+      const html = await (await fetch(j.url, { credentials: 'omit' })).text();
+      const ld = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).find((x) => /JobPosting/.test(x));
+      if (ld) { try { const o = JSON.parse(ld.trim()); const jp = [].concat(o['@graph'] || o).find((x) => [].concat(x['@type'] || []).includes('JobPosting')) || o; text = htmlText(htmlText(jp.description || '')); if (!j.salary && jp.baseSalary) j.salary = `${jp.baseSalary.currency || ''} ${jp.baseSalary.value?.minValue ?? jp.baseSalary.value?.value ?? ''}${jp.baseSalary.value?.maxValue ? `–${jp.baseSalary.value.maxValue}` : ''}`.trim(); } catch (_) { /* malformed JSON-LD */ } }
+      if (!text) text = htmlText(html).slice(0, 6000);
+    }
+  } catch (_) { /* offline or blocked: fall back to the snippet */ }
+  text = `${text || ''} ${j.snippet || ''}`.trim();
+  state.descCache.set(j.url, text);
+  return text;
+}
+
+async function loadInsights(j) {
+  status('#gapStatus', t('gapLoading'));
+  fill($('#gapHave')); fill($('#gapMiss'));
+  $('#gapSummary').hidden = true; $('#gapUseSummary').hidden = true;
+  const desc = await jobDescription(j);
+  if (state.job !== j) return;
+  const gap = keywordGap(`${j.title}\n${desc}`, state.profile, state.dict);
+  state.gap = gap;
+  if (!gap.scanned || (!gap.have.length && !gap.missing.length)) status('#gapStatus', t('gapNone'));
+  else status('#gapStatus', t('gapSummaryLine', { a: gap.have.length, b: gap.have.length + gap.missing.length }));
+  fill($('#gapHave'), ...(gap.have.length ? [h('span', { class: 'chip-label', text: t('gapHave') })] : []), ...gap.have.map((s) => h('span', { class: 'chip on static', dir: 'auto', text: s })));
+  fill($('#gapMiss'), ...(gap.missing.length ? [h('span', { class: 'chip-label', text: t('gapMissing') })] : []), ...gap.missing.map((s) => h('button', { type: 'button', class: 'chip warn', dir: 'auto', title: t('gapAddTip'), text: `+ ${s}`, onclick: async (e) => {
+    const chip = e.currentTarget;
+    const skills = [...new Set([...(state.profile.skills || []), s])];
+    await saveProfile({ ...state.profile, skills }, true); renderProfile();
+    chip.className = 'chip on static'; chip.textContent = s; chip.disabled = true;
+    toast(t('gapAdded', { s }));
+  } })));
+  renderPrep(j);
+  if (j.salary && !$('#jvSalary').textContent) renderJobView();
+}
+
+function renderPrep(j) {
+  const qs = interviewQuestions(j, state.profile, { lang: getLang(), gap: state.gap || {}, gender: gender() });
+  state.prep = qs;
+  fill($('#prepList'), ...qs.map((q) => h('li', { dir: 'auto', text: q })));
 }
 
 // ---------------- Apply kit ----------------
@@ -1064,18 +1260,23 @@ async function openKit(job) {
   scheduleFollowUp(r.entry);
   const kit = buildKit({ ...job, contactName: r.entry.contactName, contactEmail: r.entry.contactEmail }, state.profile, { lang, answers: state.answers });
   state.kit = { ...kit, entryId: r.entry.id };
-  $('#kitJob').textContent = [job.title, job.company, job.location].filter(Boolean).join(' · ');
+  $('#kitJob').textContent = [job.title, job.company, displayLocation(job.location, lang)].filter(Boolean).join(' · ');
   $('#kitSaved').textContent = t('kitSaved', { d: KIT_FOLLOWUP_DAYS });
-  $('#kitJob').title = job.url || '';
   $('#kitCover').value = kit.coverLetter; $('#kitCover').classList.remove('draft');
-  $('#kitSubject').value = kit.email.subject; $('#kitBody').value = kit.email.body;
-  $('#kitQs').replaceChildren(...kit.questions.map((x) => {
-    const ta = h('textarea', { rows: '3', dir: 'auto' });
+  $('#kitTo').value = r.entry.contactEmail || job.contact?.emails?.[0] || '';
+  $('#kitSubject').value = renderTemplate('application', lang, state.profile, job, r.entry.contactName || '').subject;
+  $('#kitBody').value = kit.coverLetter;
+  const phone = r.entry.contactPhone || job.contact?.phones?.[0] || '';
+  $('#kitWa').hidden = !phone;
+  $('#kitWa').dataset.phone = phone;
+  fill($('#kitQs'), ...kit.questions.map((x) => {
+    const ta = h('textarea', { rows: '3', dir: 'auto', 'aria-label': x.q });
     ta.value = x.a;
     const src = h('span', { class: 'src', text: x.source === 'saved' ? t('kitFromSaved') : t('kitTemplate') });
     const box = h('div', { class: 'kq', dataset: { key: x.key } }, h('div', { class: 'q', dir: 'auto', text: x.q }), ta,
       h('div', { class: 'row wrap' }, src, h('span', { class: 'spacer' }),
-        h('button', { type: 'button', class: 'ghost small', text: t('kitImprove'), disabled: !state.aiOk, onclick: async (e) => {
+        h('button', { type: 'button', class: 'ghost small', text: t('kitImprove'), onclick: async (e) => {
+          if (!(await needAi())) return;
           const b = e.currentTarget; b.disabled = true; status('#kitStatus', t('orAiWorking'));
           try { const out = await aiRun(TASKS.answer(state.profile, x.q, lang, job)); ta.value = out.text; box.classList.add('draft'); src.textContent = t('kitDraft'); status('#kitStatus', ''); }
           catch (err) { status('#kitStatus', t('stAiFail', { e: aiErr(err) }), 'err'); }
@@ -1084,8 +1285,6 @@ async function openKit(job) {
         h('button', { type: 'button', class: 'ghost small', text: t('kitSaveAnswer'), onclick: async () => { await saveAnswer(x.q, ta.value, '#kitStatus'); } })));
     return box;
   }));
-  $('#kitCoverAi').disabled = !state.aiOk;
-  $('#kitTranslate').disabled = !state.aiOk;
   status('#kitStatus', '');
   state.kitFrom = state.view === 'kit' ? state.kitFrom : state.view;
   showView('kit');
@@ -1095,8 +1294,8 @@ function closeKit() {
   const back = state.kitFrom || 'home';
   renderTracker();
   if (back === 'job') { showView('job'); renderJobView(); }
-  else if (back === 'advanced') switchTab(state.tab);
-  else { showView('home'); renderHome(); }
+  else if (back === 'tab') switchTab(state.tab);
+  else showView('home');
 }
 
 // ---------------- Answers ----------------
@@ -1114,17 +1313,61 @@ function renderAnswers() {
   if (!$('#ansList')) return;
   const lang = getLang();
   const have = new Set(state.answers.map((x) => norm(x.q)));
-  $('#ansCommon').replaceChildren(...COMMON_QUESTIONS[lang === 'ar' ? 'ar' : 'en'].filter((q) => !have.has(norm(q))).map((q) => h('button', { type: 'button', class: 'chip', dir: 'auto', text: q, onclick: () => { $('#ansQ').value = q; $('#ansA').focus(); } })));
-  if (!state.answers.length) { $('#ansList').replaceChildren(emptyState('chat', t('ansEmpty'))); return; }
-  $('#ansList').replaceChildren(...state.answers.map((x) => {
+  fill($('#ansCommon'), ...COMMON_QUESTIONS[lang === 'ar' ? 'ar' : 'en'].filter((q) => !have.has(norm(q))).map((q) => h('button', { type: 'button', class: 'chip', dir: 'auto', text: q, onclick: (e) => { $('#ansQ').value = q; $('#ansQ').removeAttribute('aria-invalid'); document.querySelectorAll('#ansCommon .chip').forEach((c) => c.setAttribute('aria-pressed', String(c === e.currentTarget))); $('#ansA').focus(); } })));
+  if (!state.answers.length) { fill($('#ansList'), emptyState('chat', t('ansEmpty'))); return; }
+  fill($('#ansList'), ...state.answers.map((x) => {
     const ta = h('textarea', { rows: '2', dir: 'auto', 'aria-label': x.q, onchange: async (e) => { state.answers = editAnswer(state.answers, x.id, { a: e.target.value }); await save({ answers: state.answers }); status('#ansStatus', t('ansUpdated'), 'ok'); } });
     ta.value = x.a;
     return h('li', { class: 'card ans' },
       h('div', { class: 'title' }, h('span', { class: 'q', dir: 'auto', text: x.q }),
-        h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('ansDelete')} – ${x.q}`, title: t('ansDelete'), onclick: async () => { state.answers = removeAnswer(state.answers, x.id); await save({ answers: state.answers }); renderAnswers(); } }, icon('trash', 15))),
+        h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('ansDelete')}: ${x.q}`, title: t('ansDelete'), onclick: async () => { state.answers = removeAnswer(state.answers, x.id); await save({ answers: state.answers }); renderAnswers(); toast(t('deleted')); } }, icon('trash', 15))),
       ta,
       x.uses ? h('div', { class: 'meta', text: t('ansUses', { n: x.uses }) }) : null);
   }));
+}
+
+// ---------------- Tour ----------------
+const TOUR = [
+  { tab: 'jobs', target: '#jobsList > li:nth-child(-n+3)', title: 'tour1T', text: 'tour1B' },
+  { tab: 'jobs', target: '#filterBtn', title: 'tour2T', text: 'tour2B' },
+  { tab: 'jobs', target: '#jobsList > li:first-child', title: 'tour3T', text: 'tour3B' },
+  { tab: 'tracker', target: '.tabs [data-tab="tracker"]', title: 'tour4T', text: 'tour4B' },
+  { tab: 'settings', target: '.ai-key', title: 'tour5T', text: 'tour5B' },
+];
+function startTour() {
+  if (state.view === 'wizard') return;
+  state.tourStep = 0;
+  $('#tour').hidden = false;
+  showTourStep();
+}
+function showTourStep() {
+  const i = state.tourStep;
+  const st = TOUR[i];
+  switchTab(st.tab);
+  window.scrollTo(0, 0);
+  placeSpot(st.target);
+  $('#tourStep').textContent = t('tourStepN', { n: i + 1, total: TOUR.length });
+  $('#tourTitle').textContent = t(st.title);
+  $('#tourText').textContent = t(st.text);
+  $('#tourPrev').hidden = i === 0;
+  $('#tourNext').textContent = i === TOUR.length - 1 ? t('tourDone') : t('tourNext');
+  $('#tourNext').focus();
+}
+/** Spotlight: a ring around the target(s) with the rest of the panel dimmed (the target itself is not moved). */
+function placeSpot(sel) {
+  const els = $$(sel).filter((e) => e.offsetParent || e.getClientRects().length);
+  const spot = $('#tourSpot');
+  if (!els.length) { spot.style.cssText = 'inset:0;width:0;height:0;'; return; }
+  const rs = els.map((e) => e.getBoundingClientRect());
+  const top = Math.max(4, Math.min(...rs.map((r) => r.top)) - 4), left = Math.max(4, Math.min(...rs.map((r) => r.left)) - 4);
+  const bottom = Math.min(innerHeight - 4, Math.max(...rs.map((r) => r.bottom)) + 4), right = Math.min(innerWidth - 4, Math.max(...rs.map((r) => r.right)) + 4);
+  spot.style.cssText = `top:${top}px;left:${left}px;width:${Math.max(0, right - left)}px;height:${Math.max(0, bottom - top)}px;`;
+}
+async function endTour() {
+  $('#tour').hidden = true;
+  state.tourDone = true;
+  await save({ tourDone: true });
+  switchTab('jobs');
 }
 
 // ---------------- Wiring ----------------
@@ -1135,7 +1378,11 @@ function wire() {
   $('#menu').addEventListener('click', (e) => { if (e.target.closest('[role=menuitem]')) closeMenu(); });
   document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) closeMenu(); });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('#menu').hidden) { closeMenu(); $('#menuBtn').focus(); return; }
+    if (e.key === 'Escape') {
+      if (!$('#sheet').hidden) { closeSheet(false); return; }
+      if (!$('#tour').hidden) { endTour(); return; }
+      if (!$('#menu').hidden) { closeMenu(); $('#menuBtn').focus(); return; }
+    }
     if (!$('#menu').hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
       const items = $$('#menu [role=menuitem]');
@@ -1143,17 +1390,18 @@ function wire() {
       items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
     }
   });
-  // job detail
-  $('#jvBack').addEventListener('click', closeJob);
-  $('#jvKit').addEventListener('click', () => { if (state.job) openKit(state.job); });
-  $('#jvOpen').addEventListener('click', () => { if (state.job?.url) openTab(state.job.url); });
-  $('#jvShare').addEventListener('click', () => { if (state.job) openTab(whatsappUrl(jobShareText(state.job, getLang()))); });
-  $('#jvSave').addEventListener('click', async () => { if (state.job) { await saveJobToTracker(state.job); renderJobView(); } });
+  $('#sheet').addEventListener('click', (e) => { if (e.target.closest('[data-sheet-close]')) closeSheet(false); });
   $('#langToggle').addEventListener('click', async () => { setLang(getLang() === 'ar' ? 'en' : 'ar'); await saveSettings({ lang: getLang() }); renderAll(); });
   $('#themeToggle').addEventListener('click', async () => { const dark = document.documentElement.dataset.theme === 'dark'; await saveSettings({ theme: dark ? 'light' : 'dark' }); applyTheme(); renderSettings(); });
+  $('#tourBtn').addEventListener('click', () => startTour());
+  $('#dashBtn').addEventListener('click', openDashboard);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  // tour
+  $('#tourNext').addEventListener('click', () => { if (state.tourStep >= TOUR.length - 1) endTour(); else { state.tourStep++; showTourStep(); } });
+  $('#tourPrev').addEventListener('click', () => { if (state.tourStep > 0) { state.tourStep--; showTourStep(); } });
+  $('#tourSkip').addEventListener('click', endTour);
 
-  // first run: one CV, one location, one click
+  // first run
   $$('[data-ob-lang]').forEach((b) => b.addEventListener('click', async () => { setLang(b.dataset.obLang); await saveSettings({ lang: b.dataset.obLang }); renderAll(); wzGo(state.wzStep || 1); }));
   const wzDrop = $('#wzDrop');
   wzDrop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#wzCv').click(); } });
@@ -1172,50 +1420,128 @@ function wire() {
     const file = e.target.files[0];
     if (!file) return;
     try { await importAll(JSON.parse(await file.text())); await save({ onboardingDone: true }); status('#wzGoStatus', t('stRestored'), 'ok'); setTimeout(() => location.reload(), 600); }
-    catch (err) { status('#wzGoStatus', t('errGeneric', { e: err.message }), 'err'); }
+    catch (_) { status('#wzGoStatus', t('restoreBad'), 'err'); }
     e.target.value = '';
   });
-  $('#wzSkip').addEventListener('click', async () => { await finishWizard(); if (state.settings.simpleMode) showView('home'); else switchTab('profile'); });
+  $('#wzSkip').addEventListener('click', async () => { await finishWizard(); await saveSearch({ cityId: $('#wzLoc').value }); switchTab('home'); });
   $('#wzNext3').addEventListener('click', async () => {
     const name = $('#wzName').value.trim();
     if (!name) { status('#wzStatus3', t('wzNeedName'), 'err'); $('#wzName').focus(); return; }
     if (!state.wzFamilies.size) { status('#wzStatus3', t('ocNeedFamily'), 'err'); return; }
     status('#wzStatus3', '');
     const parts = name.split(/\s+/);
-    const changedName = name !== state.profile.name;
-    await saveProfile({ ...state.profile, name, firstName: changedName || !state.profile.firstName ? parts[0] : state.profile.firstName, lastName: changedName || !state.profile.lastName ? parts.slice(1).join(' ') : state.profile.lastName, phone: $('#wzPhone').value.trim(), email: $('#wzEmail').value.trim() }, true);
+    await saveProfile({ ...state.profile, name, firstName: parts[0], lastName: parts.slice(1).join(' '), phone: $('#wzPhone').value.trim(), email: $('#wzEmail').value.trim() }, true);
     renderProfile();
     runOneClick({ fromManual: true });
   });
 
-  // simple home
-  $('#bigFind').addEventListener('click', startSimpleJobs);
+  // home
+  $('#bigFind').addEventListener('click', () => { switchTab('jobs'); if (!state.results && !state.jobsCache) doSearch(); });
   $('#bigFill').addEventListener('click', doFill);
   $('#bigTrack').addEventListener('click', () => switchTab('tracker'));
-  $('#sjRefresh').addEventListener('click', () => { state.boardCache.clear(); doFetchJobs(); });
   $('#bigDash').addEventListener('click', openDashboard);
-  $('#dashBtn').addEventListener('click', openDashboard);
   $('#detailsBtn').addEventListener('click', () => { switchTab('profile'); $('#profileForm').elements[state.profile.name ? (state.profile.phone ? 'email' : 'phone') : 'name']?.focus(); });
-  $$('.sj-back').forEach((b) => b.addEventListener('click', () => { showSimpleSub(''); renderHome(); }));
+  $$('#genderAsk [data-gender], #genderSeg [data-gender]').forEach((b) => b.addEventListener('click', () => setUserGender(b.dataset.gender)));
   $('#autoStep').addEventListener('change', (e) => toggleAutoStep(e.target.checked));
   $('#aiDrafts').addEventListener('click', doAiDrafts);
   $('#homeGrant').addEventListener('click', grantAndFill);
-  chrome.tabs.onActivated.addListener(() => refreshAutoStep());
+  $('#pageSave').addEventListener('click', async () => { if (!state.page) return; await saveJobToTracker(state.page); refreshActiveTab(); });
+  chrome.tabs.onActivated.addListener(() => { refreshAutoStep(); if (state.view === 'home') refreshActiveTab(); });
+  chrome.tabs.onUpdated.addListener((id, info) => { if (info.status === 'complete' && state.view === 'home') refreshActiveTab(); });
+
+  // search
+  $('#filterBtn').addEventListener('click', () => toggleFilters());
+  $('#fApply').addEventListener('click', async () => { await saveSearch(readFilters()); renderFilters(); toggleFilters(false); doSearch(); });
+  $('#fAlert').addEventListener('click', saveAlert);
+  $('#fCity').addEventListener('change', () => { const c = cityById($('#fCity').value); $('#fNearby').disabled = !(c && c.near.length); if ($('#fNearby').disabled) $('#fNearby').checked = false; $('#fNearbyLabel').textContent = c && c.near.length ? t('fNearbyCities', { list: c.near.slice(0, 3).map(cityName).join(getLang() === 'ar' ? '، ' : ', ') }) : t('fNearby'); });
+  $('#nearbyHint').addEventListener('click', async () => { await saveSearch({ nearby: true }); renderFilters(); doSearch(); });
+  $('#sjRefresh').addEventListener('click', () => { state.boardCache.clear(); doSearch(); });
+  $('#jobsFilter').addEventListener('input', renderJobs);
+  $('#boardForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const b = parseBoardInput($('#boardInput').value);
+    if (!b) { status('#boardStatus', t('boardBad'), 'err'); return; }
+    if (activeBoards().some((x) => x.provider === b.provider && x.token.toLowerCase() === b.token.toLowerCase())) { status('#boardStatus', t('boardHave')); return; }
+    status('#boardStatus', t('checking'));
+    const r = await fetchBoard(b);
+    if (r.error || !r.jobs.length) { status('#boardStatus', t('boardBad'), 'err'); return; }
+    state.customBoards.push(b);
+    await save({ customBoards: state.customBoards });
+    $('#boardInput').value = '';
+    status('#boardStatus', t('boardAdded', { n: r.jobs.length }), 'ok');
+    renderBoards();
+  });
+  $('#boardsReset').addEventListener('click', async () => { state.removedBoards = []; state.customBoards = []; await save({ removedBoards: [], customBoards: [] }); renderBoards(); toast(t('boardsResetDone')); });
+
+  // job detail
+  $('#jvBack').addEventListener('click', () => switchTab(state.jobFrom === 'home' ? 'home' : 'jobs'));
+  $('#jvKit').addEventListener('click', () => { if (state.job) openKit(state.job); });
+  $('#jvOpen').addEventListener('click', () => openTab(state.job?.url));
+  $('#jvShare').addEventListener('click', () => { if (state.job) openTab(whatsappUrl(jobShareText(state.job, getLang()))); });
+  $('#jvSave').addEventListener('click', async () => { if (state.job) { await saveJobToTracker(state.job); renderJobView(); } });
+  $('#jvContact').addEventListener('click', async () => {
+    const j = state.job;
+    if (!j) return;
+    const r = addJob(state.tracker, j);
+    state.tracker = r.list; await save({ tracker: state.tracker });
+    renderOutreachJobs();
+    switchTab('outreach');
+    $('#orJob').value = r.entry.id;
+    onOutreachJobChange();
+    $('#orPhone').value = j.contact?.phones?.[0] || $('#orPhone').value;
+    $('#orEmail').value = j.contact?.emails?.[0] || $('#orEmail').value;
+    $('#orTemplate').value = 'application';
+    const role = roleOf(j);
+    if (role?.title) $('#orRole').value = role.title;
+    if (role?.company && !$('#orCompany').value) $('#orCompany').value = role.company;
+    regenOutreach();
+    if (j.contact?.phones?.length) $('#orBody').value = recruiterMessage(state.profile, roleOf(j), $('#orLang').value);
+  });
+  $('#insGapBtn').addEventListener('click', () => { state.insTab = 'gap'; renderJobView(); });
+  $('#insPrepBtn').addEventListener('click', () => { state.insTab = 'prep'; renderJobView(); });
+  $('#gapTailor').addEventListener('click', async () => {
+    if (!state.job || !(await needAi())) return;
+    status('#gapStatus', t('orAiWorking'));
+    try {
+      const desc = await jobDescription(state.job);
+      const out = await aiRun(TASKS.tailor(state.profile, { ...state.job, description: desc }, getLang(), state.gap?.missing || []));
+      $('#gapSummary').value = out.text; $('#gapSummary').hidden = false; $('#gapUseSummary').hidden = false; status('#gapStatus', t('kitDraft'), 'ok');
+    } catch (e) { status('#gapStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
+  });
+  $('#gapUseSummary').addEventListener('click', async () => { await saveProfile({ ...state.profile, summary: $('#gapSummary').value.trim() }, true); renderProfile(); toast(t('summarySaved')); });
+  $('#prepAi').addEventListener('click', async () => {
+    if (!state.job || !(await needAi())) return;
+    status('#prepStatus', t('orAiWorking'));
+    try {
+      const desc = await jobDescription(state.job);
+      const out = await aiRun(TASKS.interview(state.profile, { ...state.job, description: desc }, getLang(), state.gap?.missing || []));
+      const extra = out.text.split('\n').map((x) => x.replace(/^\s*\d+[.)-]\s*/, '').trim()).filter((x) => x.length > 8);
+      state.prep = [...state.prep, ...extra];
+      fill($('#prepList'), ...state.prep.map((q) => h('li', { dir: 'auto', text: q })));
+      status('#prepStatus', t('kitDraft'), 'ok');
+    } catch (e) { status('#prepStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
+  });
+  $('#prepCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText((state.prep || []).map((q, i) => `${i + 1}. ${q}`).join('\n')); status('#prepStatus', t('kitCopied'), 'ok'); } catch (_) { status('#prepStatus', t('copyFailed')); } });
 
   // apply kit
   $('#kitClose').addEventListener('click', closeKit);
   $('#kitCoverAi').addEventListener('click', async () => {
-    if (!state.kit) return;
+    if (!state.kit || !(await needAi())) return;
     status('#kitStatus', t('orAiWorking'));
-    try { const out = await aiRun(TASKS.coverLetter(state.profile, state.kit.job, state.kit.lang)); $('#kitCover').value = out.text; $('#kitCover').classList.add('draft'); status('#kitStatus', t('kitDraft'), 'ok'); }
+    try { const out = await aiRun(TASKS.coverLetter(state.profile, state.kit.job, state.kit.lang)); $('#kitCover').value = out.text; $('#kitBody').value = out.text; $('#kitCover').classList.add('draft'); status('#kitStatus', t('kitDraft'), 'ok'); }
     catch (e) { status('#kitStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
   });
-  const copy = async (text) => { try { await navigator.clipboard.writeText(text); status('#kitStatus', t('kitCopied'), 'ok'); } catch (e) { status('#kitStatus', t('errGeneric', { e: e.message }), 'err'); } };
+  const copy = async (text, sel = '#kitStatus') => { try { await navigator.clipboard.writeText(text); status(sel, t('kitCopied'), 'ok'); } catch (_) { status(sel, t('copyFailed')); } };
   $('#kitCoverCopy').addEventListener('click', () => copy($('#kitCover').value));
   $('#kitEmailCopy').addEventListener('click', () => copy(`${$('#kitSubject').value}\n\n${$('#kitBody').value}`));
   $('#kitCopyAll').addEventListener('click', () => { if (!state.kit) return; const k = { ...state.kit, coverLetter: $('#kitCover').value, email: { subject: $('#kitSubject').value, body: $('#kitBody').value }, questions: state.kit.questions.map((x, i) => ({ ...x, a: $$('#kitQs textarea')[i]?.value || x.a })) }; copy(kitText(k)); });
-  $('#kitGmail').addEventListener('click', () => { const j = state.tracker.find((x) => x.id === state.kit?.entryId) || {}; openTab(gmailComposeUrl({ to: j.contactEmail || '', subject: $('#kitSubject').value, body: $('#kitBody').value })); });
-  $('#kitOpen').addEventListener('click', () => { if (state.kit?.job?.url) openTab(state.kit.job.url); });
+  $('#kitGmail').addEventListener('click', async () => {
+    if (!state.kit) return;
+    const ok = await sendGmail({ to: $('#kitTo').value, subject: $('#kitSubject').value, body: $('#kitBody').value, attach: true, statusSel: '#kitStatus' });
+    if (ok) { state.tracker = updateJob(state.tracker, state.kit.entryId, { contactEmail: $('#kitTo').value.trim() }); await saveTracker(); }
+  });
+  $('#kitWa').addEventListener('click', () => sendWhatsApp({ phone: $('#kitWa').dataset.phone, text: recruiterMessage(state.profile, roleOf(state.kit?.job || {}), getLang()), statusSel: '#kitStatus' }));
+  $('#kitOpen').addEventListener('click', () => openTab(state.kit?.job?.url));
   $('#kitApplied').addEventListener('click', async () => {
     if (!state.kit) return;
     state.tracker = setStatus(state.tracker, state.kit.entryId, 'applied', { reminderDays: KIT_FOLLOWUP_DAYS });
@@ -1226,16 +1552,16 @@ function wire() {
   });
 
   // answers
-  $('#ansForm').addEventListener('submit', async (e) => { e.preventDefault(); if (await saveAnswer($('#ansQ').value, $('#ansA').value)) { $('#ansQ').value = ''; $('#ansA').value = ''; $('#ansA').classList.remove('draft'); } });
+  $('#ansForm').addEventListener('submit', async (e) => { e.preventDefault(); if (missing([$('#ansQ'), $('#ansA')], '#ansStatus', 'needAnswer')) return; if (await saveAnswer($('#ansQ').value, $('#ansA').value)) { $('#ansQ').value = ''; $('#ansA').value = ''; $('#ansA').classList.remove('draft'); } });
   $('#ansAi').addEventListener('click', async () => {
     const q = $('#ansQ').value.trim();
-    if (!q) { $('#ansQ').focus(); return; }
-    if (!state.aiOk) { status('#ansStatus', t('aiNone'), 'err'); return; }
+    if (!q) { $('#ansQ').focus(); status('#ansStatus', t('ansNeedQ')); return; }
+    if (!(await needAi())) return;
     status('#ansStatus', t('orAiWorking'));
     try { const out = await aiRun(TASKS.answer(state.profile, q, hasArabic(q) ? 'ar' : getLang())); $('#ansA').value = out.text; $('#ansA').classList.add('draft'); status('#ansStatus', t('kitDraft'), 'ok'); }
     catch (e) { status('#ansStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
   });
-  $('#ansCapture').addEventListener('change', (e) => saveSettings({ captureAnswers: e.target.value }));
+  $('#ansCapture').addEventListener('change', (e) => { saveSettings({ captureAnswers: e.target.value }); toast(t('saved')); });
 
   // profile
   const dz = $('#dropzone');
@@ -1246,9 +1572,8 @@ function wire() {
   dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('over'); handleCvFile(e.dataTransfer.files[0]); });
   $('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); saveProfile(readProfileForm()); });
   $('#profileForm').addEventListener('change', () => saveProfile(readProfileForm(), true));
-  // AI: rewrite CV summary / translate the cover letter (drafts – the user reviews and saves)
   const aiField = async (btn, field, taskFn) => {
-    if (!state.aiOk) { status('#profileSaved', t('aiNone'), 'err'); return; }
+    if (!(await needAi())) return;
     const f = $('#profileForm').elements[field];
     btn.disabled = true; status('#profileSaved', t('orAiWorking'));
     try { const out = await aiRun(taskFn(readProfileForm(), f.value)); f.value = out.text; f.classList.add('draft'); await saveProfile(readProfileForm(), true); status('#profileSaved', t('kitDraft'), 'ok'); }
@@ -1256,20 +1581,21 @@ function wire() {
     btn.disabled = false;
   };
   $('#aiSummary').addEventListener('click', (e) => aiField(e.currentTarget, 'summary', (p) => TASKS.summary(p, hasArabic(p.summary || p.name) ? 'ar' : getLang())));
-  $('#aiTranslate').addEventListener('click', (e) => aiField(e.currentTarget, 'coverLetter', (p, v) => TASKS.translate(v || defaultCoverLetter(p, getLang()), hasArabic(v) ? 'en' : 'ar')));
+  $('#aiTranslate').addEventListener('click', (e) => aiField(e.currentTarget, 'coverLetter', (p, v) => TASKS.translate(v || defaultCoverLetter(p, getLang()), hasArabic(v) ? 'en' : 'ar', p)));
   $('#kitTranslate').addEventListener('click', async () => {
+    if (!(await needAi())) return;
     const v = $('#kitCover').value;
     status('#kitStatus', t('orAiWorking'));
-    try { const out = await aiRun(TASKS.translate(v, hasArabic(v) ? 'en' : 'ar')); $('#kitCover').value = out.text; $('#kitCover').classList.add('draft'); status('#kitStatus', t('kitDraft'), 'ok'); }
+    try { const out = await aiRun(TASKS.translate(v, hasArabic(v) ? 'en' : 'ar', state.profile)); $('#kitCover').value = out.text; $('#kitCover').classList.add('draft'); status('#kitStatus', t('kitDraft'), 'ok'); }
     catch (e) { status('#kitStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
   });
   $('#genCover').addEventListener('click', () => { const p = readProfileForm(); $('#profileForm').elements.coverLetter.value = defaultCoverLetter(p, getLang()); saveProfile(readProfileForm()); });
 
   // keywords
   $('#kwSuggest').addEventListener('click', () => suggestKeywords(false));
-  $('#kwForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#kwInput').value.trim(); if (!v) return; if (addKeyword(v, 'manual')) saveKeywords(); showSynonyms(v); $('#kwInput').value = ''; });
+  $('#kwForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#kwInput').value.trim(); if (missing([$('#kwInput')], '#kwStatus', 'needKeyword')) return; status('#kwStatus', ''); if (addKeyword(v, 'manual')) saveKeywords(); showSynonyms(v); $('#kwInput').value = ''; });
   $('#kwAi').addEventListener('click', async () => {
-    if (!state.aiOk) { status('#kwStatus', t('kwAiNeed'), 'err'); return; }
+    if (!(await needAi())) return;
     status('#kwStatus', t('orAiWorking'));
     try {
       const out = await aiRun(TASKS.keywords(state.profile, state.keywords.map((k) => k.term)));
@@ -1278,45 +1604,14 @@ function wire() {
       status('#kwStatus', t('kwAiAdded', { n }), 'ok');
     } catch (e) { status('#kwStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
   });
-  $('#locForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const v = $('#locInput').value.trim();
-    if (!v) return;
-    const id = `custom-${norm(v).replace(/\s+/g, '-')}`;
-    const custom = state.settings.customLocations || [];
-    if (!allLocations().some((l) => l.id === id)) await saveSettings({ customLocations: [...custom, { id, en: v, ar: v, cc: 'sa' }] });
-    if (!state.locations.includes(id)) state.locations.push(id);
-    await save({ locations: state.locations });
-    $('#locInput').value = '';
-    renderLocations(); renderJobsControls();
-  });
-
-  // jobs
-  $('#fetchJobs').addEventListener('click', doFetchJobs);
-  $('#hideSenior').addEventListener('change', renderJobs);
-  $('#jobsFilter').addEventListener('input', renderJobs);
-  $('#boardForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const b = parseBoardInput($('#boardInput').value);
-    if (!b) { status('#boardStatus', t('boardBad'), 'err'); return; }
-    if (activeBoards().some((x) => x.provider === b.provider && x.token.toLowerCase() === b.token.toLowerCase())) { status('#boardStatus', t('trDuplicate'), 'err'); return; }
-    status('#boardStatus', '…');
-    const r = await fetchBoard(b);
-    if (r.error || !r.jobs.length) { status('#boardStatus', t('boardBad'), 'err'); return; }
-    state.customBoards.push(b);
-    await save({ customBoards: state.customBoards });
-    $('#boardInput').value = '';
-    status('#boardStatus', t('boardAdded', { n: r.jobs.length }), 'ok');
-    renderBoards(); renderJobsControls();
-  });
-  $('#boardsReset').addEventListener('click', async () => { state.removedBoards = []; state.customBoards = []; await save({ removedBoards: [], customBoards: [] }); renderBoards(); renderJobsControls(); });
 
   // tracker
   $('#trForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;
+    if (missing([f.elements.title], '#trStatus', 'needJobTitle')) return;
     const r = addJob(state.tracker, { title: f.elements.title.value, company: f.elements.company.value, url: f.elements.url.value, source: 'manual' });
-    if (!r.added) { status('#trStatus', t('trDuplicate'), 'err'); return; }
+    if (!r.added) { status('#trStatus', t('trDuplicate')); return; }
     state.tracker = r.list;
     f.reset();
     status('#trStatus', t('trAdded'), 'ok');
@@ -1325,11 +1620,27 @@ function wire() {
   $('#trCurrent').addEventListener('click', async () => {
     const tab = await getActiveTab();
     const f = $('#trForm');
-    if (tab?.url && /^https?:/.test(tab.url)) f.elements.url.value = tab.url;
-    if (tab?.title) f.elements.title.value = tab.title.split(/[|–-]/)[0].trim().slice(0, 120);
+    if (state.page && tab && state.page.tabId === tab.id) { f.elements.title.value = state.page.title || ''; f.elements.company.value = state.page.company || ''; f.elements.url.value = state.page.url; status('#trStatus', t('tabFilled'), 'ok'); return; }
+    if (!tab?.url || !/^https?:/.test(tab.url)) { status('#trStatus', t('fillHintNone'), 'err'); return; }
+    f.elements.url.value = tab.url;
+    if (tab.title) f.elements.title.value = tab.title.split(/\s[|–-]\s/)[0].trim().slice(0, 120);
+    // the posting's own title and company when the page has them (JSON-LD JobPosting / og tags)
+    try {
+      const [res] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => {
+        for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+          try { const d = [].concat(JSON.parse(s.textContent)).flatMap((x) => x['@graph'] || [x]).find((x) => /JobPosting/.test(x['@type'])); if (d) return { title: d.title || '', company: d.hiringOrganization?.name || '' }; } catch (_) { /* not JSON */ }
+        }
+        return { title: document.querySelector('meta[property="og:title"]')?.content || '', company: document.querySelector('meta[property="og:site_name"]')?.content || '' };
+      } });
+      if (res?.result?.title) f.elements.title.value = res.result.title.slice(0, 120);
+      if (res?.result?.company) f.elements.company.value = res.result.company.slice(0, 80);
+    } catch (_) { /* page not scriptable: the tab title is enough */ }
+    f.elements.title.removeAttribute('aria-invalid');
+    status('#trStatus', t('tabFilled'), 'ok');
   });
-  $('#exportJson').addEventListener('click', () => download(`wazifati-tracker-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'wazifati', type: 'tracker', jobs: state.tracker }, null, 2), 'application/json'));
-  $('#exportCsv').addEventListener('click', () => download(`wazifati-tracker-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(state.tracker), 'text/csv;charset=utf-8'));
+  $('#importLabel').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#importFile').click(); } });
+  $('#exportJson').addEventListener('click', () => { download(`wazifati-tracker-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'wazifati', type: 'tracker', jobs: state.tracker }, null, 2), 'application/json'); toast(t('downloaded')); });
+  $('#exportCsv').addEventListener('click', () => { download(`wazifati-tracker-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(state.tracker), 'text/csv;charset=utf-8'); toast(t('downloaded')); });
   $('#importFile').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1344,7 +1655,7 @@ function wire() {
       state.tracker = r.list;
       await saveTracker();
       status('#trStatus', t('imported', { a: r.added, s: r.skipped }), 'ok');
-    } catch (err) { status('#trStatus', t('errGeneric', { e: err.message }), 'err'); }
+    } catch (_) { status('#trStatus', t('importBad'), 'err'); }
     e.target.value = '';
   });
 
@@ -1352,22 +1663,25 @@ function wire() {
   $('#orJob').addEventListener('change', () => { onOutreachJobChange(); regenOutreach(); });
   ['#orTemplate', '#orLang'].forEach((s) => $(s).addEventListener('change', (e) => { if (s === '#orLang') e.target.dataset.touched = '1'; regenOutreach(); }));
   ['#orCompany', '#orRole', '#orRecipient'].forEach((s) => $(s).addEventListener('change', () => { regenOutreach(); rememberContact(); }));
-  $('#orEmail').addEventListener('change', rememberContact);
-  $('#orGmail').addEventListener('click', () => openTab(gmailComposeUrl({ to: $('#orEmail').value.trim(), subject: $('#orSubject').value, body: $('#orBody').value })));
+  ['#orEmail', '#orPhone'].forEach((s) => $(s).addEventListener('change', rememberContact));
+  $('#orGmail').addEventListener('click', () => sendGmail({ to: $('#orEmail').value, subject: $('#orSubject').value, body: $('#orBody').value, attach: $('#orAttach').checked, statusSel: '#orStatus' }));
+  $('#orWa').addEventListener('click', () => sendWhatsApp({ phone: $('#orPhone').value, text: $('#orBody').value, statusSel: '#orStatus' }));
   $('#orMailto').addEventListener('click', () => openTab(mailtoUrl({ to: $('#orEmail').value.trim(), subject: $('#orSubject').value, body: $('#orBody').value })));
-  $('#orCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(`${$('#orSubject').value}\n\n${$('#orBody').value}`); status('#orStatus', t('orCopied'), 'ok'); } catch (e) { status('#orStatus', t('errGeneric', { e: e.message }), 'err'); } });
-  $('#orWa').addEventListener('click', () => openTab(whatsappUrl($('#orBody').value)));
+  $('#orCopy').addEventListener('click', () => copy(`${$('#orSubject').value}\n\n${$('#orBody').value}`, '#orStatus'));
   $('#orUseCover').addEventListener('click', async () => { await saveProfile({ ...state.profile, coverLetter: $('#orBody').value }, true); renderProfile(); status('#orStatus', t('orCoverSaved'), 'ok'); });
   $('#orAi').addEventListener('click', async () => {
-    if (!state.aiOk) { status('#orStatus', t('kwAiNeed'), 'err'); return; }
+    if (!(await needAi())) return;
     status('#orStatus', t('orAiWorking'));
     $('#orAi').disabled = true;
-    try {
-      const out = await aiRun(TASKS.coverLetter(state.profile, outreachJob(), $('#orLang').value));
-      $('#orBody').value = out.text;
-      status('#orStatus', '');
-    } catch (e) { status('#orStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
+    try { const out = await aiRun(TASKS.coverLetter(state.profile, outreachJob(), $('#orLang').value)); $('#orBody').value = out.text; status('#orStatus', t('kitDraft'), 'ok'); }
+    catch (e) { status('#orStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
     $('#orAi').disabled = false;
+  });
+  $('#waLink').addEventListener('click', async () => { await chrome.runtime.sendMessage({ type: 'wa-link' }).catch(() => {}); setTimeout(refreshChannels, 4000); });
+  $('#gmOpen').addEventListener('click', async () => {
+    const r = await chrome.runtime.sendMessage({ type: 'gmail-status' }).catch(() => null);
+    if (r?.state !== 'ready') openTab('https://mail.google.com/');
+    refreshChannels();
   });
   $('#orMyWa').addEventListener('change', (e) => saveSettings({ myWhatsapp: e.target.value.trim() }));
   $('#orSummary').addEventListener('click', () => openTab(whatsappUrl(dailySummaryText(state.tracker, { lang: getLang(), goal: Number(state.settings.dailyGoal) || 5 }), $('#orMyWa').value)));
@@ -1375,37 +1689,47 @@ function wire() {
   // settings
   $('#stLang').addEventListener('change', async (e) => { setLang(e.target.value); await saveSettings({ lang: e.target.value }); renderAll(); });
   $('#stTheme').addEventListener('change', async (e) => { await saveSettings({ theme: e.target.value }); applyTheme(); });
-  $('#stGoal').addEventListener('change', async (e) => { await saveSettings({ dailyGoal: Math.max(1, Number(e.target.value) || 5) }); renderTracker(); });
-  $('#stReminder').addEventListener('change', async (e) => { await saveSettings({ reminderDays: Math.max(0, Number(e.target.value) || 0) }); });
-  $('#stOverwrite').addEventListener('change', async (e) => { await saveSettings({ overwrite: e.target.checked }); });
-  $('#stAtsBtn').addEventListener('click', () => { chrome.permissions.request({ origins: ATS_ORIGINS }).then(() => renderSettings()).catch(() => {}); });
-  $('#stSimple').addEventListener('change', async (e) => { await saveSettings({ simpleMode: e.target.checked }); });
-  $('#stNudge').addEventListener('change', (e) => saveSettings({ dailyNudge: e.target.checked }));
+  $('#stGoal').addEventListener('change', async (e) => { await saveSettings({ dailyGoal: Math.max(1, Number(e.target.value) || 5) }); renderTracker(); toast(t('saved')); });
+  $('#stReminder').addEventListener('change', async (e) => { await saveSettings({ reminderDays: Math.max(0, Number(e.target.value) || 0) }); toast(t('saved')); });
+  $('#stOverwrite').addEventListener('change', async (e) => { await saveSettings({ overwrite: e.target.checked }); toast(t('saved')); });
+  $('#stNudge').addEventListener('change', async (e) => { await saveSettings({ dailyNudge: e.target.checked }); renderSettings(); chrome.runtime.sendMessage({ type: 'alarms-refresh' }).catch(() => {}); toast(e.target.checked ? t('alertsOn') : t('alertsOff')); });
+  $('#stEvery').addEventListener('change', async (e) => { await saveSettings({ alertEvery: Number(e.target.value) || 12 }); chrome.runtime.sendMessage({ type: 'alarms-refresh' }).catch(() => {}); toast(t('saved')); });
   $('#stNudgeNow').addEventListener('click', async () => {
-    status('#nudgeStatus', '…');
-    try { const r = await chrome.runtime.sendMessage({ type: 'run-nudge', force: true }); status('#nudgeStatus', r && r.ok ? (r.skipped ? t('kwEmpty') : t('nudgeResult', { n: r.count })) : t('errGeneric', { e: r?.error || '' }), r && r.ok ? 'ok' : 'err'); }
-    catch (e) { status('#nudgeStatus', t('errGeneric', { e: e.message }), 'err'); }
+    status('#nudgeStatus', t('checking'));
+    $('#stNudgeNow').disabled = true;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: 'run-alerts', force: true });
+      status('#nudgeStatus', r && r.ok ? (r.skipped === 'no-keywords' ? t('kwEmpty') : r.skipped === 'no-search' ? t('alertsEmpty') : r.fresh ? t('nudgeResult', { n: r.fresh }) : t('nudgeNone')) : t('checkFailed'), r && r.ok ? 'ok' : '');
+      const { alerts = [] } = await load(['alerts']); state.alerts = alerts; renderAlerts();
+    } catch (_) { status('#nudgeStatus', t('checkFailed')); }
+    $('#stNudgeNow').disabled = false;
   });
+  $('#aiKeySave').addEventListener('click', saveAiKey);
+  $('#aiKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveAiKey(); } });
+  $('#aiKeyRemove').addEventListener('click', async () => { await saveSettings({ aiKey: null }); await refreshAiOk(); renderAiKey(); toast(t('aiKeyRemoved')); });
+  $('#aiKeyGet').addEventListener('click', () => openSheet({ title: t('aiKeyGetTitle'), body: [h('p', { text: t('aiKeyGetText') }),
+    h('div', { class: 'sheet-links' }, ...[['Google AI Studio', 'https://aistudio.google.com/apikey'], ['Groq', 'https://console.groq.com/keys'], ['OpenRouter', 'https://openrouter.ai/settings/keys']].map(([n, u]) => h('button', { type: 'button', class: 'small', text: n, onclick: () => openTab(u) })))],
+  actions: [{ id: 'ok', text: t('close'), primary: true }] }));
   $('#aiChrome').addEventListener('change', readProviders);
   $('#aiProviders').addEventListener('change', readProviders);
   $('#aiTest').addEventListener('click', async () => {
-    const perm = ensureAiPermission();
     await readProviders();
-    await perm;
-    status('#aiStatus', '…');
+    if (!enabledProviders(state.settings).length) { status('#aiStatus', t('aiNone')); return; }
+    status('#aiStatus', t('checking'));
     try { const r = await router().run({ user: 'Reply with the single word: OK', lang: 'en', maxTokens: 20, temperature: 0 }); status('#aiStatus', t('aiOkFrom', { p: r.provider }), 'ok'); }
     catch (e) { status('#aiStatus', t('aiAllFail', { e: aiErr(e) }), 'err'); }
     chromeUsageStore.get().then((u) => renderProviders(u)).catch(() => {});
   });
-  $('#stExport').addEventListener('click', async () => download(`wazifati-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await exportAll(), null, 2), 'application/json'));
+  $('#stExport').addEventListener('click', async () => { download(`wazifati-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await exportAll(), null, 2), 'application/json'); toast(t('downloaded')); });
+  $('#stImportLabel').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#stImport').click(); } });
   $('#stImport').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    try { await importAll(JSON.parse(await file.text())); status('#stStatus', t('stRestored'), 'ok'); setTimeout(() => location.reload(), 600); } catch (err) { status('#stStatus', t('errGeneric', { e: err.message }), 'err'); }
+    try { await importAll(JSON.parse(await file.text())); status('#stStatus', t('stRestored'), 'ok'); setTimeout(() => location.reload(), 600); } catch (_) { status('#stStatus', t('restoreBad'), 'err'); }
     e.target.value = '';
   });
   $('#stDelete').addEventListener('click', async () => {
-    if (!confirm(t('stConfirmDelete'))) return;
+    if (!(await confirmSheet(t('stDeleteAll'), t('stConfirmDelete'), t('stDeleteAll'), true))) return;
     await clearAll();
     await chrome.alarms.clearAll();
     await chrome.alarms.create('wazifati-followup-check', { periodInMinutes: 60 });
@@ -1413,16 +1737,19 @@ function wire() {
     setTimeout(() => location.reload(), 600);
   });
 
-  // fill
+  // background → panel
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === 'fill-result') showFillResult(msg.result, null);
-    else if (msg?.type === 'step-result' && msg.result?.ok && msg.result.filled) status('#homeStatus', t('toastStep', { n: msg.result.filled }).replace('{n}', String(msg.result.filled)), 'ok');
+    else if (msg?.type === 'step-result' && msg.result?.ok && msg.result.filled) status('#homeStatus', t('toastStep', { n: msg.result.filled }), 'ok');
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if (changes.tracker && !document.hasFocus()) { state.tracker = changes.tracker.newValue || []; renderTracker(); renderHome(); }
     if (changes.answers) { state.answers = changes.answers.newValue || []; renderAnswers(); }
+    if (changes.alertNew) { state.alertNew = changes.alertNew.newValue || []; if (state.tab === 'jobs') renderJobs(); }
+    if (changes.outreachRequest?.newValue) handleOutreachRequest(changes.outreachRequest.newValue);
   });
 }
 
-boot().catch((e) => { console.error('[Wazifati] boot failed', e); document.body.prepend(h('p', { class: 'status err', text: `Wazifati failed to start: ${e.message}` })); });
+boot().catch((e) => { console.error('[Wazifati] boot failed', e); document.body.prepend(h('p', { class: 'status err', text: 'Wazifati AI could not start. Reload the extension and try again.' })); });
+

@@ -42,6 +42,8 @@ export function countryTermsMatch(job, cc) {
   return (COUNTRY_TERMS[cc] || []).some((t) => containsTerm(hay, t));
 }
 
+const SHORT_ROLE = new Set(['it', 'bi', 'ai', 'hr', 'qa', 'ui', 'ux', 'ml', 'pr']);
+
 /** Which of the keywords match the job title (and optionally description snippet)? */
 export function keywordHits(job, keywords) {
   const title = norm(job.title);
@@ -52,8 +54,9 @@ export function keywordHits(job, keywords) {
     if (containsTerm(title, term)) hits.push({ term, where: 'title' });
     else {
       // multi-word keyword: all significant words appear in the title
-      const words = norm(term).split(' ').filter((w) => w.length > 2 && !['and', 'the', 'junior', 'senior'].includes(w));
-      if (words.length > 1 && words.every((w) => title.includes(w))) hits.push({ term, where: 'title' });
+      // short role words count ("IT Support Specialist" must not match "Customer Support Specialist")
+      const words = norm(term).split(' ').filter((w) => (w.length > 2 || SHORT_ROLE.has(w)) && !['and', 'the', 'junior', 'senior'].includes(w));
+      if (words.length > 1 && words.every((w) => (w.length > 2 ? title.includes(w) : containsTerm(title, w)))) hits.push({ term, where: 'title' });
       else if (body && containsTerm(body, term)) hits.push({ term, where: 'body' });
     }
   }
@@ -142,4 +145,125 @@ export function rankForLocation(jobs, loc, opts = {}, all = [], min = 5) {
   const inPlace = new Set(ranked.map((j) => j.url));
   ranked = [...ranked, ...more.filter((j) => !inPlace.has(j.url))];
   return { ranked, locations: wide, widened: ranked.length > inPlace.size };
+}
+
+// ---------------- v2.2: strict city ranking across all sources ----------------
+import { cityMatch, remoteOpenToGcc, cleanLocation, cityIdOf, citiesIn, cityById as placeCity, COUNTRY_NAMES } from './places.js';
+const COUNTRY_LABEL = Object.fromEntries(Object.entries(COUNTRY_NAMES).map(([k, v]) => [k, k === 'ae' ? 'United Arab Emirates' : v.en]));
+const cityCc = (loc) => placeCity(citiesIn(loc)[0])?.cc || 'sa';
+import { dedupeJobs, withinDays } from './sources.js';
+
+export const LEVELS = ['entry', 'mid', 'senior', 'any'];
+
+// Words that name a level or a generic role rather than a field: "Technician", "Specialist", "محلل" alone say nothing
+// about the field, so they never make a title relevant on their own.
+const GENERIC_WORDS = new Set(['junior', 'senior', 'sr', 'jr', 'lead', 'head', 'chief', 'principal', 'staff', 'graduate', 'trainee', 'fresh', 'intern', 'internship', 'entry', 'level',
+  'specialist', 'analyst', 'technician', 'engineer', 'officer', 'manager', 'assistant', 'associate', 'coordinator', 'executive', 'representative', 'consultant', 'administrator', 'admin',
+  'support', 'business', 'services', 'service', 'customer', 'general', 'program', 'programme', 'development', 'operations', 'team', 'member', 'expert', 'agent', 'clerk', 'supervisor',
+  'and', 'the', 'of', 'for', 'with', 'in', 'help', 'desk', 'front', 'desktop', 'system', 'systems', 'maintenance', 'field', 'technical', 'tech', 'professional',
+  'محلل', 'فني', 'اخصائي', 'أخصائي', 'مهندس', 'مدير', 'مساعد', 'موظف', 'مسؤول', 'منسق', 'مشرف', 'دعم', 'حديث', 'تخرج', 'متدرب', 'برنامج', 'تطوير', 'الخريجين', 'خدمات', 'خدمة', 'عملاء']);
+/**
+ * Field words from the user's keywords ("data", "IT", "BI", "software", "developer", "بيانات"…). A title that names one
+ * of them is relevant even when it does not repeat a full keyword ("IT Service Desk Technician", "ROBLOX Developer").
+ */
+export function fieldWords(keywords = []) {
+  const out = new Set();
+  for (const k of keywords) {
+    const n = norm(typeof k === 'string' ? k : k.term);
+    for (const w of n.split(' ')) if (w && !GENERIC_WORDS.has(w) && (w.length > 2 || SHORT_ROLE.has(w))) out.add(w);
+    if (/\b(help|service) desk\b/.test(n)) { out.add('help desk'); out.add('service desk'); }
+    if (/\bit\b/.test(n)) { out.add('information technology'); out.add('technical support'); out.add('تقنية المعلومات'); }
+    if (/\b(data|bi|business intelligence)\b/.test(n)) { out.add('analytics'); out.add('تحليل البيانات'); }
+    if (/\b(software|developer|programmer)\b/.test(n)) { out.add('software'); out.add('برمجيات'); }
+  }
+  return [...out];
+}
+function fieldHit(title, words) {
+  const raw = String(title || '');
+  const t = norm(raw);
+  return words.find((w) => {
+    if (w === 'it') return /(^|[^A-Za-z])IT([^A-Za-z]|$)/.test(raw); // "IT", not the pronoun "it"
+    if (w === 'developer' && /business developer|business development/i.test(raw)) return false;
+    return containsTerm(t, w);
+  }) || '';
+}
+const SENIOR_RE = /\b(senior|sr\.?|lead|principal|staff|head of|head|director|manager|vp|vice president|chief|cto|cfo|ceo|coo|partner|architect)\b|مدير|رئيس|قائد|أول\b/i;
+const EXEC_RE = /\b(director|head of|vp|vice president|chief|cto|cfo|ceo|coo|partner|principal)\b|مدير عام|رئيس تنفيذي|نائب الرئيس/i;
+const JUNIOR_RE = /\b(intern|internship|trainee|junior|jr\.?|graduate|entry level|fresh|tamheer|coop|co-op)\b|متدرب|تمهير|حديثي التخرج|تدريب/i;
+
+/** Does the job title fit the chosen career level? */
+export function levelFits(title, level = 'any') {
+  const t = String(title || '');
+  if (level === 'entry') return !SENIOR_RE.test(t) || JUNIOR_RE.test(t);
+  if (level === 'mid') return !EXEC_RE.test(t) && !/\b(intern|internship|trainee)\b|متدرب/i.test(t);
+  if (level === 'senior') return !JUNIOR_RE.test(t);
+  return true;
+}
+
+/** Sensible default level from the CV: recent graduates → entry, otherwise mid. */
+export function defaultLevel(profile = {}, now = new Date()) {
+  const gy = Number(String(profile.graduationYear || '').match(/\d{4}/)?.[0]);
+  const yearsLine = (profile.experience || []).join(' ').match(/(\d{1,2})\+?\s*(years|yrs|سنوات|سنة|عام)/i);
+  const years = yearsLine ? Number(yearsLine[1]) : 0;
+  if (years >= 8) return 'senior';
+  if (gy && now.getFullYear() - gy <= 2 && years < 2) return 'entry';
+  return 'mid';
+}
+
+export function excludedBy(job, exclude = []) {
+  const hay = norm(`${job.title} ${job.company}`);
+  return exclude.map((x) => norm(x)).filter(Boolean).find((x) => containsTerm(hay, x)) || '';
+}
+
+/**
+ * Rank jobs for ONE city, strictly: the city itself (or a posting that names only its province), nearby cities only when
+ * `nearby` is on, and remote roles only when they are genuinely open to Saudi Arabia / the GCC. Also: posted within
+ * `days`, relevant to the CV (a keyword or skill in the title), not excluded, and at the chosen career level.
+ * Returns { ranked, dropped: {location, date, relevance, level, excluded, duplicate} }.
+ */
+export function rankForCity(jobs, { cityId = '', nearby = false, remote = true, remoteScope = 'any', days = 15, keywords = [], skills = [], exclude = [], level = 'any', now = Date.now() } = {}) {
+  const dropped = { location: 0, date: 0, relevance: 0, level: 0, excluded: 0, duplicate: 0 };
+  const unique = dedupeJobs(jobs);
+  dropped.duplicate = jobs.length - unique.length;
+  const city = cityIdOf(cityId);
+  const fields = fieldWords(keywords);
+  const out = [];
+  for (const j of unique) {
+    if (!withinDays(j, days, { now })) { dropped.date++; continue; }
+    let where = city ? cityMatch(j, city, { nearby }) : '';
+    if (!where && remote && remoteOpenToGcc(j, remoteScope)) where = 'remote';
+    if (!where && !city && !remote) where = 'any';
+    if (!where && j.source === 'social' && city && j.locMention === city) where = 'city';
+    if (!where) { dropped.location++; continue; }
+    if (excludedBy(j, exclude)) { dropped.excluded++; continue; }
+    if (!levelFits(j.title, level)) { dropped.level++; continue; }
+    const hits = keywordHits(j, keywords);
+    const titleHits = hits.filter((h) => h.where === 'title').length;
+    const titleN = norm(j.title);
+    const skillTitle = skills.filter((s) => s && s.length > 2 && containsTerm(titleN, s));
+    const field = !titleHits && !skillTitle.length ? fieldHit(j.title, fields) : '';
+    if (keywords.length && !titleHits && !skillTitle.length && !field) { dropped.relevance++; continue; }
+    const hay = norm(`${j.title} ${j.snippet || ''} ${j.department || ''}`);
+    const matchedSkills = skills.filter((s) => s && s.length > 1 && containsTerm(hay, s));
+    const kwPts = titleHits ? Math.min(55, 40 + titleHits * 5) : skillTitle.length ? 35 : field ? 30 : 0;
+    const skillPts = Math.min(30, matchedSkills.length * 8);
+    const locPts = { city: 15, region: 11, nearby: 8, remote: 7, any: 8 }[where] || 0;
+    const age = j.date ? (now - new Date(j.date).getTime()) / 864e5 : 99;
+    const freshPts = age <= 3 ? 5 : age <= 7 ? 3 : 0;
+    const score = Math.max(0, Math.min(100, Math.round(kwPts + skillPts + locPts + freshPts)));
+    // a remote role run from another city is shown as remote, never as that city ("Makkah must not show Riyadh")
+    let shownLoc = cleanLocation(j.location) || j.location;
+    if (where === 'remote' && city && citiesIn(j.location).some((c) => c !== city)) shownLoc = `Remote, ${COUNTRY_LABEL[cityCc(j.location)] || 'Saudi Arabia'}`;
+    out.push({ ...j, location: shownLoc, postedFrom: shownLoc !== (cleanLocation(j.location) || j.location) ? j.location : undefined, match: { score, keywordHits: hits.map((h) => h.term), skills: matchedSkills, senior: SENIOR_RE.test(j.title || ''), where } });
+  }
+  const order = { city: 0, region: 1, nearby: 2, remote: 3, any: 1 };
+  out.sort((a, b) => (order[a.match.where] - order[b.match.where]) || (b.match.score - a.match.score) || String(b.date || '').localeCompare(String(a.date || '')));
+  return { ranked: out, dropped };
+}
+
+/** Count jobs per source (after ranking). */
+export function sourceBreakdown(ranked = []) {
+  const m = {};
+  for (const j of ranked) m[j.source] = (m[j.source] || 0) + 1;
+  return m;
 }

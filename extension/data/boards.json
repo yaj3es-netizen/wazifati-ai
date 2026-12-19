@@ -1,5 +1,5 @@
 {
- "verified": "2026-12-16",
+ "verified": "2026-12-19",
  "boards": [
   {
    "provider": "greenhouse",
@@ -240,6 +240,273 @@
    "token": "Canva",
    "name": "Canva",
    "region": "Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "brkz",
+   "name": "BRKZ",
+   "region": "GCC"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "jensenhughes",
+   "name": "Jensen Hughes",
+   "region": "GCC/Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "capco",
+   "name": "Capco",
+   "region": "GCC/Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "veeamsoftware",
+   "name": "Veeam",
+   "region": "GCC/Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "telnyx54",
+   "name": "Telnyx",
+   "region": "GCC/Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "minio",
+   "name": "MinIO",
+   "region": "GCC/Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "teneolinkedin",
+   "name": "Teneo",
+   "region": "GCC/Global"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "menaconsultant",
+   "name": "MENA Consultant",
+   "region": "GCC"
+  },
+  {
+   "provider": "greenhouse",
+   "token": "decimainternational",
+   "name": "Decima International",
+   "region": "GCC"
+  },
+  {
+   "provider": "lever",
+   "token": "aleph",
+   "name": "Aleph",
+   "region": "GCC/Global"
+  },
+  {
+   "provider": "lever",
+   "token": "trendyol",
+   "name": "Trendyol",
+   "region": "GCC"
+  },
+  {
+   "provider": "lever",
+   "token": "soum",
+   "name": "SOUM",
+   "region": "GCC"
+  },
+  {
+   "provider": "lever",
+   "token": "extremenetworks",
+   "name": "Extreme Networks",
+   "region": "GCC/Global"
+  },
+  {
+   "provider": "lever",
+   "token": "infinitepl",
+   "name": "Infinite pl",
+   "region": "GCC"
+  },
+  {
+   "provider": "ashby",
+   "token": "leantech",
+   "name": "Lean Technologies",
+   "region": "GCC"
+  },
+  {
+   "provider": "ashby",
+   "token": "thndr",
+   "name": "Thndr",
+   "region": "GCC"
+  },
+  {
+   "provider": "ashby",
+   "token": "lakeora",
+   "name": "LAKEORA",
+   "region": "GCC"
+  },
+  {
+   "provider": "ashby",
+   "token": "alan",
+   "name": "Alan",
+   "region": "GCC/EU"
+  },
+  {
+   "provider": "ashby",
+   "token": "echeloncareers",
+   "name": "Echelon",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "foodics",
+   "name": "Foodics",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "salla",
+   "name": "Salla",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "lucidya",
+   "name": "Lucidya",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "tamatem",
+   "name": "Tamatem",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "tawantech",
+   "name": "Tawantech",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "awtad",
+   "name": "Awtad",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "sihamco",
+   "name": "SIHAMCO",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "playmirai",
+   "name": "Mirai",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "webook",
+   "name": "webook.com",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "jasarapmc",
+   "name": "JASARA PMC",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "syarah",
+   "name": "Syarah",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "mozn-ai",
+   "name": "Mozn",
+   "region": "GCC"
+  },
+  {
+   "provider": "workable",
+   "token": "rawafid",
+   "name": "Rawafid",
+   "region": "GCC"
+  },
+  {
+   "provider": "recruitee",
+   "token": "unifonic",
+   "name": "Unifonic",
+   "region": "GCC"
+  },
+  {
+   "provider": "workday",
+   "token": "jll.wd1/jll/jllcareers",
+   "name": "JLL",
+   "facet": "locationCountry"
+  },
+  {
+   "provider": "workday",
+   "token": "medtronic.wd1/medtronic/MedtronicCareers",
+   "name": "Medtronic",
+   "facet": "locationCountry"
+  },
+  {
+   "provider": "workday",
+   "token": "unilever.wd3/unilever/Unilever_Experienced_Professionals",
+   "name": "Unilever",
+   "facet": "locationCountry"
+  },
+  {
+   "provider": "workday",
+   "token": "kone.wd3/kone/Careers",
+   "name": "KONE",
+   "facet": "Country"
+  },
+  {
+   "provider": "workday",
+   "token": "sanofi.wd3/sanofi/SanofiCareers",
+   "name": "Sanofi"
+  },
+  {
+   "provider": "workday",
+   "token": "kenvue.wd5/kenvue/kenvue",
+   "name": "Kenvue"
+  },
+  {
+   "provider": "workday",
+   "token": "pfizer.wd1/pfizer/PfizerCareers",
+   "name": "Pfizer"
+  },
+  {
+   "provider": "workday",
+   "token": "jj.wd5/jj/JJ",
+   "name": "Johnson & Johnson"
+  },
+  {
+   "provider": "workday",
+   "token": "organon.wd5/organon/SearchJobs",
+   "name": "Organon"
+  },
+  {
+   "provider": "workday",
+   "token": "ecolab.wd1/ecolab/Ecolab_External",
+   "name": "Ecolab"
+  },
+  {
+   "provider": "workday",
+   "token": "aggreko.wd3/aggreko/Aggreko_Careers_1",
+   "name": "Aggreko"
+  },
+  {
+   "provider": "workday",
+   "token": "iqvia.wd1/iqvia/IQVIA",
+   "name": "IQVIA"
+  },
+  {
+   "provider": "workday",
+   "token": "ag.wd3/ag/Airbus",
+   "name": "Airbus"
   }
  ]
 }

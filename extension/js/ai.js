@@ -1,4 +1,5 @@
 // Wazifati – OPTIONAL free AI with automatic provider rotation.
+import { keyProvider } from './aikey.js';
 // Order: Chrome built-in AI (Gemini Nano, on-device, no key) -> the user's own free-tier keys (Gemini, Groq, OpenRouter,
 // Cerebras, Mistral, any OpenAI-compatible endpoint). No shared keys ship with Wazifati. Output is plain text, never executed.
 
@@ -107,6 +108,8 @@ export const chromeUsageStore = {
 /** The providers the user enabled, in order. settings.aiProviders: [{id, enabled, apiKey, model, baseUrl}] */
 export function enabledProviders(settings = {}) {
   const list = [];
+  const own = keyProvider(settings.aiKey);
+  if (own) list.push(own);
   if (settings.aiChrome !== false) list.push({ id: CHROME_AI_ID, label: 'Chrome built-in AI', dailyCap: Infinity });
   for (const p of settings.aiProviders || []) {
     if (!p || !p.enabled || !p.apiKey) continue;
@@ -181,21 +184,29 @@ export function profileBrief(p = {}) {
 }
 
 const LANG_NAME = { ar: 'Modern Standard Arabic', en: 'English' };
-const HONEST = 'Never invent experience, employers, degrees or skills that are not in the profile. Plain text only, no markdown, no placeholders.';
+const HONEST = 'Never invent experience, employers, degrees or skills that are not in the profile. Plain text only, no markdown, no placeholders, no em-dashes.';
+/** Grammatical gender rule for Arabic output: the writer's own gender, never slash forms that merge both genders. */
+export function genderRule(profile = {}, lang = 'en') {
+  const g = profile.gender === 'female' || profile.genderAuto === 'f' ? 'f' : profile.gender === 'male' || profile.genderAuto === 'm' ? 'm' : '';
+  if (lang !== 'ar') return g ? ` The candidate is ${g === 'f' ? 'a woman' : 'a man'}.` : '';
+  return g === 'f'
+    ? ' The writer is a woman: use feminine first-person forms (خريجة، مستعدة، متحمسة، حاصلة على). Never merge both genders with a slash or brackets.'
+    : ' The writer is a man: use masculine first-person forms (خريج، مستعد، متحمس، حاصل على). Never merge both genders with a slash or brackets.';
+}
 
 export const TASKS = {
   answer: (profile, question, lang = 'en', job = {}) => ({
-    system: `You help a job seeker in Saudi Arabia/GCC answer application form questions. ${HONEST}`,
+    system: `You help a job seeker in Saudi Arabia/GCC answer application form questions. ${HONEST}${genderRule(profile, lang)}`,
     user: `Write a short first-person answer (max 90 words) in ${LANG_NAME[lang] || 'English'} to this application question${job.title ? ` for the role "${job.title}"${job.company ? ` at ${job.company}` : ''}` : ''}.\nQuestion: ${String(question).slice(0, 300)}\n\nCandidate profile:\n${profileBrief(profile)}`,
     lang, maxTokens: 260, temperature: 0.5,
   }),
   coverLetter: (profile, job = {}, lang = 'en') => ({
-    system: `You write concise, honest cover letters for entry-level candidates. ${HONEST}`,
+    system: `You write concise, honest cover letters for job seekers in Saudi Arabia and the GCC. ${HONEST}${genderRule(profile, lang)}`,
     user: `Write a ${LANG_NAME[lang] || 'English'} cover letter of 120-180 words for the role "${job.title || 'the position'}" at "${job.company || 'the company'}"${job.location ? ` in ${job.location}` : ''}. Sign it with: ${profile.name || ''}.\n\nCandidate profile:\n${profileBrief(profile)}`,
     lang, maxTokens: 520, temperature: 0.6,
   }),
   summary: (profile, lang = 'en') => ({
-    system: `You rewrite CV summaries for fresh graduates. ${HONEST}`,
+    system: `You rewrite CV summaries. ${HONEST}${genderRule(profile, lang)}`,
     user: `Rewrite this candidate's CV summary as 2-3 strong sentences (max 60 words) in ${LANG_NAME[lang] || 'English'}.\n\n${profileBrief(profile)}`,
     lang, maxTokens: 200, temperature: 0.5,
   }),
@@ -204,10 +215,20 @@ export const TASKS = {
     user: `Suggest 12 job-title search keywords for this candidate: 7 in English and 5 in Arabic, as used by employers in Saudi Arabia (entry-level friendly). Avoid: ${existing.slice(0, 30).join(', ') || 'none'}.\n\n${profileBrief(profile)}`,
     lang: 'en', maxTokens: 260, temperature: 0.5,
   }),
-  translate: (text, to = 'en') => ({
-    system: 'You are a professional Arabic-English translator for job applications. Reply with the translation only.',
+  translate: (text, to = 'en', profile = {}) => ({
+    system: `You are a professional Arabic-English translator for job applications. Reply with the translation only.${genderRule(profile, to)}`,
     user: `Translate into ${LANG_NAME[to] || 'English'}:\n\n${String(text).slice(0, 2500)}`,
     lang: to, maxTokens: 700, temperature: 0.2,
+  }),
+  interview: (profile, job = {}, lang = 'en', gaps = []) => ({
+    system: `You are an interview coach for job seekers in Saudi Arabia and the GCC. Reply with 6 numbered questions, each followed by one line of advice. Plain text.${genderRule(profile, lang)}`,
+    user: `Role: "${job.title || ''}" at "${job.company || ''}". Write likely interview questions in ${LANG_NAME[lang] || 'English'}${gaps.length ? `, including ones about: ${gaps.slice(0, 5).join(', ')}` : ''}.\n\nCandidate profile:\n${profileBrief(profile)}${job.description ? `\n\nJob description:\n${String(job.description).slice(0, 1500)}` : ''}`,
+    lang, maxTokens: 600, temperature: 0.5,
+  }),
+  tailor: (profile, job = {}, lang = 'en', gaps = []) => ({
+    system: `You tailor CV summaries to a job, honestly. ${HONEST}${genderRule(profile, lang)}`,
+    user: `Rewrite the candidate's summary (max 70 words, ${LANG_NAME[lang] || 'English'}) for the role "${job.title || ''}" at "${job.company || ''}". Use the job's wording where it is true for the candidate. Do not claim these missing skills: ${gaps.slice(0, 8).join(', ') || 'none'}.\n\n${profileBrief(profile)}${job.description ? `\n\nJob description:\n${String(job.description).slice(0, 1500)}` : ''}`,
+    lang, maxTokens: 260, temperature: 0.4,
   }),
 };
 

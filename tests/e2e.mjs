@@ -67,6 +67,12 @@ async function main() {
     await ctx.route('https://boards-api.greenhouse.io/**', (r) => { const tok = r.request().url().split('/boards/')[1].split('/')[0]; r.fulfill(known(tok) ? { status: 200, contentType: 'application/json', body: tok === 'tamara' ? api('greenhouse-sample.json') : '{"jobs":[]}' } : { status: 404, body: '' }); });
     await ctx.route('https://api.lever.co/**', (r) => { const tok = r.request().url().split('/postings/')[1].split('?')[0]; r.fulfill(known(tok) ? { status: 200, contentType: 'application/json', body: tok === 'palantir' ? api('lever-palantir.json') : '[]' } : { status: 404, body: '' }); });
     await ctx.route('https://api.smartrecruiters.com/**', (r) => { const u = r.request().url(); const tok = u.split('/companies/')[1].split('/')[0]; r.fulfill(known(tok) ? { status: 200, contentType: 'application/json', body: tok === 'DeliveryHero' && u.includes('country=sa') ? api('smartrecruiters-deliveryhero-sa.json') : '{"content":[],"totalFound":0}' } : { status: 404, body: '' }); });
+    // v2.2 sources this v1.0-era suite does not assert on: answered empty so no test talks to the internet
+    await ctx.route('https://*.myworkdayjobs.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"total":0,"jobPostings":[]}' }));
+    await ctx.route('https://api.ashbyhq.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"jobs":[]}' }));
+    await ctx.route('https://apply.workable.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"jobs":[]}' }));
+    await ctx.route('https://*.recruitee.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"offers":[]}' }));
+    for (const host of ['https://remotive.com/**', 'https://himalayas.app/**', 'https://jobicy.com/**', 'https://remoteok.com/**', 'https://www.workingnomads.com/**']) await ctx.route(host, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   }
   check(`job APIs mode: ${LIVE ? 'LIVE network' : 'recorded fixtures'}`, true);
 
@@ -91,7 +97,7 @@ async function main() {
   check('first-run wizard visible (simple, step 1)', await P.isVisible('#wizard [data-step="1"]'));
   await P.click('[data-ob-lang="ar"]');
   check('Arabic: html dir=rtl', (await P.getAttribute('html', 'dir')) === 'rtl');
-  check('Arabic: first-run title translated', (await P.textContent('#wizard [data-step="1"] h1')).includes('سيرة واحدة'));
+  check('Arabic: first-run title translated', (await P.textContent('#wizard [data-step="1"] h1')).includes('وظائف في مدينتك'));
   await P.click('[data-ob-lang="en"]');
   check('English: html dir=ltr', (await P.getAttribute('html', 'dir')) === 'ltr');
   await P.click('#wzSkip');
@@ -134,8 +140,9 @@ async function main() {
   await P.screenshot({ path: path.join(root, 'store/screenshots/raw/v21-en-profile.png') });
 
   // ---- Keywords (sub-page of Search)
-  await P.click('[data-tab="jobs"]');
-  await P.click('[data-tab="keywords"]');
+  await P.click('.tabs [data-tab="jobs"]');
+  await P.evaluate(() => { document.querySelector('#kwBox').open = true; });
+  await P.click('#kwBox [data-tab="keywords"]');
   await P.click('#kwSuggest');
   const kwCount = await P.$$eval('#kwChips .chip', (c) => c.length);
   check('keyword suggestions (EN + AR)', kwCount >= 8 && (await P.$$eval('#kwChips .chip', (c) => c.some((x) => /[\u0600-\u06FF]/.test(x.textContent)))), kwCount);
@@ -148,9 +155,10 @@ async function main() {
   await P.click('#kwChips .chip >> nth=0');
   check('keyword toggle on/off', (await P.$$eval('#kwChips .chip.on', (c) => c.length)) === before - 1);
   await P.click('#kwChips .chip >> nth=0');
-  await P.click('#locChips .chip >> text=Riyadh');
-  check('location chip toggles', (await P.evaluate(() => chrome.storage.local.get('locations'))).locations.includes('riyadh'));
-  check('AI button disabled without key', await P.isDisabled('#kwAi'));
+  await P.click('#kwAi');
+  await P.waitForSelector('#sheet:not([hidden])');
+  check('AI button without a key explains how to add one (panel sheet, no dialog)', /key|AI/i.test(await P.textContent('#sheet')));
+  await P.click('#sheet [data-act="later"]');
 
   // ---- Jobs: search links
   await P.click('[data-back="jobs"]');
@@ -164,8 +172,11 @@ async function main() {
   check('Indeed SA URL', /^https:\/\/sa\.indeed\.com\/jobs\?q=.+&l=Riyadh/.test(opened.indeed), opened.indeed);
   check('Bayt / GulfTalent / Naukrigulf / Google / Jadarat URLs', /bayt\.com\/(en|ar)\/saudi-arabia\/jobs\//.test(opened.bayt) && /gulftalent\.com\/saudi-arabia\/jobs\/riyadh\/title\//.test(opened.gulftalent) && /naukrigulf\.com\/.+-jobs-in-riyadh/.test(opened.naukrigulf) && /google\.com\/search\?q=.+ibp=htl/.test(opened.google) && /jadarat\.sa\/ExploreJobs/.test(opened.jadarat), JSON.stringify(opened));
   // ---- Jobs: live feeds (real network to public ATS APIs)
-  await P.click('#fetchJobs');
-  await P.waitForFunction(() => !document.querySelector('#fetchJobs').disabled && /\d/.test(document.querySelector('#jobsStatus').textContent) && !/…/.test(document.querySelector('#jobsStatus').textContent), null, { timeout: 90000 });
+  await P.click('#filterBtn');
+  await P.selectOption('#fCity', 'riyadh');
+  await P.click('#fApply');
+  check('city filter saved (Riyadh)', (await P.evaluate(() => chrome.storage.local.get('search'))).search?.cityId === 'riyadh');
+  await P.waitForFunction(() => !document.querySelector('#sjRefresh').disabled && /\d/.test(document.querySelector('#jobsStatus').textContent) && !/…/.test(document.querySelector('#jobsStatus').textContent), null, { timeout: 90000 });
   const jobCount = await P.$$eval('#jobsList .card', (c) => c.length);
   check('live jobs fetched, filtered and scored', jobCount > 0, `${jobCount} · ${await P.textContent('#jobsStatus')}`);
   if (jobCount) {
@@ -181,7 +192,7 @@ async function main() {
   await P.fill('#boardInput', 'https://boards.greenhouse.io/figma');
   await P.click('#boardForm button');
   await P.waitForFunction(() => document.querySelector('#boardStatus').textContent.length > 2 && document.querySelector('#boardStatus').textContent !== '…', null, { timeout: 20000 });
-  check('duplicate board rejected (figma is a starter board)', (await P.$eval('#boardStatus', (e) => e.classList.contains('err'))));
+  check('duplicate board rejected (figma is a starter board)', /Already/.test(await P.textContent('#boardStatus')), await P.textContent('#boardStatus'));
   await P.fill('#boardInput', 'lever:nonexistent-company-xyz-123');
   await P.click('#boardForm button');
   await P.waitForFunction(() => document.querySelector('#boardStatus').textContent !== '…', null, { timeout: 20000 });
@@ -204,7 +215,7 @@ async function main() {
   await P.waitForTimeout(300);
   const tr = (await P.evaluate(() => chrome.storage.local.get('tracker'))).tracker.find((j) => j.title === 'Junior Accountant');
   check('status → applied stamps appliedAt + 7-day follow-up', tr.status === 'applied' && tr.appliedAt && tr.followUpAt && Math.round((new Date(tr.followUpAt) - new Date(tr.appliedAt)) / 864e5) === 7, JSON.stringify(tr));
-  check('daily goal counter', (await P.textContent('#goalText')).includes('1 of 5'));
+  check('daily goal counter', (await P.textContent('#goalText')).includes('1/5'));
   const alarms = await P.evaluate(() => chrome.alarms.getAll());
   check('follow-up alarm scheduled', alarms.some((a) => a.name === `wazifati-follow-${tr.id}`) && alarms.some((a) => a.name === 'wazifati-followup-check'), alarms.map((a) => a.name).join(','));
   const [dl] = await Promise.all([P.waitForEvent('download'), P.click('#exportCsv')]);
@@ -218,7 +229,7 @@ async function main() {
   check('JSON export', JSON.parse(fs.readFileSync(jsonPath, 'utf8')).jobs.length === n0);
   await P.setInputFiles('#importFile', csvPath);
   await P.waitForTimeout(400);
-  check('CSV import skips duplicates', /Imported: 0 new · \d+ already tracked/.test(await P.textContent('#trStatus')), await P.textContent('#trStatus'));
+  check('CSV import skips duplicates', /0 added, \d+ already there/.test(await P.textContent('#trStatus')), await P.textContent('#trStatus'));
   // follow-up notification path: make it due and ask the worker to check
   await P.evaluate(async (id) => { const { tracker } = await chrome.storage.local.get('tracker'); tracker.forEach((j) => { if (j.id === id) j.followUpAt = new Date(Date.now() - 1000).toISOString(); }); await chrome.storage.local.set({ tracker }); }, tr.id);
   await P.evaluate(() => chrome.runtime.sendMessage({ type: 'check-followups' }));
@@ -229,7 +240,7 @@ async function main() {
   await card.locator('.tr-main').click();
   check('tracker row expands in place (follow-up, notes, actions)', await card.locator('.tr-body').isVisible());
   await P.screenshot({ path: path.join(root, 'store/screenshots/raw/v21-en-tracker.png') });
-  await card.locator('button', { hasText: 'Email' }).click();
+  await card.locator('.tr-acts button', { hasText: /^Write$/ }).click();
   check('Email from tracker opens Outreach with follow-up template', (await P.isVisible('#tab-outreach')) && (await P.inputValue('#orTemplate')) === 'followup' && (await P.inputValue('#orCompany')) === 'Example Co');
   check('template variables filled', (await P.inputValue('#orBody')).includes('Example Co') && (await P.inputValue('#orBody')).includes('Sara Al-Qahtani') && !(await P.inputValue('#orBody')).includes('{'));
   await P.selectOption('#orLang', 'ar');
@@ -237,17 +248,23 @@ async function main() {
   check('Arabic template + RTL textarea', /[\u0600-\u06FF]/.test(await P.inputValue('#orBody')) && (await P.getAttribute('#orBody', 'dir')) === 'rtl');
   await P.fill('#orEmail', 'hr@example.com');
   await P.click('#orGmail');
-  const gm = await lastOpened();
-  check('Gmail compose URL (not sent)', /^https:\/\/mail\.google\.com\/mail\/\?view=cm&fs=1&to=hr%40example\.com&su=.+&body=/.test(gm), gm.slice(0, 120));
+  await P.waitForSelector('#sheet:not([hidden]) [data-act="send"]');
+  const gmSheet = await P.textContent('#sheet');
+  check('Gmail: confirm step first (recipient, subject, preview; nothing sent until Send)', gmSheet.includes('hr@example.com') && gmSheet.includes('Example Co') && (await lastOpened()) !== undefined, gmSheet.slice(0, 160));
+  await P.click('#sheet [data-act="cancel"]');
+  await P.waitForSelector('#sheet', { state: 'hidden' });
+  await P.fill('#orPhone', '0551234567');
   await P.click('#orWa');
-  const wa = await lastOpened();
-  check('WhatsApp share URL', /^https:\/\/wa\.me\/\?text=/.test(wa), wa.slice(0, 80));
+  await P.waitForSelector('#sheet:not([hidden]) [data-act="send"]');
+  check('WhatsApp: confirm step first with the normalised number (+966551234567)', (await P.textContent('#sheet')).includes('+966551234567'));
+  await P.click('#sheet [data-act="cancel"]');
+  await P.waitForSelector('#sheet', { state: 'hidden' });
   await P.click('#tab-outreach details summary');
   await P.fill('#orMyWa', '966551234567');
   await P.dispatchEvent('#orMyWa', 'change');
   await P.click('#orSummary');
   const wa2 = await lastOpened();
-  check('daily summary to own WhatsApp number', /^https:\/\/wa\.me\/966551234567\?text=/.test(wa2) && decodeURIComponent(wa2).includes('Wazifati daily summary'), wa2.slice(0, 80));
+  check('daily summary to own WhatsApp number', /^https:\/\/wa\.me\/966551234567\?text=/.test(wa2) && decodeURIComponent(wa2).includes('Applied today'), wa2.slice(0, 80));
   const mailtoUrl = await P.evaluate(async () => (await import('./js/urls.js')).mailtoUrl({ to: 'a@b.co', subject: 'Hi', body: 'x y' }));
   check('mailto builder', mailtoUrl === 'mailto:a@b.co?subject=Hi&body=x%20y', mailtoUrl);
 
@@ -309,9 +326,8 @@ async function main() {
   check('autofill refuses LinkedIn before injecting', blocked.blocked === true, JSON.stringify(blocked));
   // Side-panel fill button on a page without permission shows the grant button
   await P.click('[data-tab="home"]');
-  await P.click('#bigFill');
-  await P.waitForTimeout(400);
-  check('fill button gives feedback', (await P.textContent('#homeStatus')).length > 5, await P.textContent('#homeStatus'));
+  await P.waitForTimeout(300);
+  check('no fillable page open → Fill is disabled and a one-line hint says why', (await P.isDisabled('#bigFill')) && (await P.isVisible('#fillHint')) && (await P.textContent('#fillHint')).length > 5, await P.textContent('#fillHint'));
 
   // ---- Static pages
   for (const pg of ['onboarding.html', 'help.html', 'privacy.html']) {
@@ -325,9 +341,13 @@ async function main() {
   }
 
   // ---- Delete all
-  P.once('dialog', (d) => d.accept());
+  // v2.2: no browser dialogs anywhere; delete asks in the panel's own sheet
+  let dialogs = 0; P.on('dialog', (d) => { dialogs++; d.dismiss(); });
   await P.click('[data-tab="settings"]');
   await P.click('#stDelete');
+  await P.waitForSelector('#sheet:not([hidden]) [data-act="ok"]');
+  check('delete all asks in the panel (sheet with Cancel + Delete), no browser dialog', dialogs === 0 && !!(await P.$('#sheet [data-act="cancel"]')));
+  await P.click('#sheet [data-act="ok"]');
   await P.waitForTimeout(1200);
   const after = await P.evaluate(() => chrome.storage.local.get(null));
   check('delete all data', !after.profile && !after.tracker, Object.keys(after).join(','));

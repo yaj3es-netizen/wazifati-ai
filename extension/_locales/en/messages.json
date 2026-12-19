@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Wazifati AI – Job Assistant for Saudi Arabia & the Gulf",
+    "message": "Wazifati AI: Job Assistant for Saudi Arabia and the Gulf",
     "description": "Extension name"
   },
   "extShortName": {
@@ -8,7 +8,7 @@
     "description": "Short name"
   },
   "extDescription": {
-    "message": "One CV, one location, one click: ranked jobs in Saudi Arabia & the GCC, form autofill, tracker and dashboard. Arabic & English.",
+    "message": "Find jobs in your city across company sites, LinkedIn and the web, fill applications, and track them. Arabic and English.",
     "description": "Store description"
   },
   "actionTitle": {
@@ -16,7 +16,7 @@
     "description": "Toolbar tooltip"
   },
   "cmdFill": {
-    "message": "Fill the application form on this page (you review and submit)",
+    "message": "Fill the application on this page",
     "description": "Command"
   },
   "notifFollowTitle": {
@@ -34,5 +34,13 @@
         "content": "$2"
       }
     }
+  },
+  "ctxSave": {
+    "message": "Save job to Wazifati",
+    "description": "ctxSave"
+  },
+  "ctxSaveLink": {
+    "message": "Save linked job to Wazifati",
+    "description": "ctxSaveLink"
   }
 }

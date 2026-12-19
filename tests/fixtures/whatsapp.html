@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><title>WhatsApp</title></head><body>
+<!-- Test double of WhatsApp Web: QR screen until "linked", then chats; /send?phone=&text= opens a chat with the text in place. -->
+<div id="app"></div>
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var linked = localStorage.getItem('wa-linked') === '1';
+  if (!linked) {
+    app.innerHTML = '<div data-testid="link-device"><h1>Use WhatsApp on your computer</h1><div data-ref="2@abc"><canvas aria-label="Scan this QR code to link a device!" width="264" height="264"></canvas></div></div>';
+    window.__link = function () { localStorage.setItem('wa-linked', '1'); location.reload(); };
+    return;
+  }
+  var p = new URLSearchParams(location.search);
+  var phone = p.get('phone');
+  var text = p.get('text') || '';
+  var html = '<div id="pane-side" aria-label="Chat list"><div>Chats</div></div>';
+  if (location.pathname.indexOf('/send') === 0 && phone) {
+    if (phone === '966500000000') {
+      html += '<div role="dialog"><div>Phone number shared via url is invalid.</div></div>';
+    } else {
+      html += '<div id="main"><header>+' + phone + '</header><div id="msgs"></div><footer><div contenteditable="true" role="textbox" aria-label="Type a message" data-tab="10"></div><button aria-label="Send" id="sendBtn"><span data-icon="send"></span></button></footer></div>';
+    }
+  }
+  app.innerHTML = html;
+  var box = document.querySelector('footer [contenteditable]');
+  if (box) {
+    setTimeout(function () { box.textContent = text; }, 300);
+    document.getElementById('sendBtn').addEventListener('click', function () {
+      var m = document.createElement('div');
+      m.className = 'message-out';
+      m.textContent = box.textContent;
+      document.getElementById('msgs').appendChild(m);
+      var sent = JSON.parse(localStorage.getItem('wa-sent') || '[]');
+      sent.push({ phone: phone, text: box.textContent });
+      localStorage.setItem('wa-sent', JSON.stringify(sent));
+      box.textContent = '';
+    });
+  }
+})();
+</script></body></html>

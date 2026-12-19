@@ -65,7 +65,7 @@ def main():
     ar_b = ImageFont.truetype(noto + "NotoSansArabic-Bold.ttf", 26)
     d.text((180, 70), "Wazifati AI", font=lat_b, fill=TEAL)
     d.text((180, 116), "وظيفتي", font=ar_b, fill=INK, direction="rtl", language="ar")
-    d.text((180, 164), "One CV, one location, one click.", font=lat, fill=(30, 41, 59))
+    d.text((180, 164), "Jobs in your city.", font=lat, fill=(30, 41, 59))
     d.text((180, 186), "Jobs in Saudi Arabia & the GCC", font=lat, fill=(71, 85, 105))
     tile.save(os.path.join(ROOT, "store", "promo-small-440x280.png"))
     print("icons ok")
