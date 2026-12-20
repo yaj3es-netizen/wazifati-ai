@@ -190,7 +190,10 @@ export async function gmailSend({ to, subject, body, attachment }) {
   await sleep(300);
   await waitComplete(tab.id, 30000);
   let res;
-  try { res = await run(tab.id, gmailPageSend, [attachment || null, 45000]); } catch (e) { res = { ok: false, error: 'inject', detail: e.message }; }
+  // Gmail can still be redirecting when the tab first reports complete, so injection can fail; wait and retry (as for WhatsApp).
+  for (let i = 0; i < 3; i++) {
+    try { res = await run(tab.id, gmailPageSend, [attachment || null, 45000]); break; } catch (e) { res = { ok: false, error: 'inject', detail: e.message }; await sleep(1000); await waitComplete(tab.id, 15000); }
+  }
   if (res && res.ok) { await sleep(1200); chrome.tabs.remove(tab.id).catch(() => {}); }
   else if (res && res.error === 'signin') chrome.tabs.update(tab.id, { active: true }).catch(() => {});
   return res || { ok: false, error: 'timeout' };
