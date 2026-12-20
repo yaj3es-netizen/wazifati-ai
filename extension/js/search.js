@@ -5,6 +5,11 @@ import { fetchBoards, planFetches } from './jobs.js';
 import { runLinkedinPlan, fetchRemoteApis, buildDorks, resultsToJobs } from './sources.js';
 import { rankForCity, sourceBreakdown, fieldWords } from './match.js';
 import { cityById, cityIdOf, boardLocationName } from './places.js';
+import { fetchLocalCached, LOCAL_CITIES, LOCAL_MAX_DAYS } from './local-search.js';
+import { LINKEDIN_GEO } from './local/linkedin-geo.js';
+
+/** LinkedIn geoId for a city (Makkah, Jeddah, Taif), or 0. The province id is only used for nearby places without their own. */
+const geoOf = (id) => LINKEDIN_GEO[id] || 0;
 
 /** Pick the search terms: the user's active keywords, English first, plus up to 2 Arabic ones. */
 export function searchTerms(keywords = [], max = 10) {
@@ -23,13 +28,16 @@ export function linkedinPlan({ city = null, nearby = false, remote = true, terms
   const en = terms.filter((x) => !/[\u0600-\u06FF]/.test(x));
   if (city) {
     const loc = boardLocationName(city.id);
-    sweep.push({ keyword: '', location: loc, pages: 30 });
-    terms.forEach((k) => cityTerms.push({ keyword: k, location: loc, pages: 2 }));
+    const geoId = geoOf(city.id);
+    sweep.push({ keyword: '', location: loc, pages: 30, geoId });
+    terms.forEach((k) => cityTerms.push({ keyword: k, location: loc, pages: 2, geoId }));
     // nearby cities are big (Jeddah has thousands of postings): the user's titles plus broad field words ("IT", "data")
     const fw = new Set(fieldWords(en));
     const broad = ['it', 'data', 'software', 'developer', 'analytics', 'network', 'cyber', 'accounting', 'finance', 'marketing', 'sales', 'hr', 'nurse', 'engineer']
       .filter((w) => fw.has(w)).map((w) => (w === 'it' ? 'IT' : w === 'hr' ? 'HR' : w)).slice(0, 4);
-    if (nearby) city.near.slice(0, 2).forEach((n, ci) => [...en.slice(0, ci ? 3 : 6), ...broad.slice(0, ci ? 2 : 4)].forEach((k) => rest.push({ keyword: k, location: boardLocationName(n), pages: broad.includes(k) ? 4 : 2 })));
+    // a nearby place with its own geoId uses it; one without (Rabigh near Jeddah) uses the Makkah province id
+    const nearGeo = (n) => geoOf(n) || (geoId ? LINKEDIN_GEO.makkahProvince : 0);
+    if (nearby) city.near.slice(0, 2).forEach((n, ci) => [...en.slice(0, ci ? 3 : 6), ...broad.slice(0, ci ? 2 : 4)].forEach((k) => rest.push({ keyword: k, location: boardLocationName(n), pages: broad.includes(k) ? 4 : 2, geoId: nearGeo(n) })));
   }
   if (remote && en.length) en.slice(0, 4).forEach((k) => rest.push({ keyword: k, location: city ? (city.cc === 'sa' ? 'Saudi Arabia' : boardLocationName(city.id)) : 'Saudi Arabia', pages: 2, remote: true }));
   return { sweep, cityTerms, rest };
@@ -38,13 +46,15 @@ export function linkedinPlan({ city = null, nearby = false, remote = true, terms
 /**
  * Run a full search. opts:
  *   boards, cityId, nearby, remote, remoteScope, days, keywords (objects or strings), skills, exclude, level,
- *   sources: { boards, linkedin, remoteApis, web } (booleans, default true), dorkRunner(queries) → [{q, kind, results}],
- *   boardCache (Map), fetchImpl, onProgress({ stage, done, total })
+ *   sources: { boards, linkedin, remoteApis, web, mourjan, telegram, tanqeeb, naukrigulf, bayt } (booleans; bayt defaults to
+ *   off), dorkRunner(queries) → [{q, kind, results}], localWarmup(url, kind) (side panel only; null in the background, so
+ *   alerts never open tabs), localStore ({ get, set }, default chrome.storage.local), boardCache (Map), fetchImpl,
+ *   onProgress({ stage, done, total })
  * Returns { ranked, raw, bySource, rawBySource, dropped, errors, linkedin, web }.
  */
 export async function runSearch(opts = {}) {
-  const { boards = [], cityId = '', nearby = false, remote = true, remoteScope = 'any', days = 15, keywords = [], skills = [], exclude = [], level = 'any', sources = {}, dorkRunner, boardCache, fetchImpl, onProgress = () => {}, linkedinGapMs } = opts;
-  const use = { boards: true, linkedin: true, remoteApis: true, web: true, ...sources };
+  const { boards = [], cityId = '', nearby = false, remote = true, remoteScope = 'any', days = 15, keywords = [], skills = [], exclude = [], level = 'any', sources = {}, dorkRunner, boardCache, fetchImpl, onProgress = () => {}, linkedinGapMs, localWarmup = null, localStore, localGapMs, telegramChannels, now = Date.now() } = opts;
+  const use = { boards: true, linkedin: true, remoteApis: true, web: true, mourjan: true, telegram: true, tanqeeb: true, naukrigulf: true, bayt: false, ...sources };
   const city = cityById(cityIdOf(cityId));
   const terms = searchTerms(keywords);
   const raw = [];
@@ -95,6 +105,24 @@ export async function runSearch(opts = {}) {
     })());
   }
 
+  // Makkah, Jeddah, Taif: classifieds (Mourjan), public Telegram channels, Tanqeeb, Naukrigulf and (opt-in) Bayt
+  let local = null;
+  if (city && LOCAL_CITIES.includes(city.id) && (use.mourjan || use.telegram || use.tanqeeb || use.naukrigulf || use.bayt)) {
+    tasks.push((async () => {
+      try {
+        const r = await fetchLocalCached({
+          cityId: city.id, nearby, days: Math.min(days, LOCAL_MAX_DAYS), now: new Date(now), fetchImpl, warmup: typeof localWarmup === 'function' ? localWarmup : null,
+          sources: { mourjan: use.mourjan, telegram: use.telegram, tanqeeb: use.tanqeeb, naukrigulf: use.naukrigulf, bayt: use.bayt },
+          ...(localStore ? { store: localStore } : {}), ...(Number.isFinite(localGapMs) ? { gapMs: localGapMs } : {}), telegramChannels,
+          onProgress: ({ stage }) => onProgress({ stage: 'local', done: 1, total: 1, source: stage }),
+        });
+        errors.local = r.bySource; // per source: { jobs, requests, status } – shown in the source status line
+        local = r.bySource;
+        raw.push(...r.jobs);
+      } catch (e) { errors.local = { error: e.message }; }
+    })());
+  }
+
   let web = null;
   if (use.web && typeof dorkRunner === 'function' && terms.length) {
     tasks.push((async () => {
@@ -115,10 +143,11 @@ export async function runSearch(opts = {}) {
 
   await Promise.all(tasks);
   onProgress({ stage: 'rank', done: 0, total: 1 });
-  const { ranked, dropped } = rankForCity(raw, { cityId: city?.id || '', nearby, remote, remoteScope, days, keywords, skills, exclude, level });
+  const { ranked, dropped } = rankForCity(raw, { cityId: city?.id || '', nearby, remote, remoteScope, days, keywords, skills, exclude, level, now });
   const rawBySource = {};
   raw.forEach((j) => { rawBySource[j.source] = (rawBySource[j.source] || 0) + 1; });
   // how many sources answered at all (an empty answer counts; a network error or 5xx does not)
-  const answered = (errors.boardsOk || 0) + (linkedin?.ok || 0) + (errors.remoteOk || 0) + (web && web.results > 0 ? 1 : 0);
-  return { answered, ranked, raw, bySource: sourceBreakdown(ranked), rawBySource, dropped, errors, linkedin: linkedin && { requests: linkedin.requests, throttled: linkedin.throttled, errors: linkedin.errors, queries: linkedin.items.map((i) => `${i.keyword || '*'} @ ${i.location}: ${i.found}${i.capped ? '+' : ''}`) }, web, terms };
+  const localOk = local ? Object.values(local).filter((x) => x && typeof x === 'object' && x.jobs > 0).length : 0;
+  const answered = (errors.boardsOk || 0) + (linkedin?.ok || 0) + (errors.remoteOk || 0) + (web && web.results > 0 ? 1 : 0) + localOk;
+  return { answered, local, ranked, raw, bySource: sourceBreakdown(ranked), rawBySource, dropped, errors, linkedin: linkedin && { requests: linkedin.requests, throttled: linkedin.throttled, errors: linkedin.errors, queries: linkedin.items.map((i) => `${i.keyword || '*'} @ ${i.geoId ? `geo ${i.geoId}` : i.location}: ${i.found}${i.capped ? '+' : ''}`) }, web, terms };
 }

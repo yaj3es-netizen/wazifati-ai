@@ -56,8 +56,9 @@ export function mergeAnswers(list, incoming) {
   return { list: out, added };
 }
 
-/** Starter questions shown in the Answers section so lazy users can fill the common ones once. */
+/** Starter questions shown in the Answers section, so the common ones can be answered once. */
 export const COMMON_QUESTIONS = {
   en: ['Why do you want to work for us?', 'Tell us about yourself', 'What are your strengths?', 'Are you willing to work shifts or weekends?', 'Do you have a valid driving licence?', 'How did you hear about this job?', 'What is your English level?'],
-  ar: ['لماذا ترغب في العمل لدينا؟', 'عرّفنا بنفسك', 'ما هي نقاط قوتك؟', 'هل أنت مستعد للعمل بنظام الورديات أو في عطلة نهاية الأسبوع؟', 'هل لديك رخصة قيادة سارية؟', 'كيف عرفت عن هذه الوظيفة؟', 'ما مستوى لغتك الإنجليزية؟'],
+  // neutral wording (no gendered "you"): these are the user's own starter questions
+  ar: ['لماذا العمل لدينا؟', 'نبذة عنك', 'ما نقاط قوتك؟', 'هل يمكنك العمل بنظام الورديات أو في عطلة نهاية الأسبوع؟', 'هل لديك رخصة قيادة سارية؟', 'كيف عرفت بهذه الوظيفة؟', 'ما مستوى لغتك الإنجليزية؟'],
 };

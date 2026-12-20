@@ -79,7 +79,7 @@ async function flow(lang) {
   const words = await P.evaluate(() => { const c = document.querySelector('#wizard [data-step="1"]').cloneNode(true); c.querySelectorAll('select').forEach((x) => x.replaceWith(document.createTextNode('x'))); document.body.append(c); const w = c.innerText.trim().split(/\s+/).length; c.remove(); return w; });
   check(`${L} first run: short (${words} words), one primary button, no slogan`, words <= 40 && (await P.$$('#wizard [data-step="1"] button.primary:visible')).length === 1 && !/one cv|سيرة واحدة/i.test(await P.textContent('#wizard')), words);
   const cityOpts = await P.$$eval('#wzLoc option', (o) => o.map((x) => x.value));
-  check(`${L} first run: city list has Saudi cities first (Makkah, Jeddah, Riyadh…), Gulf cities, Remote only`, cityOpts[0] === 'makkah' && ['jeddah', 'riyadh', 'taif', 'dubai', 'doha', ''].every((x) => cityOpts.includes(x)), cityOpts.slice(0, 6).join(','));
+  check(`${L} first run: no city preselected before the CV, then Saudi cities first (Makkah, Jeddah, Riyadh…), Gulf cities, Remote only`, cityOpts[0] === '-' && cityOpts[1] === 'makkah' && ['jeddah', 'riyadh', 'taif', 'dubai', 'doha', ''].every((x) => cityOpts.includes(x)), cityOpts.slice(0, 6).join(','));
   await P.screenshot({ path: path.join(SHOTS, `v22-${lang}-1-first-run.png`) , style: SHOT_CSS, animations: 'disabled' });
   await P.setInputFiles('#wzCv', fx('cv-makkah.txt'));
   await P.waitForFunction(() => /ok|err/.test(document.querySelector('#wzCvStatus').className), null, { timeout: 20000 });
@@ -101,8 +101,9 @@ async function flow(lang) {
   check(`${L} tour: menu can replay it`, await (async () => { await P.click('#menuBtn'); await P.click('#tourBtn'); const v = await P.isVisible('#tour'); await P.click('#tourSkip'); return v && (await P.isHidden('#tour')); })());
 
   // ---- results ----
-  const rows = await P.$$eval('#jobsList .jrow', (r) => r.map((x) => ({ t: x.querySelector('.t').textContent, meta: x.querySelector('.meta').textContent, src: x.querySelector('.src').textContent })));
-  const metas = rows.map((r) => r.meta).join('\n');
+  const rows = await P.$$eval('#jobsList .jrow', (r) => r.map((x) => ({ t: x.querySelector('.t').textContent, meta: x.querySelector('.meta')?.textContent ?? null, src: x.querySelector('.src').textContent })));
+  const metas = rows.map((r) => r.meta || '').join('\n');
+  check(`${L} results: no empty company line (a hiring post that names no company or place has no meta line at all)`, rows.every((r) => r.meta === null || r.meta.trim().length > 0), rows.filter((r) => r.meta !== null && !r.meta.trim()).map((r) => r.t).join(';'));
   check(`${L} results: many relevant Makkah jobs (${rows.length}) from several sources`, rows.length >= 8 && new Set(rows.map((r) => r.src.split(' · ')[0])).size >= 3, rows.map((r) => `${r.t} | ${r.src}`).join(' ; '));
   check(`${L} results: strict location (no Riyadh, Jeddah or Taif when "nearby" is off; the Veolia Riyadh role is gone)`, !/Riyadh|الرياض|Jeddah|جدة|Taif|الطائف|Veolia/.test(metas), metas);
   check(`${L} results: every row shows its source and when it was posted`, rows.every((r) => r.src.trim().length > 2), rows.map((r) => r.src).join(' ; '));
@@ -232,7 +233,7 @@ async function flow(lang) {
   await P.waitForFunction(() => /(sent|أُرسلت)/i.test(document.querySelector('#orStatus').textContent) || document.querySelector('#orStatus').classList.contains('err'), null, { timeout: 40000 });
   const waSent = await waPage.evaluate(() => JSON.parse(localStorage.getItem('wa-sent') || '[]'));
   check(`${L} WhatsApp: message sent to the recruiter's number (from the post) after confirmation`, waSent.length === 1 && ['966551234567', '966557654321'].includes(waSent[0].phone) && waSent[0].text.length > 40 && !/We are hiring|on X:/.test(waSent[0].text), JSON.stringify(waSent) + ' | ' + (await P.textContent('#orStatus')));
-  check(`${L} WhatsApp: ${ar ? 'Arabic message in the masculine form (وأنا مهتم)' : 'English message'}`, ar ? waSent[0]?.text.includes('وأنا مهتم') : /I'd like to apply/.test(waSent[0]?.text || ''), waSent[0]?.text);
+  check(`${L} WhatsApp: ${ar ? 'Arabic message that reads right for any sender (وأرغب في التقديم, no merged or mismatched forms)' : 'English message'}`, ar ? (waSent[0]?.text.includes('وأرغب في التقديم') && !/مهتمة|\/ة/.test(waSent[0]?.text || '')) : /I'd like to apply/.test(waSent[0]?.text || ''), waSent[0]?.text);
   await P.evaluate(() => chrome.runtime.sendMessage({ type: 'wa-status' })).then((r) => check(`${L} WhatsApp: status reads "linked" afterwards`, r.state === 'ready', JSON.stringify(r)));
 
   // ---- save from a job page + fill ----

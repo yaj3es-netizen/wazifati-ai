@@ -15,6 +15,16 @@ const COMBOS = [['en', 'light'], ['ar', 'dark'], ['ar', 'light'], ['en', 'dark']
 const audited = [];
 const dead = [];
 const closures = [];
+// The last control clicked before each side-panel reload, so a reload that hangs names the control that left the panel
+// in that state (AUDIT_VERBOSE=1 prints every reload; a failed reload always prints and rethrows with it).
+let lastClicked = '(none)';
+const reloadMs = [];
+async function reloadLogged(P, why) {
+  const t = Date.now();
+  if (process.env.AUDIT_VERBOSE) console.log(`  reload (${why}) after ${lastClicked}`);
+  try { await P.reload(); reloadMs.push(Date.now() - t); if (process.env.AUDIT_VERBOSE) console.log(`    reloaded in ${Date.now() - t} ms`); }
+  catch (e) { console.log(`  RELOAD FAILED (${why}) after ${lastClicked} in ${Date.now() - t} ms: ${e.message.split('\n')[0]}`); e.message = `${e.message}\n  last control clicked before this reload: ${lastClicked}`; throw e; }
+}
 
 // ---------- in-page instrumentation ----------
 async function instrument(P) {
@@ -74,6 +84,7 @@ async function controls(P, scope = 'body') {
 }
 
 async function clickAndJudge(P, ctx, c, { pageLabel }) {
+  lastClicked = `${pageLabel} "${c.label}" (${c.key})`;
   const el = await P.$(c.key);
   if (!el || !(await el.isVisible())) return 'gone';
   await instrument(P);
@@ -171,7 +182,7 @@ async function auditCombo(lang, theme) {
   await W.reload();
   await W.waitForSelector('#wizard:not([hidden])');
   const wzSnap = await W.evaluate(() => chrome.storage.local.get(null));
-  const wzRestore = async () => { await W.evaluate(async (s) => { await chrome.storage.local.clear(); await chrome.storage.local.set(s); }, wzSnap); await W.reload(); await W.waitForSelector('#wizard [data-step="1"]:not([hidden])'); };
+  const wzRestore = async () => { await W.evaluate(async (s) => { await chrome.storage.local.clear(); await chrome.storage.local.set(s); }, wzSnap); await reloadLogged(W, 'wizard restore'); await W.waitForSelector('#wizard [data-step="1"]:not([hidden])'); };
   for (const c of await controls(W, '#wizard [data-step="1"]')) {
     const eff = await clickAndJudge(W, ctx, c, { pageLabel: 'wizard' });
     record(tag, 'wizard', c, eff);
@@ -212,7 +223,7 @@ async function auditCombo(lang, theme) {
   });
   const snapshot = await W.evaluate(() => chrome.storage.local.get(null));
   const restore = async () => { await W.evaluate(async (s) => { await chrome.storage.local.clear(); await chrome.storage.local.set(s); }, snapshot); await fresh(); };
-  const fresh = async () => { await W.reload(); await W.waitForSelector('body[data-ready="1"]'); await sleep(60); };
+  const fresh = async () => { await reloadLogged(W, 'fresh'); await W.waitForSelector('body[data-ready="1"]'); await sleep(60); };
   await restore();
 
   for (const [name, nav] of Object.entries(SCREENS)) {
@@ -291,6 +302,11 @@ const real = audited.filter((r) => Array.isArray(r.effects.split) && r.effects !
 const perCombo = Object.fromEntries(COMBOS.map(([l, th]) => [`${l}-${th}`, audited.filter((r) => r.tag === `${l}-${th}` && r.effects !== 'gone').length]));
 check(`click audit: every control does something (${audited.filter((r) => r.effects !== 'gone').length} clicks, ${JSON.stringify(perCombo)})`, dead.length === 0, dead.map((d) => `${d.tag} ${d.screen} "${d.label}" ${d.key} ${d.effects}`).join('\n'));
 check(`click audit: the side panel never closed except by a Chromium renderer crash (${closures.length} reopened: ${JSON.stringify(closures)})`, closures.every((x) => x.crash), JSON.stringify(closures));
+// the panel must stay fast to load however often it is reopened (an external-file icon sprite made every load 1–2.5 s
+// and slower on each reload until the 6 s timeout ended the run)
+const sorted = [...reloadMs].sort((a, b) => a - b);
+const median = sorted[sorted.length >> 1] || 0;
+check(`click audit: the side panel loads fast on every reload (${reloadMs.length} reloads, median ${median} ms, max ${sorted[sorted.length - 1] || 0} ms)`, reloadMs.length > 0 && median < 1000, `median ${median} ms`);
 const relevant = errors.filter((e) => !/Failed to load resource/.test(e));
 check('click audit: no console errors while clicking everything', relevant.length === 0, relevant.slice(0, 10).join('\n'));
 fs.mkdirSync(path.join(root, 'test-output'), { recursive: true });

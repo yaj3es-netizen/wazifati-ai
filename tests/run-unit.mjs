@@ -318,10 +318,14 @@ await test('i18n: EN and AR have identical key sets; placeholders preserved', ()
   const en = Object.keys(STRINGS.en).sort(), ar = Object.keys(STRINGS.ar).sort();
   assert.deepEqual(ar, en);
   for (const k of en) {
-    const ph = (s) => (s.match(/\{\w+\}/g) || []).filter((x) => x !== '{g}' || true).sort().join();
+    // a plural token {#n|…} counts as the {n} placeholder it renders; duplicates collapse (EN may use a count twice)
+    const ph = (s) => [...new Set((s.replace(/\{#(\w+)\|(?:[^{}]|\{\w+\})*\}/g, '{$1}').match(/\{\w+\}/g) || []))].sort().join();
     assert.equal(ph(STRINGS.ar[k]), ph(STRINGS.en[k]), k);
   }
-  assert.equal(t('fillDone', { n: 3 }, 'ar'), 'عُبّئ 3 حقلًا. راجعها ثم أرسل.');
+  // Arabic counts agree with the number (3 حقول, 11 حقلًا) and the unknown-gender form is neutral, not masculine
+  assert.equal(t('fillDone', { n: 3 }, 'ar'), 'عُبّئت 3 حقول. يُرجى مراجعة الحقول قبل إرسال الطلب.');
+  assert.equal(t('fillDone', { n: 11 }, 'ar'), 'عُبّئ 11 حقلًا. يُرجى مراجعة الحقول قبل إرسال الطلب.');
+  assert.equal(t('fillDone', { n: 1 }, 'en'), '1 field filled. Check it, then submit.');
   const html = fs.readFileSync(path.join(ext, 'sidepanel.html'), 'utf8');
   const used = [...html.matchAll(/data-i18n(?:-placeholder|-title|-aria)?="(\w+)"/g)].map((m) => m[1]);
   const missing = used.filter((k) => !STRINGS.en[k]);
@@ -356,7 +360,8 @@ await test('manifest: valid MV3, required fields, minimal permissions, all refer
   }
 });
 await test('permissions are all actually used in code', () => {
-  const code = fs.readdirSync(path.join(ext, 'js')).map((f) => fs.readFileSync(path.join(ext, 'js', f), 'utf8')).join('\n') + fs.readFileSync(path.join(ext, 'background.js'), 'utf8');
+  const jsFiles = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? jsFiles(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []));
+  const code = jsFiles(path.join(ext, 'js')).map((f) => fs.readFileSync(f, 'utf8')).join('\n') + fs.readFileSync(path.join(ext, 'background.js'), 'utf8');
   const uses = { storage: /chrome\.storage\./, sidePanel: /chrome\.sidePanel\./, scripting: /chrome\.scripting\.executeScript/, alarms: /chrome\.alarms\./, notifications: /chrome\.notifications\./, activeTab: /chrome\.commands\.onCommand|executeScript/, contextMenus: /chrome\.contextMenus\.create/ };
   for (const [perm, re] of Object.entries(uses)) assert.match(code, re, perm);
   for (const host of ['boards-api.greenhouse.io', 'api.lever.co', 'api.smartrecruiters.com']) assert.ok(code.includes(host), host);
@@ -384,7 +389,7 @@ await test('node --check passes for every JS/MJS file', () => {
 });
 await test('vendored libraries pinned with licenses', () => {
   const v = JSON.parse(fs.readFileSync(path.join(ext, 'lib/VERSIONS.json'), 'utf8'));
-  assert.equal(v['pdfjs-dist'], '4.10.38'); assert.equal(v.mammoth, '1.8.0');
+  assert.equal(v['pdfjs-dist'], '6.5.438'); assert.equal(v.mammoth, '1.13.1');
   for (const f of [`pdfjs-dist-${v['pdfjs-dist']}-LICENSE.txt`, `mammoth-${v.mammoth}-LICENSE.txt`]) { assert.ok(fs.existsSync(path.join(root, 'licenses', f))); assert.ok(fs.existsSync(path.join(ext, 'licenses', f))); }
 });
 
@@ -404,6 +409,22 @@ await test('vendored libraries pinned with licenses', () => {
 {
   const { runV22 } = await import('./unit-v22.mjs');
   await runV22(test, assert, { ext, root });
+}
+
+// ---------------- copy + Arabic gender fixes: neutral form, plurals, templates, kit, AI style, parser, extract, store copy ----------------
+{
+  const { runCopy } = await import('./unit-copy.mjs');
+  await runCopy(test, assert, { ext, root });
+}
+
+// ---------------- v2.2.1: local sources (lab parser tests, ported) + their integration ----------------
+{
+  const { runLocal } = await import('./unit-local.mjs');
+  await runLocal(test, assert);
+  const { runV221 } = await import('./unit-v221.mjs');
+  await runV221(test, assert, { ext, root });
+  const { runOss } = await import('./unit-oss.mjs');
+  await runOss(test, assert, { ext, root });
 }
 
 // ---------------- Autofill (browser-backed, but runs standalone without the extension) ----------------

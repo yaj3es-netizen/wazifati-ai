@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { routeLocal } from './lib.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -57,6 +58,7 @@ async function main() {
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`[${label}] ${m.text()} @ ${m.location()?.url || ''}`); });
     page.on('pageerror', (e) => consoleErrors.push(`[${label}] pageerror: ${e.message}`));
   };
+  await routeLocal(ctx); // v2.2.1 local sources: empty pages, never the internet
   for (const pat of EXTERNAL) await ctx.route(pat, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>stub</body></html>' }));
   // Job APIs: recorded responses by default (deterministic, and polite to the public APIs); E2E_LIVE=1 hits the real APIs.
   const LIVE = !!process.env.E2E_LIVE;
@@ -240,7 +242,7 @@ async function main() {
   await card.locator('.tr-main').click();
   check('tracker row expands in place (follow-up, notes, actions)', await card.locator('.tr-body').isVisible());
   await P.screenshot({ path: path.join(root, 'store/screenshots/raw/v21-en-tracker.png') });
-  await card.locator('.tr-acts button', { hasText: /^Write$/ }).click();
+  await card.locator('.tr-acts button[aria-label^="Write:"]').click(); // v2.2.1: icon-only row action, named by aria-label
   check('Email from tracker opens Outreach with follow-up template', (await P.isVisible('#tab-outreach')) && (await P.inputValue('#orTemplate')) === 'followup' && (await P.inputValue('#orCompany')) === 'Example Co');
   check('template variables filled', (await P.inputValue('#orBody')).includes('Example Co') && (await P.inputValue('#orBody')).includes('Sara Al-Qahtani') && !(await P.inputValue('#orBody')).includes('{'));
   await P.selectOption('#orLang', 'ar');

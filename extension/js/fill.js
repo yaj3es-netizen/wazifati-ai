@@ -106,9 +106,9 @@ export async function openQuestions(tab, limit = 5) {
 }
 
 /** Put an AI draft (highlighted amber, for review) into one question field. */
-export async function putDraft(tabId, frameId, id, text) {
+export async function putDraft(tabId, frameId, id, text, lang = 'en') {
   try {
-    const [r] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId || 0] }, func: (i, t) => globalThis.__wazifatiPutDraft && globalThis.__wazifatiPutDraft(i, t), args: [id, text] });
+    const [r] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId || 0] }, func: (i, t, l) => globalThis.__wazifatiPutDraft && globalThis.__wazifatiPutDraft(i, t, l), args: [id, text, lang] });
     return !!(r && r.result);
   } catch (_) { return false; }
 }

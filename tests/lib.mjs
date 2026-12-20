@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 export const here = path.dirname(fileURLToPath(import.meta.url));
 export const root = path.resolve(here, '..');
@@ -84,8 +85,9 @@ export const GMAIL_HTML = fs.readFileSync(path.join(here, 'fixtures/gmail.html')
  * Route every external source to fixtures. opts.gmailSignedIn (default true), opts.outage {on}.
  * Returns a stats object with request counters per source.
  */
-export async function routeAll(ctx, { gmailSignedIn = true, outage = null } = {}) {
-  const stats = { linkedin: 0, google: 0, wa: 0, gmail: 0, remote: 0, ats: 0 };
+export async function routeAll(ctx, { gmailSignedIn = true, outage = null, local = 'empty' } = {}) {
+  const stats = { linkedin: 0, google: 0, wa: 0, gmail: 0, remote: 0, ats: 0, mourjan: 0, telegram: 0, tanqeeb: 0, tanqeebTab: 0 };
+  await routeLocal(ctx, stats, local);
   const down = (r) => (outage && outage.on ? (r.fulfill({ status: 503, body: '' }), true) : false);
   if (LIVE) return stats;
   const starter = JSON.parse(fs.readFileSync(path.join(EXT, 'data/boards.json'), 'utf8')).boards.map((b) => b.token.toLowerCase());
@@ -108,7 +110,9 @@ export async function routeAll(ctx, { gmailSignedIn = true, outage = null } = {}
     const u = new URL(r.request().url());
     if (u.pathname.includes('/jobs-guest/jobs/api/jobPosting/')) return r.fulfill({ status: 200, contentType: 'text/html', body: '<div class="show-more-less-html__markup">Requirements: SQL, Python, Power BI, Excel and Tableau. Nice to have: Airflow, dbt.</div>' });
     if (!u.pathname.includes('seeMoreJobPostings')) return r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>stub</body></html>' });
-    const loc = (u.searchParams.get('location') || '').toLowerCase();
+    // v2.2.1: Makkah, Jeddah and Taif are searched by geoId (the province id for nearby places without one)
+    const GEO = { 102270457: 'mecca', 102141819: 'jeddah', 104028027: 'taif', 100955028: 'makkah province' };
+    const loc = (u.searchParams.get('location') || GEO[u.searchParams.get('geoId')] || '').toLowerCase();
     const start = Number(u.searchParams.get('start') || 0);
     const kw = (u.searchParams.get('keywords') || '').toLowerCase();
     let cards = '';
@@ -134,7 +138,57 @@ export async function routeAll(ctx, { gmailSignedIn = true, outage = null } = {}
   return stats;
 }
 
-export async function launch(label, { locale = 'en-US', lang = 'en-US', width = 420, height = 860, ext = EXT, dark = false, gmailSignedIn = true, outage = null, extraHosts = [] } = {}) {
+// ---------------- v2.2.1 local sources (Mourjan, Telegram, Tanqeeb) ----------------
+// 'empty' (default): the sites answer with empty pages, so older suites see no local jobs. 'fixtures': the pages the
+// sourcing lab saved on 2026-12-19 (tests/fixtures/local/cache), every datetime moved by the same offset so the jobs keep
+// their age; Tanqeeb answers an extension fetch with the AWS WAF's empty 202 and a page load (the warm-up tab) with its list.
+export const LOCAL_CAPTURED = Date.parse('2026-12-19T19:45:00Z');
+const LOCAL_CACHE = path.join(here, 'fixtures/local/cache');
+export const localCacheName = (url) => `${url.replace(/^https?:\/\//, '').replace(/[^a-z0-9]+/gi, '_').slice(0, 150)}.html`;
+export function shiftLocal(html, off = Date.now() - LOCAL_CAPTURED) {
+  return html.replace(/datetime="([^"]+)"/g, (m, v) => { const t = Date.parse(v); return Number.isNaN(t) ? m : `datetime="${new Date(t + off).toISOString()}"`; });
+}
+export function localPage(url, off) {
+  const f = path.join(LOCAL_CACHE, `${localCacheName(url)}.gz`);
+  return fs.existsSync(f) ? shiftLocal(zlib.gunzipSync(fs.readFileSync(f)).toString('utf8'), off) : null;
+}
+export const TANQEEB_TAB_HTML = (ago = '3 hours ago') => `<!doctype html><html><head><title>Jobs in Makkah | Tanqeeb</title></head><body><div id="jobs_list">
+<div id="JOB-${'a'.repeat(32)}"><span>Full Time</span><span>LinkedIn</span><h2><a href="/jobs-in-saudi/all/jobs/021575669.html">Sales and Marketing Manager</a></h2><div>On-site - Saudi - Makkah</div><div>${ago}</div><a href="/c/1-altopaz">Altopaz Holding</a></div>
+<div id="JOB-${'b'.repeat(32)}"><span>Full Time</span><span>Tanqeeb.com</span><h2><a href="/jobs-in-saudi/all/jobs/021575670.html">محاسب عام</a></h2><div>On-site - Saudi - Makkah</div><div>5 hours ago</div><a href="/c/2-x">Confidential</a></div>
+</div></body></html>`;
+/**
+ * Tabs the extension opens in the background are not always seen by Playwright's routing, so the warm-up tab reaches
+ * Tanqeeb through Chromium's host resolver instead: saudi.tanqeeb.com → a local HTTPS server (self-signed, certificate
+ * errors ignored for this profile only) that serves the list. Returns { port, hits, close }.
+ */
+export async function startTanqeebTabServer() {
+  const { execFileSync } = await import('node:child_process');
+  const https = await import('node:https');
+  const dir = path.join(os.tmpdir(), 'wazifati-tq-cert');
+  fs.mkdirSync(dir, { recursive: true });
+  const key = path.join(dir, 'key.pem'); const cert = path.join(dir, 'cert.pem');
+  if (!fs.existsSync(cert)) execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '30', '-subj', '/CN=saudi.tanqeeb.com'], { stdio: 'ignore' });
+  const state = { hits: 0 };
+  const server = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (req, res) => { state.hits++; res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(TANQEEB_TAB_HTML()); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return { port: server.address().port, get hits() { return state.hits; }, close: () => new Promise((r) => server.close(r)) };
+}
+export async function routeLocal(ctx, stats = {}, mode = 'empty') {
+  for (const k of ['mourjan', 'telegram', 'tanqeeb', 'tanqeebTab']) stats[k] = stats[k] || 0;
+  if (LIVE) return;
+  const empty = '<!doctype html><html><body></body></html>';
+  await ctx.route('https://www.mourjan.com/**', (r) => { stats.mourjan++; const h = mode === 'fixtures' ? localPage(r.request().url()) : null; r.fulfill({ status: 200, contentType: 'text/html', body: h ?? empty }); });
+  await ctx.route('https://t.me/**', (r) => { stats.telegram++; const h = mode === 'fixtures' ? localPage(r.request().url()) : null; r.fulfill({ status: 200, contentType: 'text/html', body: h ?? empty }); });
+  await ctx.route('https://saudi.tanqeeb.com/**', (r) => {
+    const doc = r.request().resourceType() === 'document';
+    if (doc) stats.tanqeebTab++; else stats.tanqeeb++;
+    if (mode !== 'fixtures') return r.fulfill({ status: 200, contentType: 'text/html', body: empty });
+    if (doc) return r.fulfill({ status: 200, contentType: 'text/html', body: TANQEEB_TAB_HTML() });
+    return r.fulfill({ status: 202, contentType: 'text/html', body: '' });
+  });
+}
+
+export async function launch(label, { locale = 'en-US', lang = 'en-US', width = 420, height = 860, ext = EXT, dark = false, gmailSignedIn = true, outage = null, extraHosts = [], local = 'empty', timezoneId, tanqeebTabPort = 0 } = {}) {
   let extDir = ext;
   if (extraHosts.length) {
     extDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wazifati-ext-'));
@@ -145,10 +199,10 @@ export async function launch(label, { locale = 'en-US', lang = 'en-US', width = 
   }
   const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), `wazifati22-${label}-`));
   const ctx = await chromium.launchPersistentContext(profileDir, {
-    channel: 'chromium', headless: true, acceptDownloads: true, proxy, viewport: { width, height }, locale, colorScheme: dark ? 'dark' : 'light',
-    args: ['--no-sandbox', `--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, `--lang=${lang}`],
+    channel: 'chromium', headless: true, acceptDownloads: true, proxy: proxy && tanqeebTabPort ? { ...proxy, bypass: `${proxy.bypass},saudi.tanqeeb.com` } : proxy, viewport: { width, height }, locale, colorScheme: dark ? 'dark' : 'light', ...(timezoneId ? { timezoneId } : {}),
+    args: ['--no-sandbox', `--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, `--lang=${lang}`, ...(tanqeebTabPort ? [`--host-resolver-rules=MAP saudi.tanqeeb.com 127.0.0.1:${tanqeebTabPort}`, '--ignore-certificate-errors'] : [])],
   });
-  const stats = await routeAll(ctx, { gmailSignedIn, outage });
+  const stats = await routeAll(ctx, { gmailSignedIn, outage, local });
   let [sw] = ctx.serviceWorkers();
   if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 20000 });
   const extId = new URL(sw.url()).host;

@@ -8,20 +8,20 @@
   <script src="lib/mammoth.browser.min.js" defer></script>
   <script type="module" src="js/sidepanel.js"></script>
 </head>
-<body class="app">
+<body class="app"><script src="js/sprite.js"></script>
   <header class="topbar">
     <img class="logo" src="icons/icon32.png" alt="" width="22" height="22">
     <strong class="wordmark" data-i18n="appName">Wazifati AI</strong>
     <span class="spacer"></span>
     <div class="menu-wrap">
-      <button id="menuBtn" class="icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" data-i18n-aria="menu" data-i18n-title="menu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button>
+      <button id="menuBtn" class="icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" data-i18n-aria="menu" data-i18n-title="menu"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
       <div id="menu" class="menu" role="menu" hidden>
-        <button id="dashBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-i18n="dashOpen"></span></button>
-        <button id="langToggle" type="button" role="menuitem"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i18n="langToggle"></span></button>
-        <button id="themeToggle" type="button" role="menuitem"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span id="themeLabel"></span></button>
-        <button id="tourBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h10l-2 4 2 4H4z"/><path d="M4 4v17"/></svg><span data-i18n="tourMenu"></span></button>
+        <button id="dashBtn" type="button" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-layout-dashboard"/></svg><span data-i18n="dashOpen"></span></button>
+        <button id="langToggle" type="button" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-languages"/></svg><span data-i18n="langToggle"></span></button>
+        <button id="themeToggle" type="button" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-moon"/></svg><span id="themeLabel"></span></button>
+        <button id="tourBtn" type="button" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-flag"/></svg><span data-i18n="tourMenu"></span></button>
         <hr>
-        <a id="helpLink" href="help.html" target="_blank" role="menuitem"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.9"/><path d="M12 17h.01"/></svg><span data-i18n="help"></span></a>
+        <a id="helpLink" href="help.html" target="_blank" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-circle-help"/></svg><span data-i18n="help"></span></a>
       </div>
     </div>
   </header>
@@ -40,18 +40,18 @@
         <p class="wz-sub" data-i18n="ocSub"></p>
         <label id="wzDrop" class="dropzone" tabindex="0" role="button" aria-describedby="wzCvStatus">
           <input id="wzCv" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden>
-          <span class="dz-icon"><svg class="ic-up" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg><svg class="ic-done" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <span class="dz-icon"><svg class="ic ic-up" width="18" height="18" aria-hidden="true"><use href="#i-upload"/></svg><svg class="ic ic-done" width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg></span>
           <span id="wzCvLabel" class="dz-title" data-i18n="ocCvDrop"></span>
           <span class="dz-hint" data-i18n="ocCvHint"></span>
         </label>
         <p id="wzCvStatus" class="status" role="status" aria-live="polite"></p>
-        <label class="field"><span data-i18n="ocLoc"></span><select id="wzLoc"></select></label>
-        <button id="wzGo" class="primary lg wide" type="button" data-i18n="ocGo"></button>
+        <label class="field"><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-map-pin"/></svg><span data-i18n="ocLoc"></span></span><select id="wzLoc"></select></label>
+        <button id="wzGo" class="primary lg wide" type="button"><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="ocGo"></span></button>
         <p id="wzGoStatus" class="status" role="status" aria-live="polite"></p>
         <div class="wz-links">
-          <button id="wzNoCv" class="link" type="button" data-i18n="wzNoCv"></button>
+          <button id="wzNoCv" class="link" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-user-pen"/></svg><span data-i18n="wzNoCv"></span></button>
           <span aria-hidden="true">·</span>
-          <label class="link" tabindex="0" role="button" id="wzRestoreLabel"><input id="wzRestore" type="file" accept=".json,application/json" hidden><span data-i18n="ocRestore"></span></label>
+          <label class="link" tabindex="0" role="button" id="wzRestoreLabel"><input id="wzRestore" type="file" accept=".json,application/json" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-archive-restore"/></svg><span data-i18n="ocRestore"></span></label>
           <span aria-hidden="true">·</span>
           <button id="wzSkip" class="link" type="button" data-i18n="wzSkip"></button>
         </div>
@@ -67,18 +67,18 @@
         </ul>
         <p id="wzRunStatus" class="status" role="status" aria-live="polite"></p>
         <div class="row center">
-          <button id="wzRetry" class="primary" type="button" data-i18n="ocRetry" hidden></button>
+          <button id="wzRetry" class="primary" type="button" hidden><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-rotate-ccw"/></svg><span data-i18n="ocRetry"></span></button>
           <button id="wzBack" class="ghost" type="button" data-i18n="back" hidden></button>
         </div>
       </div>
       <div data-step="3" class="wz-step" hidden>
-        <div class="view-head wz-head"><button id="wzBack3" class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back"><svg class="flip" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 data-i18n="wzConfirm"></h2></div>
+        <div class="view-head wz-head"><button id="wzBack3" class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back"><svg class="ic flip" width="18" height="18" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h2 data-i18n="wzConfirm"></h2></div>
         <label class="field"><span data-i18n="wzName"></span><input id="wzName" autocomplete="name"></label>
         <label class="field"><span data-i18n="wzPhone"></span><input id="wzPhone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel"></label>
         <label class="field"><span data-i18n="wzEmail"></span><input id="wzEmail" type="email" dir="ltr" autocomplete="email"></label>
         <span class="field-label" data-i18n="wzJobs"></span>
         <div id="wzFamilies" class="family-grid"></div>
-        <button id="wzNext3" class="primary lg wide" type="button" data-i18n="ocGo"></button>
+        <button id="wzNext3" class="primary lg wide" type="button"><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="ocGo"></span></button>
         <p id="wzStatus3" class="status" role="status"></p>
       </div>
     </section>
@@ -91,24 +91,24 @@
       </div>
       <div id="detailsCard" class="banner" hidden>
         <span data-i18n="detailsNeed"></span>
-        <button id="detailsBtn" class="small" type="button" data-i18n="detailsBtn"></button>
+        <button id="detailsBtn" class="small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="detailsBtn"></span></button>
       </div>
       <div class="fill-card">
-        <button id="bigFill" class="primary lg wide" type="button"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span data-i18n="bigFill"></span></button>
+        <button id="bigFill" class="primary lg wide" type="button"><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-pen-line"/></svg><span data-i18n="bigFill"></span></button>
         <p id="fillHint" class="hint" hidden></p>
-        <button id="homeGrant" class="ghost small" type="button" hidden data-i18n="fillGrant"></button>
-        <label class="switch"><span data-i18n="autoStep"></span><input id="autoStep" type="checkbox" role="switch"></label>
-        <button id="aiDrafts" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/></svg><span data-i18n="aiDrafts"></span></button>
+        <button id="homeGrant" class="ghost small" type="button" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-shield-check"/></svg><span data-i18n="fillGrant"></span></button>
+        <label class="switch"><span class="fl"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-list-checks"/></svg><span data-i18n="autoStep"></span></span><input id="autoStep" type="checkbox" role="switch"></label>
+        <button id="aiDrafts" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="aiDrafts"></span></button>
         <p id="homeStatus" class="status" role="status" aria-live="polite"></p>
       </div>
       <div id="pageCard" class="page-card" hidden>
         <div class="pc-main"><span class="pc-k" data-i18n="pageJob"></span><span id="pageTitle" class="pc-t" dir="auto"></span><span id="pageDup" class="warn-line" hidden></span></div>
-        <button id="pageSave" class="small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 21l-6-4-6 4V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg><span id="pageSaveLabel" data-i18n="saveTracker"></span></button>
+        <button id="pageSave" class="small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-bookmark"/></svg><span id="pageSaveLabel" data-i18n="saveTracker"></span></button>
       </div>
       <ul class="list">
-        <li><button id="bigFind" class="row-btn" type="button"><span class="ri"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7M3 13h18"/></svg></span><span class="rb-label" data-i18n="bigFind"></span><span id="bigFindSub" class="rb-meta"></span><svg class="chev flip" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></li>
-        <li><button id="bigTrack" class="row-btn" type="button"><span class="ri"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg></span><span class="rb-label" data-i18n="bigTrack"></span><span id="bigTrackSub" class="rb-meta"></span><svg class="chev flip" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></li>
-        <li><button id="bigDash" class="row-btn" type="button"><span class="ri"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span class="rb-label" data-i18n="dashOpen"></span><svg class="chev" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg></button></li>
+        <li><button id="bigFind" class="row-btn" type="button"><span class="ri"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-briefcase"/></svg></span><span class="rb-label" data-i18n="bigFind"></span><span id="bigFindSub" class="rb-meta"></span><svg class="ic chev flip" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></li>
+        <li><button id="bigTrack" class="row-btn" type="button"><span class="ri"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-clipboard-list"/></svg></span><span class="rb-label" data-i18n="bigTrack"></span><span id="bigTrackSub" class="rb-meta"></span><svg class="ic chev flip" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></li>
+        <li><button id="bigDash" class="row-btn" type="button"><span class="ri"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-layout-dashboard"/></svg></span><span class="rb-label" data-i18n="dashOpen"></span><svg class="ic chev flip" width="15" height="15" aria-hidden="true"><use href="#i-external-link"/></svg></button></li>
       </ul>
     </section>
 
@@ -116,29 +116,30 @@
       <div class="view-head">
         <h2 data-i18n="jobsTitle"></h2>
         <span class="spacer"></span>
-        <button id="filterBtn" class="icon" type="button" aria-expanded="false" aria-controls="filters" data-i18n-aria="filters" data-i18n-title="filters"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="filterDot" class="dot" hidden></span></button>
-        <button id="sjRefresh" class="icon" type="button" data-i18n-aria="refresh" data-i18n-title="refresh"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg></button>
+        <button id="filterBtn" class="icon" type="button" aria-expanded="false" aria-controls="filters" data-i18n-aria="filters" data-i18n-title="filters"><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span id="filterDot" class="dot" hidden></span></button>
+        <button id="sjRefresh" class="icon" type="button" data-i18n-aria="refresh" data-i18n-title="refresh"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-refresh-cw"/></svg></button>
       </div>
-      <p class="sj-line"><span id="jobsStatus" role="status" aria-live="polite"></span><span id="jobsWhere" class="where"></span></p>
+      <p class="sj-line"><span class="lead"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-briefcase"/></svg><span id="jobsStatus" role="status" aria-live="polite"></span></span><span id="jobsWhere" class="where"></span></p>
+      <p id="localNote" class="local-note" role="status" hidden><span id="localNoteText"></span><button id="baytOpen" class="link" type="button" hidden><svg class="ic flip" width="13" height="13" aria-hidden="true"><use href="#i-external-link"/></svg><span data-i18n="baytOpen"></span></button></p>
       <div id="filters" class="filters" hidden>
         <div class="grid">
-          <label class="full"><span data-i18n="fCityL"></span><select id="fCity"></select></label>
-          <label><span data-i18n="fDaysL"></span><select id="fDays"><option value="1" data-i18n="d1"></option><option value="3" data-i18n="d3"></option><option value="7" data-i18n="d7"></option><option value="15" data-i18n="d15"></option><option value="30" data-i18n="d30"></option></select></label>
-          <label><span data-i18n="fLevelL"></span><select id="fLevel"><option value="entry" data-i18n="lvEntry"></option><option value="mid" data-i18n="lvMid"></option><option value="senior" data-i18n="lvSenior"></option><option value="any" data-i18n="lvAny"></option></select></label>
+          <label class="full"><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-map-pin"/></svg><span data-i18n="fCityL"></span></span><select id="fCity"></select></label>
+          <label><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="fDaysL"></span></span><select id="fDays"><option value="1" data-i18n="d1"></option><option value="3" data-i18n="d3"></option><option value="7" data-i18n="d7"></option><option value="15" data-i18n="d15"></option><option value="30" data-i18n="d30"></option></select></label>
+          <label><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-signal"/></svg><span data-i18n="fLevelL"></span></span><select id="fLevel"><option value="entry" data-i18n="lvEntry"></option><option value="mid" data-i18n="lvMid"></option><option value="senior" data-i18n="lvSenior"></option><option value="any" data-i18n="lvAny"></option></select></label>
         </div>
-        <label class="switch"><span id="fNearbyLabel" data-i18n="fNearby"></span><input id="fNearby" type="checkbox" role="switch"></label>
-        <label class="switch"><span data-i18n="fRemote"></span><input id="fRemote" type="checkbox" role="switch"></label>
-        <label class="field tight"><span data-i18n="fExcludeL"></span><input id="fExclude" dir="auto" data-i18n-placeholder="fExcludePh"></label>
+        <label class="switch"><span class="fl"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-locate"/></svg><span id="fNearbyLabel" data-i18n="fNearby"></span></span><input id="fNearby" type="checkbox" role="switch"></label>
+        <label class="switch"><span class="fl"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-globe"/></svg><span data-i18n="fRemote"></span></span><input id="fRemote" type="checkbox" role="switch"></label>
+        <label class="field tight"><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-eye-off"/></svg><span data-i18n="fExcludeL"></span></span><input id="fExclude" dir="auto" data-i18n-placeholder="fExcludePh"></label>
         <span class="field-label" data-i18n="fSourcesL"></span>
         <div class="chips" id="fSources">
-          <label class="chip check-chip"><input type="checkbox" id="fSrcBoards"><span data-i18n="srcBoards"></span></label>
-          <label class="chip check-chip"><input type="checkbox" id="fSrcLinkedin"><span>LinkedIn</span></label>
-          <label class="chip check-chip"><input type="checkbox" id="fSrcRemote"><span data-i18n="srcRemote"></span></label>
-          <label class="chip check-chip"><input type="checkbox" id="fSrcWeb"><span data-i18n="srcWeb"></span></label>
+          <label class="chip check-chip"><input type="checkbox" id="fSrcBoards"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-building-2"/></svg><span data-i18n="srcBoards"></span></label>
+          <label class="chip check-chip"><input type="checkbox" id="fSrcLinkedin"><span class="smark" style="--c:#0a66c2" aria-hidden="true">in</span><span>LinkedIn</span></label>
+          <label class="chip check-chip"><input type="checkbox" id="fSrcRemote"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-globe"/></svg><span data-i18n="srcRemote"></span></label>
+          <label class="chip check-chip"><input type="checkbox" id="fSrcWeb"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-megaphone"/></svg><span data-i18n="srcWeb"></span></label>
         </div>
         <div class="row">
-          <button id="fApply" class="primary small" type="button" data-i18n="fApply"></button>
-          <button id="fAlert" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span data-i18n="fAlert"></span></button>
+          <button id="fApply" class="primary small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="fApply"></span></button>
+          <button id="fAlert" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-bell"/></svg><span data-i18n="fAlert"></span></button>
         </div>
       </div>
       <button id="nearbyHint" class="chip hint-chip" type="button" hidden></button>
@@ -146,40 +147,40 @@
       <ul id="sjSkeleton" class="list skeleton" hidden aria-hidden="true"><li></li><li></li><li></li><li></li></ul>
       <ul id="jobsList" class="list jobs"></ul>
       <details id="alertsBox" class="disclosure">
-        <summary data-i18n="alertsTitle"></summary>
+        <summary><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-bell"/></svg><span data-i18n="alertsTitle"></span></summary>
         <div class="disc-body"><ul id="alertsList" class="mini"></ul></div>
       </details>
       <details id="kwBox" class="disclosure">
-        <summary data-i18n="tabKeywords"></summary>
-        <div class="disc-body"><button class="sublink" type="button" data-tab="keywords"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/></svg><span data-i18n="kwEdit"></span></button></div>
+        <summary><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-tag"/></svg><span data-i18n="tabKeywords"></span></summary>
+        <div class="disc-body"><button class="sublink" type="button" data-tab="keywords"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-tag"/></svg><span data-i18n="kwEdit"></span></button></div>
       </details>
       <details id="sitesBox" class="disclosure">
-        <summary data-i18n="moreBoards"></summary>
+        <summary><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-compass"/></svg><span data-i18n="moreBoards"></span></summary>
         <div class="disc-body">
           <div class="grid">
-            <label><span data-i18n="keyword"></span><select id="sKeyword"></select></label>
-            <label><span data-i18n="location"></span><select id="sLocation"></select></label>
+            <label><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-tag"/></svg><span data-i18n="keyword"></span></span><select id="sKeyword"></select></label>
+            <label><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-map-pin"/></svg><span data-i18n="location"></span></span><select id="sLocation"></select></label>
           </div>
           <div id="boardButtons" class="boards"></div>
           <p id="searchStatus" class="status" role="status" aria-live="polite"></p>
         </div>
       </details>
       <details id="boardsBox" class="disclosure">
-        <summary data-i18n="boardsTitle"></summary>
+        <summary><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-building-2"/></svg><span data-i18n="boardsTitle"></span></summary>
         <div class="disc-body">
           <form id="boardForm" novalidate class="row">
             <input id="boardInput" placeholder="greenhouse:stripe" dir="ltr" data-i18n-aria="boardAdd" data-i18n-title="boardsHint">
-            <button type="submit" data-i18n="boardAdd"></button>
+            <button type="submit"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="boardAdd"></span></button>
           </form>
           <p id="boardStatus" class="status" role="status"></p>
           <ul id="boardList" class="mini"></ul>
-          <button id="boardsReset" class="ghost small" type="button" data-i18n="boardsReset"></button>
+          <button id="boardsReset" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-rotate-ccw"/></svg><span data-i18n="boardsReset"></span></button>
         </div>
       </details>
     </section>
 
     <section id="jobView" class="panel jv" hidden>
-      <div class="view-head"><button id="jvBack" class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back"><svg class="flip" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><span class="spacer"></span><span id="jvScore" class="score"></span></div>
+      <div class="view-head"><button id="jvBack" class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back"><svg class="ic flip" width="18" height="18" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><span class="spacer"></span><span id="jvScore" class="score"></span></div>
       <h2 id="jvTitle" dir="auto"></h2>
       <p id="jvMeta" class="jv-meta" dir="auto"></p>
       <p id="jvSrc" class="jv-src"></p>
@@ -187,151 +188,152 @@
       <p id="jvSalary" class="jv-salary" hidden></p>
       <div id="jvTags" class="jv-match"></div>
       <div class="jv-acts">
-        <button id="jvKit" class="primary lg wide kit-btn" type="button" data-i18n="applyKit"></button>
+        <button id="jvKit" class="primary lg wide kit-btn" type="button"><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-file-check"/></svg><span data-i18n="applyKit"></span></button>
         <div class="row wrap">
-          <button id="jvOpen" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg><span data-i18n="openPosting"></span></button>
-          <button id="jvSave" class="ghost small" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 21l-6-4-6 4V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg><span id="jvSaveLabel"></span></button>
-          <button id="jvShare" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span data-i18n="shareWa"></span></button>
-          <button id="jvContact" class="ghost small" type="button" hidden><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5 5 16.3A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1-1.6-2-1-1 .8a4 4 0 0 1-2.2-2.2l.8-1-1-2z"/></svg><span data-i18n="jvContact"></span></button>
+          <button id="jvOpen" class="ghost small" type="button"><svg class="ic flip" width="14" height="14" aria-hidden="true"><use href="#i-external-link"/></svg><span data-i18n="openPosting"></span></button>
+          <button id="jvSave" class="ghost small" type="button" aria-pressed="false"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-bookmark"/></svg><span id="jvSaveLabel"></span></button>
+          <button id="jvApply" class="ghost small" type="button" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-mouse-pointer-click"/></svg><span data-i18n="applyLink"></span></button>
+          <button id="jvShare" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-share-2"/></svg><span data-i18n="shareWa"></span></button>
+          <button id="jvContact" class="ghost small" type="button" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-phone"/></svg><span data-i18n="jvContact"></span></button>
         </div>
       </div>
       <div class="insights">
         <div class="seg ins-tabs" role="tablist">
-          <button id="insGapBtn" type="button" role="tab" aria-selected="true" data-i18n="insGap"></button>
-          <button id="insPrepBtn" type="button" role="tab" aria-selected="false" data-i18n="insPrep"></button>
+          <button id="insGapBtn" type="button" role="tab" aria-selected="true"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-list-checks"/></svg><span data-i18n="insGap"></span></button>
+          <button id="insPrepBtn" type="button" role="tab" aria-selected="false"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-messages-square"/></svg><span data-i18n="insPrep"></span></button>
         </div>
         <div id="insGap" class="ins-body">
           <p id="gapStatus" class="status" role="status" aria-live="polite"></p>
           <div id="gapHave" class="chips"></div>
           <div id="gapMiss" class="chips"></div>
-          <div class="row wrap"><button id="gapTailor" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/></svg><span data-i18n="gapTailor"></span></button></div>
+          <div class="row wrap"><button id="gapTailor" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="gapTailor"></span></button></div>
           <textarea id="gapSummary" rows="4" dir="auto" hidden data-i18n-aria="fSummary"></textarea>
-          <button id="gapUseSummary" class="small" type="button" hidden data-i18n="gapUse"></button>
+          <button id="gapUseSummary" class="small" type="button" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="gapUse"></span></button>
         </div>
         <div id="insPrep" class="ins-body" hidden>
           <ol id="prepList" class="prep"></ol>
-          <div class="row wrap"><button id="prepAi" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/></svg><span data-i18n="prepMore"></span></button><button id="prepCopy" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15"/></svg><span data-i18n="kitCopy"></span></button></div>
+          <div class="row wrap"><button id="prepAi" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="prepMore"></span></button><button id="prepCopy" class="icon sm" type="button" data-i18n-aria="kitCopy" data-i18n-title="kitCopy"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
           <p id="prepStatus" class="status" role="status" aria-live="polite"></p>
         </div>
       </div>
     </section>
 
     <section id="kit" class="panel kit" hidden>
-      <div class="view-head"><button id="kitClose" class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back"><svg class="flip" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 data-i18n="kitTitle"></h2></div>
+      <div class="view-head"><button id="kitClose" class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back"><svg class="ic flip" width="18" height="18" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h2 data-i18n="kitTitle"></h2></div>
       <p id="kitJob" class="kit-job" dir="auto"></p>
       <p id="kitSaved" class="note"></p>
-      <h3 data-i18n="kitCover"></h3>
+      <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-file-text"/></svg><span data-i18n="kitCover"></span></h3>
       <textarea id="kitCover" rows="9" dir="auto" data-i18n-aria="kitCover"></textarea>
-      <div class="kit-tools"><button id="kitCoverAi" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/></svg><span data-i18n="kitImprove"></span></button><button id="kitTranslate" class="ghost small" type="button" data-i18n="aiTranslateBtn"></button><button id="kitCoverCopy" class="ghost small" type="button" data-i18n="kitCopy"></button></div>
-      <h3 data-i18n="kitQs"></h3>
+      <div class="kit-tools"><button id="kitCoverAi" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="kitImprove"></span></button><button id="kitTranslate" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-languages"/></svg><span data-i18n="aiTranslateBtn"></span></button><button id="kitCoverCopy" class="icon sm" type="button" data-i18n-aria="kitCopy" data-i18n-title="kitCopy"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+      <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-message-circle-question"/></svg><span data-i18n="kitQs"></span></h3>
       <div id="kitQs"></div>
-      <h3 data-i18n="kitEmail"></h3>
+      <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-mail"/></svg><span data-i18n="kitEmail"></span></h3>
       <input id="kitTo" type="email" dir="ltr" data-i18n-placeholder="orEmail" data-i18n-aria="orEmail">
       <input id="kitSubject" dir="auto" data-i18n-aria="orSubject">
       <textarea id="kitBody" rows="7" dir="auto" data-i18n-aria="orBody"></textarea>
-      <div class="kit-tools"><button id="kitGmail" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg><span data-i18n="sendGmail"></span></button><button id="kitWa" class="ghost small" type="button" hidden><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5 5 16.3A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1-1.6-2-1-1 .8a4 4 0 0 1-2.2-2.2l.8-1-1-2z"/></svg><span data-i18n="sendGmail"></span></button><button id="kitEmailCopy" class="ghost small" type="button" data-i18n="kitCopy"></button></div>
+      <div class="kit-tools"><button id="kitGmail" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-mail"/></svg><span data-i18n="sendGmailShort"></span></button><button id="kitWa" class="ghost small" type="button" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-message-circle"/></svg><span data-i18n="sendWaShort"></span></button><button id="kitEmailCopy" class="icon sm" type="button" data-i18n-aria="kitCopy" data-i18n-title="kitCopy"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
       <p id="kitStatus" class="status" role="status" aria-live="polite"></p>
       <div class="kit-foot">
-        <button id="kitApplied" class="primary" type="button" data-i18n="kitApplied"></button>
-        <button id="kitOpen" class="icon" type="button" data-i18n-aria="kitOpenJob" data-i18n-title="kitOpenJob"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg></button>
-        <button id="kitCopyAll" class="icon" type="button" data-i18n-aria="kitCopyAll" data-i18n-title="kitCopyAll"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15"/></svg></button>
+        <button id="kitApplied" class="primary" type="button"><svg class="ic flip" width="15" height="15" aria-hidden="true"><use href="#i-send"/></svg><span data-i18n="kitApplied"></span></button>
+        <button id="kitOpen" class="icon" type="button" data-i18n-aria="kitOpenJob" data-i18n-title="kitOpenJob"><svg class="ic flip" width="16" height="16" aria-hidden="true"><use href="#i-external-link"/></svg></button>
+        <button id="kitCopyAll" class="icon" type="button" data-i18n-aria="kitCopyAll" data-i18n-title="kitCopyAll"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg></button>
       </div>
     </section>
 
     <section id="tab-keywords" class="panel" role="tabpanel" hidden>
-      <div class="view-head"><button  class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back" data-back="jobs"><svg class="flip" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 data-i18n="kwTitle"></h2><span class="spacer"></span>
-        <button id="kwAi" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/></svg><span data-i18n="kwAi"></span></button></div>
+      <div class="view-head"><button  class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back" data-back="jobs"><svg class="ic flip" width="18" height="18" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h2 data-i18n="kwTitle"></h2><span class="spacer"></span>
+        <button id="kwAi" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="kwAi"></span></button></div>
       <form id="kwForm" novalidate class="row">
         <input id="kwInput" data-i18n-placeholder="kwPlaceholder" data-i18n-aria="kwPlaceholder" maxlength="60">
-        <button type="submit" data-i18n="kwAdd"></button>
+        <button type="submit"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="kwAdd"></span></button>
       </form>
       <div id="kwSyn" class="syn" hidden></div>
       <p id="kwStatus" class="status" role="status" aria-live="polite"></p>
-      <div class="row between"><span class="field-label" data-i18n="kwActive"></span><button id="kwSuggest" class="ghost small" type="button" data-i18n="kwSuggest"></button></div>
+      <div class="row between"><span class="field-label" data-i18n="kwActive"></span><button id="kwSuggest" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-file-text"/></svg><span data-i18n="kwSuggest"></span></button></div>
       <div id="kwChips" class="chips"></div>
     </section>
 
     <section id="tab-tracker" class="panel" role="tabpanel" hidden>
-      <div class="view-head"><h2 data-i18n="trTitle"></h2><span id="goalText" class="badge"></span><span class="spacer"></span><button class="sublink" type="button" data-tab="outreach"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg><span data-i18n="tabOutreach"></span></button></div>
+      <div class="view-head"><h2 data-i18n="trTitle"></h2><span class="badge goal"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#i-target"/></svg><span id="goalText"></span></span><span class="spacer"></span><button class="sublink" type="button" data-tab="outreach"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-mail"/></svg><span data-i18n="tabOutreach"></span></button></div>
       <div class="meter"><span id="goalBar"></span></div>
       <div id="trFilters" class="chips scroll"></div>
       <p id="trStatus" class="status" role="status" aria-live="polite"></p>
       <ul id="trList" class="list"></ul>
       <details id="trAdd" class="disclosure">
-        <summary data-i18n="trAddTitle"></summary>
+        <summary><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="trAddTitle"></span></summary>
         <div class="disc-body">
           <form id="trForm" novalidate class="grid">
             <label class="full"><span data-i18n="trJobTitle"></span><input name="title" required></label>
             <label><span data-i18n="trCompany"></span><input name="company"></label>
             <label><span data-i18n="trUrl"></span><input name="url" type="url" dir="ltr"></label>
             <div class="row full">
-              <button id="trCurrent" class="ghost small" type="button" data-i18n="trAddCurrent"></button>
+              <button id="trCurrent" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-app-window"/></svg><span data-i18n="trAddCurrent"></span></button>
               <span class="spacer"></span>
-              <button class="primary small" type="submit" data-i18n="trAdd"></button>
+              <button class="primary small" type="submit"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="trAdd"></span></button>
             </div>
           </form>
         </div>
       </details>
       <div class="row wrap">
-        <button id="exportCsv" class="ghost small" type="button" data-i18n="exportCsv"></button>
-        <button id="exportJson" class="ghost small" type="button" data-i18n="exportJson"></button>
-        <label class="ghost small button" tabindex="0" role="button" id="importLabel"><input id="importFile" type="file" accept=".json,.csv,application/json,text/csv" hidden><span data-i18n="importFile"></span></label>
+        <button id="exportCsv" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="exportCsv"></span></button>
+        <button id="exportJson" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="exportJson"></span></button>
+        <label class="ghost small button" tabindex="0" role="button" id="importLabel"><input id="importFile" type="file" accept=".json,.csv,application/json,text/csv" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="importFile"></span></label>
       </div>
     </section>
 
     <section id="tab-outreach" class="panel" role="tabpanel" hidden>
-      <div class="view-head"><button  class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back" data-back="tracker"><svg class="flip" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 data-i18n="orTitle"></h2></div>
+      <div class="view-head"><button  class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back" data-back="tracker"><svg class="ic flip" width="18" height="18" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h2 data-i18n="orTitle"></h2></div>
       <div class="channels">
-        <div class="channel"><span class="ch-ic"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5 5 16.3A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1-1.6-2-1-1 .8a4 4 0 0 1-2.2-2.2l.8-1-1-2z"/></svg></span><span class="ch-name">WhatsApp</span><span id="waState" class="ch-state"></span><button id="waLink" class="small" type="button" data-i18n="waLink"></button></div>
-        <div class="channel"><span class="ch-ic"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></span><span class="ch-name">Gmail</span><span id="gmState" class="ch-state"></span><button id="gmOpen" class="small" type="button" data-i18n="gmCheck"></button></div>
+        <div class="channel"><span class="ch-ic"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-message-circle"/></svg></span><span class="ch-name">WhatsApp</span><span id="waState" class="ch-state"></span><button id="waLink" class="small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-link"/></svg><span data-i18n="waLink"></span></button></div>
+        <div class="channel"><span class="ch-ic"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="ch-name">Gmail</span><span id="gmState" class="ch-state"></span><button id="gmOpen" class="small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-refresh-cw"/></svg><span data-i18n="gmCheck"></span></button></div>
       </div>
       <div class="grid">
-        <label class="full"><span data-i18n="orJob"></span><select id="orJob"></select></label>
-        <label><span data-i18n="orTemplate"></span>
+        <label class="full"><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-bookmark"/></svg><span data-i18n="orJob"></span></span><select id="orJob"></select></label>
+        <label><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-layout-template"/></svg><span data-i18n="orTemplate"></span></span>
           <select id="orTemplate"><option value="application" data-i18n="tplApplication"></option><option value="followup" data-i18n="tplFollowup"></option><option value="thankyou" data-i18n="tplThankyou"></option><option value="networking" data-i18n="tplNetworking"></option></select></label>
-        <label><span data-i18n="orLang"></span><select id="orLang"><option value="en">English</option><option value="ar">العربية</option></select></label>
-        <label><span data-i18n="orCompany"></span><input id="orCompany" dir="auto"></label>
-        <label><span data-i18n="orRole"></span><input id="orRole" dir="auto"></label>
-        <label><span data-i18n="orRecipient"></span><input id="orRecipient" dir="auto"></label>
-        <label><span data-i18n="orEmail"></span><input id="orEmail" type="email" dir="ltr"></label>
-        <label class="full"><span data-i18n="orPhone"></span><input id="orPhone" type="tel" dir="ltr" inputmode="tel" placeholder="05XXXXXXXX"></label>
-        <label class="full"><span data-i18n="orSubject"></span><input id="orSubject" dir="auto"></label>
-        <label class="full"><span data-i18n="orBody"></span><textarea id="orBody" rows="10" dir="auto"></textarea></label>
+        <label><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-languages"/></svg><span data-i18n="orLang"></span></span><select id="orLang"><option value="en">English</option><option value="ar">العربية</option></select></label>
+        <label><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-building-2"/></svg><span data-i18n="orCompany"></span></span><input id="orCompany" dir="auto"></label>
+        <label><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-briefcase"/></svg><span data-i18n="orRole"></span></span><input id="orRole" dir="auto"></label>
+        <label><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-user"/></svg><span data-i18n="orRecipient"></span></span><input id="orRecipient" dir="auto"></label>
+        <label><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-at-sign"/></svg><span data-i18n="orEmail"></span></span><input id="orEmail" type="email" dir="ltr"></label>
+        <label class="full"><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-phone"/></svg><span data-i18n="orPhone"></span></span><input id="orPhone" type="tel" dir="ltr" inputmode="tel" placeholder="05XXXXXXXX"></label>
+        <label class="full"><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-heading"/></svg><span data-i18n="orSubject"></span></span><input id="orSubject" dir="auto"></label>
+        <label class="full"><span class="fl"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-message-square-text"/></svg><span data-i18n="orBody"></span></span><textarea id="orBody" rows="10" dir="auto"></textarea></label>
       </div>
-      <label class="check"><input id="orAttach" type="checkbox" checked><span data-i18n="orAttach"></span></label>
+      <label class="check"><input id="orAttach" type="checkbox" checked><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-paperclip"/></svg><span data-i18n="orAttach"></span></label>
       <div class="row wrap">
-        <button id="orGmail" class="primary small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg><span data-i18n="sendGmail"></span></button>
-        <button id="orWa" class="small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5 5 16.3A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1-1.6-2-1-1 .8a4 4 0 0 1-2.2-2.2l.8-1-1-2z"/></svg><span data-i18n="sendWa"></span></button>
-        <button id="orAi" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/></svg><span data-i18n="orAiCover"></span></button>
-        <button id="orCopy" class="ghost small" type="button" data-i18n="orCopy"></button>
-        <button id="orMailto" class="ghost small" type="button" data-i18n="orMailto"></button>
-        <button id="orUseCover" class="ghost small" type="button" data-i18n="orUseAsCover"></button>
+        <button id="orGmail" class="primary small" type="button" data-i18n-aria="sendGmail" data-i18n-title="sendGmail"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-mail"/></svg><span data-i18n="sendGmailShort"></span></button>
+        <button id="orWa" class="small" type="button" data-i18n-aria="sendWa" data-i18n-title="sendWa"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-message-circle"/></svg><span data-i18n="sendWaShort"></span></button>
+        <button id="orAi" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="orAiCover"></span></button>
+        <button id="orCopy" class="icon sm" type="button" data-i18n-aria="orCopy" data-i18n-title="orCopy"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg></button>
+        <button id="orMailto" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-mail-open"/></svg><span data-i18n="orMailto"></span></button>
+        <button id="orUseCover" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-file-text"/></svg><span data-i18n="orUseAsCover"></span></button>
       </div>
       <p id="orStatus" class="status" role="status" aria-live="polite"></p>
       <details class="disclosure">
-        <summary data-i18n="orSummaryTitle"></summary>
+        <summary><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-calendar-days"/></svg><span data-i18n="orSummaryTitle"></span></summary>
         <div class="disc-body">
           <div class="row">
             <input id="orMyWa" data-i18n-placeholder="orMyWa" data-i18n-aria="orMyWa" dir="ltr" inputmode="tel">
-            <button id="orSummary" type="button" data-i18n="orSummaryBtn"></button>
+            <button id="orSummary" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-share-2"/></svg><span data-i18n="orSummaryBtn"></span></button>
           </div>
         </div>
       </details>
     </section>
 
     <section id="tab-profile" class="panel" role="tabpanel" hidden>
-      <div class="view-head"><h2 data-i18n="profileTitle"></h2><span id="completeness" class="badge"></span><span class="spacer"></span><button class="sublink" type="button" data-tab="answers"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span data-i18n="tabAnswers"></span></button></div>
+      <div class="view-head"><h2 data-i18n="profileTitle"></h2><span id="completeness" class="badge"></span><span class="spacer"></span><button class="sublink" type="button" data-tab="answers"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-message-square-text"/></svg><span data-i18n="tabAnswers"></span></button></div>
       <div class="meter"><span id="completenessBar"></span></div>
       <label id="dropzone" class="dropzone cv-row" tabindex="0" role="button">
         <input id="cvFile" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden>
-        <span class="dz-icon"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+        <span class="dz-icon"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-file-text"/></svg></span>
         <span class="dz-text"><span id="cvName" class="dz-title" data-i18n="cvTitle"></span><span class="dz-hint" data-i18n="cvDrop"></span></span>
       </label>
       <p id="cvStatus" class="status" role="status" aria-live="polite"></p>
-      <div class="srow plain"><span data-i18n="fGender"></span><span class="seg" id="genderSeg" role="group" data-i18n-aria="fGender"><button type="button" data-gender="male" data-i18n="optMale"></button><button type="button" data-gender="female" data-i18n="optFemale"></button></span></div>
+      <div class="srow plain"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-user-round"/></svg><span data-i18n="fGender"></span></span><span class="seg" id="genderSeg" role="group" data-i18n-aria="fGender"><button type="button" data-gender="male" data-i18n="optMale"></button><button type="button" data-gender="female" data-i18n="optFemale"></button></span></div>
       <p id="genderNote" class="note"></p>
       <form id="profileForm" novalidate autocomplete="off">
-        <h3 data-i18n="contact"></h3>
+        <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-contact"/></svg><span data-i18n="contact"></span></h3>
         <div class="grid">
           <label class="full"><span data-i18n="fName"></span><input name="name"></label>
           <label><span data-i18n="fFirst"></span><input name="firstName"></label>
@@ -342,7 +344,7 @@
           <label><span data-i18n="fCountry"></span><input name="country"></label>
         </div>
         <datalist id="cityList"></datalist>
-        <h3 data-i18n="gcc"></h3>
+        <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-id-card"/></svg><span data-i18n="gcc"></span></h3>
         <div class="grid">
           <label><span data-i18n="fNationality"></span><input name="nationality"></label>
           <label><span data-i18n="fIdType"></span>
@@ -353,7 +355,7 @@
           <label><span data-i18n="fRelocate"></span>
             <select name="relocate"><option value="" data-i18n="optNone"></option><option value="yes" data-i18n="optYes"></option><option value="no" data-i18n="optNo"></option></select></label>
         </div>
-        <h3 data-i18n="education"></h3>
+        <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-graduation-cap"/></svg><span data-i18n="education"></span></h3>
         <div class="grid">
           <label class="full"><span data-i18n="fUniversity"></span><input name="university"></label>
           <label class="full"><span data-i18n="fDegree"></span><input name="degree"></label>
@@ -361,13 +363,13 @@
           <label><span data-i18n="fGpa"></span><input name="gpa" dir="ltr"></label>
           <label class="full"><span data-i18n="fEducation"></span><textarea name="education" rows="3"></textarea></label>
         </div>
-        <h3 data-i18n="links"></h3>
+        <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-link"/></svg><span data-i18n="links"></span></h3>
         <div class="grid">
           <label class="full"><span data-i18n="fLinkedin"></span><input name="linkedin" type="url" dir="ltr"></label>
           <label><span data-i18n="fGithub"></span><input name="github" type="url" dir="ltr"></label>
           <label><span data-i18n="fPortfolio"></span><input name="portfolio" type="url" dir="ltr"></label>
         </div>
-        <h3 data-i18n="more"></h3>
+        <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="more"></span></h3>
         <div class="grid">
           <label class="full"><span data-i18n="fSkills"></span><textarea name="skills" rows="3"></textarea></label>
           <label class="full"><span data-i18n="fExperience"></span><textarea name="experience" rows="4"></textarea></label>
@@ -375,84 +377,93 @@
           <label class="full"><span data-i18n="fCover"></span><textarea name="coverLetter" rows="6"></textarea></label>
         </div>
         <div class="form-foot">
-          <button type="button" id="genCover" class="ghost small" data-i18n="fCoverGen"></button>
-          <button type="button" id="aiSummary" class="ghost small"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/></svg><span data-i18n="aiSummaryBtn"></span></button>
-          <button type="button" id="aiTranslate" class="ghost small" data-i18n="aiTranslateBtn"></button>
+          <button type="button" id="genCover" class="ghost small"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-file-text"/></svg><span data-i18n="fCoverGen"></span></button>
+          <button type="button" id="aiSummary" class="ghost small"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="aiSummaryBtn"></span></button>
+          <button type="button" id="aiTranslate" class="ghost small"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-languages"/></svg><span data-i18n="aiTranslateBtn"></span></button>
           <span class="spacer"></span>
           <span id="profileSaved" class="small muted" role="status"></span>
-          <button type="submit" class="primary" data-i18n="save"></button>
+          <button type="submit" class="primary"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="save"></span></button>
         </div>
       </form>
     </section>
 
     <section id="tab-answers" class="panel" role="tabpanel" hidden>
-      <div class="view-head"><button  class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back" data-back="profile"><svg class="flip" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 data-i18n="ansTitle"></h2></div>
+      <div class="view-head"><button  class="icon back" type="button" data-i18n-aria="back" data-i18n-title="back" data-back="profile"><svg class="ic flip" width="18" height="18" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h2 data-i18n="ansTitle"></h2></div>
       <form id="ansForm" novalidate class="grid">
         <label class="full"><span data-i18n="ansQ"></span><input id="ansQ" dir="auto" maxlength="300" required></label>
         <label class="full"><span data-i18n="ansA"></span><textarea id="ansA" rows="3" dir="auto" maxlength="3000" required></textarea></label>
-        <div class="row full"><button id="ansAi" class="ghost small" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/></svg><span data-i18n="ansAi"></span></button><span class="spacer"></span><button class="primary small" type="submit" data-i18n="ansAdd"></button></div>
+        <div class="row full"><button id="ansAi" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="ansAi"></span></button><span class="spacer"></span><button class="primary small" type="submit"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="ansAdd"></span></button></div>
       </form>
       <p id="ansStatus" class="status" role="status" aria-live="polite"></p>
       <div id="ansCommon" class="chips"></div>
       <ul id="ansList" class="cards"></ul>
-      <div class="group"><label class="srow"><span data-i18n="ansCapture"></span><select id="ansCapture"><option value="ask" data-i18n="capAsk"></option><option value="auto" data-i18n="capAuto"></option><option value="off" data-i18n="capOff"></option></select></label></div>
+      <div class="group"><label class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ansCapture"></span></span><select id="ansCapture"><option value="ask" data-i18n="capAsk"></option><option value="auto" data-i18n="capAuto"></option><option value="off" data-i18n="capOff"></option></select></label></div>
     </section>
 
     <section id="tab-settings" class="panel" role="tabpanel" hidden>
       <div class="view-head"><h2 data-i18n="stTitle"></h2></div>
       <div class="group">
-        <label class="srow"><span data-i18n="stLanguage"></span><select id="stLang"><option value="en">English</option><option value="ar">العربية</option></select></label>
-        <label class="srow"><span data-i18n="stTheme"></span><select id="stTheme"><option value="system" data-i18n="thSystem"></option><option value="light" data-i18n="thLight"></option><option value="dark" data-i18n="thDark"></option></select></label>
+        <label class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-languages"/></svg><span data-i18n="stLanguage"></span></span><select id="stLang"><option value="en">English</option><option value="ar">العربية</option></select></label>
+        <label class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-sun-moon"/></svg><span data-i18n="stTheme"></span></span><select id="stTheme"><option value="system" data-i18n="thSystem"></option><option value="light" data-i18n="thLight"></option><option value="dark" data-i18n="thDark"></option></select></label>
       </div>
-      <h3 data-i18n="stAi"></h3>
+      <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="stAi"></span></h3>
       <div class="group ai-key">
         <div class="srow col">
           <div class="key-row">
-            <span class="key-ic"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16 7l3 3M14 9l2 2"/></svg></span>
+            <span class="key-ic"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-key-round"/></svg></span>
             <input id="aiKey" type="password" dir="ltr" autocomplete="off" spellcheck="false" data-i18n-placeholder="aiKeyPh" data-i18n-aria="aiKeyL">
-            <button id="aiKeySave" class="primary small" type="button" data-i18n="aiKeySave"></button>
+            <button id="aiKeySave" class="primary small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="aiKeySave"></span></button>
           </div>
           <p id="aiKeyStatus" class="key-status" role="status" aria-live="polite"></p>
-          <div class="row tight"><button id="aiKeyRemove" class="ghost small" type="button" hidden data-i18n="aiKeyRemove"></button><button id="aiKeyGet" class="link" type="button" data-i18n="aiKeyGet"></button></div>
+          <div class="row tight"><button id="aiKeyRemove" class="ghost small" type="button" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-trash-2"/></svg><span data-i18n="aiKeyRemove"></span></button><button id="aiKeyGet" class="link" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-gift"/></svg><span data-i18n="aiKeyGet"></span></button></div>
         </div>
         <details class="disclosure inset">
-          <summary data-i18n="stAdvanced"></summary>
+          <summary><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span data-i18n="stAdvanced"></span></summary>
           <div class="disc-body">
-            <label class="srow switch plain"><span data-i18n="aiChromeLabel"></span><input id="aiChrome" type="checkbox" role="switch"></label>
+            <label class="srow switch plain"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-cpu"/></svg><span data-i18n="aiChromeLabel"></span></span><input id="aiChrome" type="checkbox" role="switch"></label>
             <p class="note" id="aiChromeStatus"></p>
             <div id="aiProviders"></div>
-            <div class="row"><button id="aiTest" class="small" type="button" data-i18n="aiTestAll"></button><span id="aiStatus" class="small" role="status"></span></div>
+            <div class="row"><button id="aiTest" class="small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-plug-zap"/></svg><span data-i18n="aiTestAll"></span></button><span id="aiStatus" class="small" role="status"></span></div>
           </div>
         </details>
       </div>
-      <h3 data-i18n="stAlerts"></h3>
+      <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-bell"/></svg><span data-i18n="stAlerts"></span></h3>
       <div class="group">
-        <label class="srow switch"><span data-i18n="stNudge"></span><input id="stNudge" type="checkbox" role="switch"></label>
-        <label class="srow"><span data-i18n="stEvery"></span><select id="stEvery"><option value="6" data-i18n="every6"></option><option value="12" data-i18n="every12"></option><option value="24" data-i18n="every24"></option></select></label>
-        <div class="srow"><span id="nudgeStatus" class="small muted" role="status"></span><button id="stNudgeNow" class="ghost small" type="button" data-i18n="stNudgeNow"></button></div>
+        <label class="srow switch"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-bell"/></svg><span data-i18n="stNudge"></span></span><input id="stNudge" type="checkbox" role="switch"></label>
+        <label class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-timer"/></svg><span data-i18n="stEvery"></span></span><select id="stEvery"><option value="6" data-i18n="every6"></option><option value="12" data-i18n="every12"></option><option value="24" data-i18n="every24"></option></select></label>
+        <div class="srow"><span id="nudgeStatus" class="small muted" role="status"></span><button id="stNudgeNow" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-refresh-cw"/></svg><span data-i18n="stNudgeNow"></span></button></div>
       </div>
-      <h3 data-i18n="stApps"></h3>
-      <div class="group">
-        <label class="srow"><span data-i18n="stGoal"></span><input id="stGoal" type="number" min="1" max="50" dir="ltr"></label>
-        <label class="srow"><span data-i18n="stReminder"></span><input id="stReminder" type="number" min="0" max="60" dir="ltr"></label>
-        <label class="srow switch"><span data-i18n="stOverwrite"></span><input id="stOverwrite" type="checkbox" role="switch"></label>
+      <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-map-pin"/></svg><span data-i18n="stLocal"></span></h3>
+      <div class="group" id="stLocalGroup">
+        <label class="srow switch"><span class="sl"><span class="smark" style="--c:#d9480f" aria-hidden="true">M</span><span data-i18n="srcMourjan"></span></span><input id="stSrcMourjan" type="checkbox" role="switch" data-src="mourjan"></label>
+        <label class="srow switch"><span class="sl"><span class="smark" style="--c:#229ed9" aria-hidden="true">T</span><span data-i18n="srcTelegram"></span></span><input id="stSrcTelegram" type="checkbox" role="switch" data-src="telegram"></label>
+        <label class="srow switch"><span class="sl"><span class="smark" style="--c:#0e7c66" aria-hidden="true">T</span><span data-i18n="srcTanqeeb"></span></span><input id="stSrcTanqeeb" type="checkbox" role="switch" data-src="tanqeeb"></label>
+        <label class="srow switch"><span class="sl"><span class="smark" style="--c:#334a9c" aria-hidden="true">N</span><span data-i18n="srcNaukrigulf"></span></span><input id="stSrcNaukrigulf" type="checkbox" role="switch" data-src="naukrigulf"></label>
+        <label class="srow switch"><span class="sl"><span class="smark" style="--c:#d6262f" aria-hidden="true">B</span><span data-i18n="srcBayt"></span></span><input id="stSrcBayt" type="checkbox" role="switch" data-src="bayt"></label>
+        <label class="srow switch"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-app-window"/></svg><span data-i18n="stLocalWarmup"></span></span><input id="stLocalWarmup" type="checkbox" role="switch"></label>
       </div>
-      <h3 data-i18n="stData"></h3>
+      <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-briefcase"/></svg><span data-i18n="stApps"></span></h3>
       <div class="group">
-        <div class="srow"><span data-i18n="stBackup"></span><span class="row tight"><button id="stExport" class="ghost small" type="button" data-i18n="stExportAll"></button><label class="ghost small button" tabindex="0" role="button" id="stImportLabel"><input id="stImport" type="file" accept=".json,application/json" hidden><span data-i18n="stImportAll"></span></label></span></div>
-        <div class="srow"><span data-i18n="stDeleteLabel"></span><button id="stDelete" class="danger small" type="button" data-i18n="stDeleteAll"></button></div>
+        <label class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-target"/></svg><span data-i18n="stGoal"></span></span><input id="stGoal" type="number" min="1" max="50" dir="ltr"></label>
+        <label class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-alarm-clock"/></svg><span data-i18n="stReminder"></span></span><input id="stReminder" type="number" min="0" max="60" dir="ltr"></label>
+        <label class="srow switch"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-replace"/></svg><span data-i18n="stOverwrite"></span></span><input id="stOverwrite" type="checkbox" role="switch"></label>
+      </div>
+      <h3 class="hi"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-hard-drive"/></svg><span data-i18n="stData"></span></h3>
+      <div class="group">
+        <div class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-archive"/></svg><span data-i18n="stBackup"></span></span><span class="row tight"><button id="stExport" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="stExportAll"></span></button><label class="ghost small button" tabindex="0" role="button" id="stImportLabel"><input id="stImport" type="file" accept=".json,application/json" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="stImportAll"></span></label></span></div>
+        <div class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-database"/></svg><span data-i18n="stDeleteLabel"></span></span><button id="stDelete" class="danger small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-trash-2"/></svg><span data-i18n="stDeleteAll"></span></button></div>
       </div>
       <p id="stStatus" class="status" role="status" aria-live="polite"></p>
-      <p class="about"><a id="aboutHelp" href="help.html" target="_blank" data-i18n="stHelp"></a> · <a id="aboutPrivacy" href="privacy.html" target="_blank" data-i18n="stPrivacyPolicy"></a> · <span id="versionText"></span></p>
+      <p class="about"><a id="aboutHelp" href="help.html" target="_blank"><svg class="ic" width="13" height="13" aria-hidden="true"><use href="#i-circle-help"/></svg><span data-i18n="stHelp"></span></a> · <a id="aboutPrivacy" href="privacy.html" target="_blank"><svg class="ic" width="13" height="13" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="stPrivacyPolicy"></span></a> · <span id="versionText"></span></p>
     </section>
   </main>
 
   <nav class="tabs" role="tablist" data-i18n-aria="navLabel">
-    <button type="button" role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span data-i18n="tabHome"></span></button>
-    <button type="button" role="tab" data-tab="jobs" aria-selected="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="tabJobs"></span></button>
-    <button type="button" role="tab" data-tab="tracker" aria-selected="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg><span data-i18n="tabTracker"></span></button>
-    <button type="button" role="tab" data-tab="profile" aria-selected="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/></svg><span data-i18n="tabProfile"></span></button>
-    <button type="button" role="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="tabSettings"></span></button>
+    <button type="button" role="tab" data-tab="home" aria-selected="false"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-house"/></svg><span data-i18n="tabHome"></span></button>
+    <button type="button" role="tab" data-tab="jobs" aria-selected="false"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="tabJobs"></span></button>
+    <button type="button" role="tab" data-tab="tracker" aria-selected="false"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-clipboard-list"/></svg><span data-i18n="tabTracker"></span></button>
+    <button type="button" role="tab" data-tab="profile" aria-selected="false"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-user"/></svg><span data-i18n="tabProfile"></span></button>
+    <button type="button" role="tab" data-tab="settings" aria-selected="false"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="tabSettings"></span></button>
   </nav>
 
   <div id="sheet" class="sheet-wrap" hidden>
@@ -473,8 +484,8 @@
       <div class="tour-foot">
         <button id="tourSkip" class="ghost small" type="button" data-i18n="tourSkip"></button>
         <span class="spacer"></span>
-        <button id="tourPrev" class="small" type="button" data-i18n="back"></button>
-        <button id="tourNext" class="primary small" type="button" data-i18n="tourNext"></button>
+        <button id="tourPrev" class="small" type="button"><svg class="ic flip" width="14" height="14" aria-hidden="true"><use href="#i-chevron-left"/></svg><span data-i18n="back"></span></button>
+        <button id="tourNext" class="primary small" type="button"><span id="tourNextLabel" data-i18n="tourNext"></span><svg class="ic flip" width="14" height="14" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
       </div>
     </div>
   </div>

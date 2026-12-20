@@ -272,6 +272,21 @@
   }
 
   // ---------------- toast UI (shadow DOM, never inherits page CSS) ----------------
+  /** Put a count into a toast template: {#n|forms} plural tokens (same rules as i18n.js) and plain {n}. */
+  function withCount(tmpl, n, lang) {
+    const x = Math.abs(Math.trunc(Number(n) || 0));
+    const idx = (forms) => {
+      if (lang !== 'ar') return x === 1 ? 0 : 1;
+      const m = x % 100;
+      const i = x === 1 ? 0 : x === 2 ? 1 : m >= 3 && m <= 10 ? 2 : m >= 11 && m <= 99 ? 3 : 4;
+      return i === 4 && forms.length < 5 ? 3 : i;
+    };
+    return String(tmpl || '').replace(/\{#n\|((?:[^{}]|\{\w+\})*)\}/g, (_, body) => {
+      const forms = body.split('|');
+      return (forms[Math.min(idx(forms), forms.length - 1)] || '').split('#').join(String(x));
+    }).split('{n}').join(String(x));
+  }
+
   function showToast(text, lang, { id = 'wazifati-toast-host', ms = 8000, actions = [] } = {}) {
     try {
       document.getElementById(id)?.remove();
@@ -296,7 +311,7 @@
       }
       const x = document.createElement('button');
       x.textContent = '×';
-      x.setAttribute('aria-label', 'Close');
+      x.setAttribute('aria-label', lang === 'ar' ? 'إغلاق' : 'Close');
       x.style.cssText = 'background:transparent;border:0;color:#fff;font-size:20px;cursor:pointer;';
       x.onclick = () => host.remove();
       box.append(x);
@@ -459,7 +474,7 @@
   async function fillDocument(profile, opts = {}) {
     const lang = opts.lang || 'en';
     if (BLOCKED.some((re) => re.test(location.hostname))) {
-      if (!opts.silent && window === window.top) showToast(opts.toastBlocked || 'Wazifati does not autofill on this job board. Apply on the site yourself.', lang);
+      if (!opts.silent && window === window.top) showToast(opts.toastBlocked || 'Filling is off for job boards. Apply on the site directly.', lang);
       return { blocked: true, filled: 0, fields: [], platform: 'blocked', url: location.href };
     }
     const platform = detectPlatform(document);
@@ -548,8 +563,8 @@
 
     const count = filled.length;
     if (!opts.silent && window === window.top) {
-      const tmpl = count ? (opts.toast || '{n} fields filled – please review and submit.') : (opts.toastNone || 'No fillable fields found on this page.');
-      showToast(tmpl.replace('{n}', String(count)), lang);
+      const tmpl = count ? (opts.toast || '{#n|# field filled|# fields filled}. Check them, then submit.') : (opts.toastNone || 'No form fields found on this page.');
+      showToast(withCount(tmpl, count, lang), lang);
     }
     return { blocked: false, filled: count, fields: filled.map((f) => f.key), answersUsed: usedAnswers, platform, url: location.href };
   }
@@ -575,7 +590,7 @@
       const res = await fillDocument(state.profile, { ...state.opts, silent: true, onlyNew: true });
       if (res.filled) {
         state.stepCount += res.filled;
-        if (window === window.top) showToast((state.opts.toastStep || 'Wazifati filled {n} new fields – review them.').replace('{n}', String(res.filled)), state.opts.lang, { ms: 5000 });
+        if (window === window.top) showToast(withCount(state.opts.toastStep || '{#n|# new field filled|# new fields filled}. Check them before you continue.', res.filled, state.opts.lang), state.opts.lang, { ms: 5000 });
         try { if (globalThis.chrome?.runtime?.id) chrome.runtime.sendMessage({ type: 'wazifati-step-filled', filled: res.filled, answersUsed: res.answersUsed }).catch(() => {}); } catch (_) { /* extension reloaded */ }
       }
     } finally { state.running = false; }
@@ -649,7 +664,7 @@
       const L = state.opts.lang === 'ar';
       showToast(`${L ? 'حفظ إجابتك لهذا السؤال لاستخدامها لاحقًا؟' : 'Save your answer to reuse next time?'} «${q.slice(0, 60)}»`, state.opts.lang, {
         id: 'wazifati-ask-host', ms: 12000,
-        actions: [{ label: L ? 'احفظ الإجابة' : 'Save this answer', primary: true, onClick: () => { (state.lastSaved = state.lastSaved || {})[key] = a; sendCapture(q, a); } }, { label: L ? 'لا' : 'No' }],
+        actions: [{ label: L ? 'حفظ الإجابة' : 'Save this answer', primary: true, onClick: () => { (state.lastSaved = state.lastSaved || {})[key] = a; sendCapture(q, a); } }, { label: L ? 'لا' : 'No' }],
       });
     }, 400);
   }
@@ -684,13 +699,13 @@
     return out;
   };
 
-  globalThis.__wazifatiPutDraft = function (id, text) {
+  globalThis.__wazifatiPutDraft = function (id, text, lang) {
     let target = null;
     walk(document, (el) => { if (!target && el.getAttribute && el.getAttribute('data-wazifati-qid') === id) target = el; }, true);
     if (!target) return false;
     if (isEditable(target)) setEditable(target, text); else setNativeValue(target, text);
     highlight(target, true);
-    target.setAttribute('title', 'Wazifati AI draft – please review and edit before submitting');
+    target.setAttribute('title', (lang || state.opts.lang) === 'ar' ? 'مسودة من الذكاء الاصطناعي، تحتاج إلى مراجعة قبل الإرسال.' : 'Wazifati AI draft. Read it before you submit.');
     return true;
   };
 })();

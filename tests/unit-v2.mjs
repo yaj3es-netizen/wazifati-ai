@@ -143,7 +143,7 @@ export async function runV2(test, assert, { ext, root }) {
     });
     const r = await storage.migrateStorage();
     assert.equal(r.migrated, true);
-    assert.equal(mem.schemaVersion, 3);
+    assert.equal(mem.schemaVersion, 4);
     assert.equal(mem.migratedFrom.from, '1.x');
     assert.equal(mem.search.cityId, ''); // v2.2: one city (none chosen in Fursa) + strict search defaults
     assert.equal(mem.search.days, 15);
@@ -170,7 +170,7 @@ export async function runV2(test, assert, { ext, root }) {
     assert.ok(!JSON.stringify(b).includes('gsk_secret') && !JSON.stringify(b).includes('AIzaSyD-secret')); assert.ok(!('jobsCache' in b.data));
     await chrome.storage.local.clear();
     assert.equal(await storage.importAll({ app: 'fursa', version: 1, data: { profile: { name: 'Fursa user' }, tracker: [{ id: 'z', title: 'HR' }], settings: { ai: { apiKey: '' } } } }), 3);
-    assert.equal(mem.profile.name, 'Fursa user'); assert.equal(mem.schemaVersion, 3); assert.ok(Array.isArray(mem.settings.aiProviders));
+    assert.equal(mem.profile.name, 'Fursa user'); assert.equal(mem.schemaVersion, 4); assert.ok(Array.isArray(mem.settings.aiProviders));
     assert.ok(await storage.importAll(b));
     assert.equal(mem.profile.name, 'Sara');
     await assert.rejects(storage.importAll({ app: 'other', data: {} }), /Wazifati AI \(or Fursa\) backup/);
@@ -181,7 +181,7 @@ export async function runV2(test, assert, { ext, root }) {
   // ---------- rebrand, i18n coverage, DOM safety ----------
   await test('v2 rebrand: user-facing names are Wazifati AI / وظيفتي (Fursa only named for migration)', () => {
     const m = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
-    assert.equal(m.version, '2.2.0');
+    assert.equal(m.version, '2.2.1');
     const en = JSON.parse(fs.readFileSync(path.join(ext, '_locales/en/messages.json'), 'utf8'));
     const ar = JSON.parse(fs.readFileSync(path.join(ext, '_locales/ar/messages.json'), 'utf8'));
     assert.match(en.extName.message, /^Wazifati AI/); assert.equal(en.extShortName.message, 'Wazifati AI');
@@ -221,10 +221,13 @@ export async function runV2(test, assert, { ext, root }) {
     const dead = Object.keys(STRINGS.en).filter((k) => !used.has(k) && !dynamic.test(k));
     assert.deepEqual(dead, []);
   });
-  await test('v2.1 copy: short labels – nav/menu/buttons ≤ 3 words, first-run strings short (EN + AR)', () => {
+  await test('v2.1 copy: short labels – nav/menu/buttons ≤ 3 words, first-run strings short (EN + AR)', async () => {
     const labels = ['tabHome', 'tabJobs', 'tabTracker', 'tabProfile', 'tabSettings', 'tabKeywords', 'tabOutreach', 'tabAnswers', 'ocGo', 'ocLoc', 'ocCvDrop', 'wzNoCv', 'ocRestore', 'wzSkip', 'bigFill', 'bigFind', 'bigTrack', 'dashOpen', 'applyKit', 'fetchJobs', 'kitApplied', 'save', 'saveTracker', 'open', 'menuDark', 'menuLight', 'help', 'kpiApplied', 'kpiInterviews', 'kpiResponse', 'kpiDue', 'dbPipeline', 'dbFollow', 'dbMatches', 'dbAnswers', 'dbData', 'sendGmail', 'sendWa', 'fApply', 'fAlert', 'aiKeySave', 'tourNext', 'tourSkip', 'insGap', 'insPrep'];
     for (const l of ['en', 'ar']) for (const k of labels) assert.ok(STRINGS[l][k].trim().split(/\s+/).length <= 3, `${l}.${k}: ${STRINGS[l][k]}`);
-    for (const l of ['en', 'ar']) for (const k of ['ocTitle', 'ocSub', 'ocCvHint', 'results', 'cvParsed']) assert.ok(STRINGS[l][k].length <= 45, `${l}.${k}`);
+    // measured as the user reads them: rendered for each gender (m, f, neutral) and a two-digit count
+    const { t: tr, setGender } = await import(path.join(ext, 'js/i18n.js'));
+    for (const g of ['m', 'f', '']) { setGender(g); for (const l of ['en', 'ar']) for (const k of ['ocTitle', 'ocSub', 'ocCvHint', 'results', 'cvParsed']) assert.ok(tr(k, { n: 12 }, l).length <= 45, `${l}.${k}[${g}]: ${tr(k, { n: 12 }, l)}`); }
+    setGender('');
     // nothing on the main screens reads like a paragraph
     const long = Object.entries(STRINGS.en).filter(([k, v]) => v.length > 120 && !['stConfirmDelete', 'waLinkText', 'tour1B', 'tour3B'].includes(k)).map(([k]) => k);
     assert.deepEqual(long, []);
@@ -244,7 +247,7 @@ export async function runV2(test, assert, { ext, root }) {
   });
   await test('v2 dashboard: page loads only local module script + shared design system; no new permissions', () => {
     const html = fs.readFileSync(path.join(ext, 'dashboard.html'), 'utf8');
-    assert.deepEqual([...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]), ['js/dashboard.js']);
+    assert.deepEqual([...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]), ['js/dashboard.js', 'js/sprite.js']); // + the local icon sprite (v2.2.1)
     assert.ok(html.includes('css/app.css') && html.includes('css/dashboard.css'));
     const m = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
     assert.deepEqual([...m.permissions].sort(), ['activeTab', 'alarms', 'contextMenus', 'notifications', 'scripting', 'sidePanel', 'storage']);
@@ -253,7 +256,8 @@ export async function runV2(test, assert, { ext, root }) {
   });
   await test('v2 docs: README states local-first (data on device) and lists cloud sync as a future item', () => {
     const r = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-    assert.match(r, /stays on (your|this) device/i);
+    assert.match(r, /stays in your browser|stays on (your|this) device/i);
+    assert.match(r, /no server/i);
     assert.match(r, /cloud sync/i);
     assert.match(r, /Fursa/);
   });

@@ -1,4 +1,38 @@
-# Wazifati AI v2.2.0 – Test report
+# Wazifati AI v2.2.1 – Test report
+
+**Result: all green on the release artifact.** 3 consecutive full passes (passes 2–4 in `test-output/passes-v2.2.1.txt`) on the unzipped `wazifati-ai-2.2.1.zip`, 701/701 checks each; zip SHA-256 `13873b374edd44a64821ab7321f44e9898fd4641ba789942679c50e6f3af3d35` (1,175,845 bytes), identical across the three builds.
+
+**Per pass: unit + browser-fixture tests 240/240 · E2E v1.0 flows 66/66 · E2E v1.1 flows 48/48 · E2E v2.x flows 102/102 · E2E v2.2 flows 112/112 · E2E v2.2.1 flows 61/61 · click audit 72/72 (1,180 controls clicked across EN light, AR dark, AR light, EN dark; 0 dead; 0 panel closures; side panel reload median ~0.2 s) = 701 checks · 0 unexpected console errors from the extension.**
+
+## How to run
+```bash
+npm ci && npx playwright install chromium   # plus: npx playwright install-deps; apt fonts-noto-core for Arabic screenshots
+npm run test:unit        # unit + fixtures incl. unit-local (Mourjan/Telegram/Tanqeeb/Naukrigulf/Bayt parsers), unit-v221, unit-oss
+npm run test:e2e221      # tests/e2e-v221.mjs: local sources, Makkah strict + Nearby, warm-up tab, Bayt, switches, outreach, local time
+npm run test:audit       # tests/click-audit.mjs: every control in 4 language/theme combos + side panel load time
+sh tools/test-pass.sh N  # build zip → all suites on the unzipped zip → test-output/passes-v2.2.1.txt
+WAZIFATI_EXT=/tmp/wazifati-zip node tools/live-extension.mjs makkah [--nearby] [--bayt] --out test-output/x.json   # live, real network
+```
+
+## Found and fixed during 2.2.1 testing
+- **Slow side panel (click audit timeout).** About 320 external-file `<use href="icons/lucide.svg#…">` references made each panel load 1–2.5 s and slower on every reopen. Icons now reference an in-page sprite injected by `js/sprite.js`: 0.12–0.2 s flat. The click audit checks the median reload stays under 1 s (1,068 reloads per run, median ~200 ms, max ~530 ms); unit-oss checks no page references `lucide.svg#`.
+- **Gmail send race.** Pass 1 failed one check (700/701): "EN Gmail: email sent" ended with "Not sent" because script injection into the Gmail compose tab threw while the page was still redirecting. `gmailSend` now retries injection up to 3 times (as WhatsApp sending already did). Pass 1 is kept in the log as history; passes 2–4 ran on the fixed code.
+- A crashed earlier session left a pass running in the background, overlapping new runs; those results were discarded and the passes re-run strictly one after another.
+
+## Live check through the built extension (real network, 20 Dec 2026, `test-output/live-v221.json`)
+| | Makkah (Bayt on) | Jeddah |
+|---|---|---|
+| Shown | 75 (city 38, remote 37) | 154 (city 118, remote 36) |
+| By source | LinkedIn 34 · Telegram 31 · Mourjan 5 · Himalayas 2 · Tanqeeb 1 · Remote OK 1 · Remotive 1 | Mourjan 58 · Telegram 48 · LinkedIn 43 · Himalayas 2 · Remote OK 1 · Remotive 1 · Workable 1 |
+| Local sites fetched | Telegram 2,505 (9 channels) · Mourjan 190 · Tanqeeb 20 · Naukrigulf 0 · Bayt 0 (challenge → "Bayt needs one visit.") | Telegram 2,505 · Mourjan 842 · Tanqeeb 26 · Naukrigulf 0 |
+| Time | 72 s | 73 s |
+
+Warm-up tabs (Tanqeeb, Naukrigulf, Bayt) opened inactive and closed; the only window is the existing minimised web-search window. Console errors were third-party network responses only (LinkedIn 429, 403, HTTP/2 resets). Counts vary between runs because LinkedIn throttles and Telegram/Mourjan change through the day.
+
+## Screenshot review (v2.2.1, AR dark + EN light)
+Reviewed the fresh captures from the unzipped zip: results AR (`v22-ar-3-results.png`) and EN (`v22-en-3-results.png`), AR job page (`v22-ar-4-job.png`), EN settings (`v22-en-6-settings.png`), AR Makkah + Nearby with local sources (`v221-ar-2-makkah-nearby.png`). Icons render from the in-page sprite, chevrons/external-link flip in Arabic, digits are Latin, no clipping or overflow, local-site switches show with Bayt off by default. No changes needed.
+
+# Wazifati AI v2.2.0 – Test report (previous release, kept for reference)
 
 **Result: all green on the release artifact.** 3 consecutive full passes (passes 4–6 in `test-output/passes-v2.2.0.txt`) on the unzipped `wazifati-ai-2.2.0.zip`, 575/575 checks each; zip SHA-256 `de5b73c0f39a2442197e2440cb75e61cb01771635402669c6c14b7b6a622043c` (1,119,933 bytes), reproducible across every build.
 

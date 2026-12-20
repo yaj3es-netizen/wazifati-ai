@@ -42,9 +42,10 @@ export async function runV22(test, assert, { ext, root }) {
     const en = G.detectGender(parseCvText(fixture('cv-en.txt'), dict), fixture('cv-en.txt'));
     assert.equal(en.gender, 'f'); // SARA AL-QAHTANI
   });
-  await test('v2.2 gender: renderGendered + i18n t() pick the right form; masculine when unknown', () => {
+  await test('v2.2 gender: renderGendered + i18n t() pick the right form; neutral form when unknown (masculine only for a two-form token)', () => {
     assert.equal(G.renderGendered('أنت {g:مستعد|مستعدة}', 'f'), 'أنت مستعدة');
     assert.equal(G.renderGendered('أنت {g:مستعد|مستعدة}', ''), 'أنت مستعد');
+    assert.equal(G.renderGendered('{g:أنت مستعد|أنتِ مستعدة|يمكنك البدء}', ''), 'يمكنك البدء');
     I18N.setLang('ar'); I18N.setGender('f');
     assert.ok(I18N.t('ocNeedCv').startsWith('أضيفي'));
     I18N.setGender('m');
@@ -363,7 +364,7 @@ export async function runV22(test, assert, { ext, root }) {
     const storage = await import(path.join(ext, 'js/storage.js') + '?v22');
     Object.assign(mem, { schemaVersion: 2, locations: ['mecca', 'saudi', 'remote'], settings: { lang: 'ar', simpleMode: true }, profile: { name: 'عبدالسميع' } });
     await storage.migrateStorage();
-    assert.equal(mem.schemaVersion, 3); assert.equal(mem.search.cityId, 'makkah'); assert.equal(mem.search.days, 15); assert.equal(mem.search.nearby, false); assert.equal(mem.search.remote, true);
+    assert.equal(mem.schemaVersion, 4); assert.equal(mem.search.cityId, 'makkah'); assert.equal(mem.search.days, 15); assert.equal(mem.search.nearby, false); assert.equal(mem.search.remote, true);
     assert.ok(!('simpleMode' in mem.settings));
     delete globalThis.chrome;
   });

@@ -3,7 +3,7 @@
 // Fursa v1.x → Wazifati AI storage/alarm migration and Fursa backup restore, and zero unexpected console errors.
 // Job APIs use recorded responses by default (E2E_LIVE=1 for the real public APIs). Screenshots → store/screenshots/raw/v2-*.png
 import { chromium } from 'playwright';
-import { linkedinCards } from './lib.mjs';
+import { linkedinCards, routeLocal } from './lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,6 +47,7 @@ async function launch(label, { locale = 'en-US', lang = 'en-US', outage = null, 
   for (const pat of ['https://www.linkedin.com/**', 'https://*.indeed.com/**', 'https://www.bayt.com/**', 'https://www.gulftalent.com/**', 'https://www.naukrigulf.com/**', 'https://www.google.com/**', 'https://jadarat.sa/**', 'https://mail.google.com/**', 'https://wa.me/**']) {
     await ctx.route(pat, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>stub</body></html>' }));
   }
+  await routeLocal(ctx); // v2.2.1 local sources (Mourjan, Telegram, Tanqeeb): empty pages, never the internet
   const down = (r) => (outage && outage.on ? r.fulfill({ status: 503, body: '' }) || true : false);
   if (LIVE && outage) for (const host of ['https://boards-api.greenhouse.io/**', 'https://api.lever.co/**', 'https://api.smartrecruiters.com/**']) await ctx.route(host, (r) => { if (!down(r)) r.continue(); });
   if (!LIVE) {
@@ -56,7 +57,7 @@ async function launch(label, { locale = 'en-US', lang = 'en-US', outage = null, 
   }
   if (!LIVE) {
     // LinkedIn's public search: a Jeddah accountant role (the Arabic CV's city) and nothing elsewhere; down during the outage
-    await ctx.route('https://www.linkedin.com/jobs-guest/**', (r) => { if (down(r)) return; const u = new URL(r.request().url()); const loc = (u.searchParams.get('location') || '').toLowerCase();
+    await ctx.route('https://www.linkedin.com/jobs-guest/**', (r) => { if (down(r)) return; const u = new URL(r.request().url()); const loc = (u.searchParams.get('location') || { 102270457: 'mecca', 102141819: 'jeddah', 104028027: 'taif', 100955028: 'makkah province' }[u.searchParams.get('geoId')] || '').toLowerCase();
       const cards = u.pathname.includes('seeMoreJobPostings') && Number(u.searchParams.get('start') || 0) === 0 && /jeddah/.test(loc) ? linkedinCards([[4300000001, 'Accountant', 'Almarai', 'Jeddah, Makkah, Saudi Arabia', 2], [4300000002, 'محاسب', 'شركة جدة للتجارة', 'جدة، السعودية', 4]]) : '';
       r.fulfill({ status: 200, contentType: 'text/html', body: cards }); });
     // v2.2 sources this suite does not assert on: answered empty (or down during the outage) so no test talks to the internet
@@ -147,7 +148,7 @@ async function oneClick({ lang }) {
   const ms = Date.now() - t0;
   const stages = await P.$$eval('#wzProgress li', (l) => l.map((x) => x.dataset.state));
   check(`${L} one-click: parse → keywords → fetch → rank all done, results opened (${(ms / 1000).toFixed(1)} s)`, stages.every((x) => x === 'done') && (await P.isVisible('#jobsList')), stages.join(','));
-  const cards = await P.$$eval('#jobsList .card', (c) => c.map((x) => ({ t: x.querySelector('.title .t').textContent, m: x.querySelector('.meta').textContent, s: parseInt(x.querySelector('.score').textContent, 10) })));
+  const cards = await P.$$eval('#jobsList .card', (c) => c.map((x) => ({ t: x.querySelector('.title .t').textContent, m: x.querySelector('.meta')?.textContent || '', s: parseInt(x.querySelector('.score').textContent, 10) })));
   // v2.1: compact rows – no filled buttons in the list, quiet icon actions with labels, region-limited remote roles excluded
   const rowInfo = await P.$$eval('#jobsList .card', (c) => c.map((x) => ({ primary: x.querySelectorAll('button.primary').length, acts: [...x.querySelectorAll('.jrow-actions button')].map((b) => b.getAttribute('aria-label') || ''), h: x.getBoundingClientRect().height })));
   check(`${L} v2.1 results: compact rows (no filled buttons, ≤ 88 px tall with the source line, labelled icon actions)`, rowInfo.length >= 1 && rowInfo.every((r) => r.primary === 0 && r.h <= 88 && r.acts.length === 2 && r.acts.every((a) => a.length > 3)), JSON.stringify(rowInfo.slice(0, 3)));
@@ -428,7 +429,7 @@ async function migration() {
   const old = await launch('migrate-old', { ext: extDir, profileDir });
   const O = await openPanel(old.ctx, old.extId, 'panel-v1');
   // let the old install finish its own onInstalled work first (it stamps the schema), so it cannot race the seeded data
-  await O.waitForFunction(() => chrome.storage.local.get('schemaVersion').then((x) => x.schemaVersion === 3), null, { timeout: 10000 }).catch(() => {});
+  await O.waitForFunction(() => chrome.storage.local.get('schemaVersion').then((x) => x.schemaVersion === 4), null, { timeout: 10000 }).catch(() => {});
   await sleep(500);
   const future = new Date(Date.now() + 5 * 864e5).toISOString();
   // A Fursa v1.x profile: same keys, v1.0-style AI settings, legacy "fursa-*" alarms, no schemaVersion.
@@ -460,7 +461,7 @@ async function migration() {
   const alarms = await Q.evaluate(() => chrome.alarms.getAll().then((a) => a.map((x) => x.name)));
   const settings = await s2('settings');
   check('migration: Fursa v1.x data kept after updating in place (profile, tracker, answers, keywords)', (await s2('profile')).name === 'Omar Al-Harbi' && (await s2('tracker')).length === 1 && (await s2('answers')).length === 1 && (await s2('keywords')).length === 1, JSON.stringify(await s2('tracker')));
-  check('migration: schemaVersion 3 stamped + migratedFrom recorded', (await s2('schemaVersion')) === 3 && (await s2('migratedFrom'))?.from === '1.x');
+  check('migration: schemaVersion 4 stamped + migratedFrom recorded', (await s2('schemaVersion')) === 4 && (await s2('migratedFrom'))?.from === '1.x');
   check('migration: v1.0 AI settings become the Groq provider entry (key kept locally)', Array.isArray(settings.aiProviders) && settings.aiProviders[0]?.id === 'groq' && settings.aiProviders[0]?.apiKey === 'gsk_test_only_not_real', JSON.stringify(settings.aiProviders));
   check('migration: legacy fursa-* alarms replaced by wazifati-* (follow-up kept, daily nudge → wazifati-alerts)', !alarms.some((a) => a.startsWith('fursa-')) && alarms.includes('wazifati-follow-f1') && alarms.includes('wazifati-followup-check') && alarms.includes('wazifati-alerts'), alarms.join(','));
   check('migration: user lands on home (no first-run screen) with their name', (await Q.isVisible('#home')) && (await Q.textContent('#homeHello')).includes('Omar'));
@@ -474,7 +475,7 @@ async function migration() {
   await Q.setInputFiles('#wzRestore', bf);
   await Q.waitForSelector('#home:not([hidden])', { timeout: 10000 }).catch(() => {});
   await sleep(300);
-  check('migration: a Fursa backup file restores on the first-run screen (→ home, migrated)', (await Q.isVisible('#home')) && (await Q.textContent('#homeHello')).includes('Reem') && (await storeOf(Q)('schemaVersion')) === 3 && (await storeOf(Q)('tracker'))[0].title === 'HR Coordinator');
+  check('migration: a Fursa backup file restores on the first-run screen (→ home, migrated)', (await Q.isVisible('#home')) && (await Q.textContent('#homeHello')).includes('Reem') && (await storeOf(Q)('schemaVersion')) === 4 && (await storeOf(Q)('tracker'))[0].title === 'HR Coordinator');
   await ctx.close();
 }
 
