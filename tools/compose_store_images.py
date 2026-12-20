@@ -74,25 +74,25 @@ def top(name, h=860):
 
 # 1 – jobs in your city (EN light, AR dark)
 im = bg()
-caption(im, "Jobs in your city", "Company sites, LinkedIn, remote boards and hiring posts. Your CV stays on your device.", "وظائف في مدينتك")
+caption(im, "Jobs in your city", "Companies, LinkedIn, local sites. Your CV stays on your device.", "وظائف في مدينتك")
 row(im, [top("v22-en-1-first-run"), top("v22-en-3c-results-nearby"), top("v22-ar-3-results")])
 save(im, 1)
 
 # 2 – the job page: keyword match, interview prep
 im = bg()
-caption(im, "See how you match", "Skills you have, skills you are missing, and questions to prepare.", "تطابق المهارات")
+caption(im, "See how you match", "Skills, gaps and interview questions.", "تطابق المهارات")
 row(im, [top("v22-en-4-job"), top("v22-en-4b-prep"), top("v22-ar-4-job")])
 save(im, 2)
 
 # 3 – tracking
 im = bg()
-caption(im, "Track every application", "Pipeline, follow-ups and weekly progress.", "تابع طلباتك")
+caption(im, "Track every application", "Pipeline, follow-ups, weekly progress.", "تابع طلباتك")
 row(im, [top("v22-en-8-dashboard"), top("v22-ar-8-dashboard"), top("v22-en-6-settings")])
 save(im, 3)
 
 # 4 – sending with a confirm step
 im = bg()
-caption(im, "Send from your own Gmail or WhatsApp", "Your CV attached. Nothing goes out until you confirm.", "أرسل بعد التأكيد")
+caption(im, "Send from your own Gmail or WhatsApp", "CV attached. Sent only after you confirm.", "أرسل بعد التأكيد")
 row(im, [top("v22-en-7-messages"), top("v22-en-5-gmail-confirm"), top("v22-ar-5-gmail-confirm")])
 save(im, 4)
 

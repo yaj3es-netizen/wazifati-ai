@@ -242,7 +242,7 @@ async function main() {
   await card.locator('.tr-main').click();
   check('tracker row expands in place (follow-up, notes, actions)', await card.locator('.tr-body').isVisible());
   await P.screenshot({ path: path.join(root, 'store/screenshots/raw/v21-en-tracker.png') });
-  await card.locator('.tr-acts button', { hasText: /^Write$/ }).click();
+  await card.locator('.tr-acts button[aria-label^="Write:"]').click(); // v2.2.1: icon-only row action, named by aria-label
   check('Email from tracker opens Outreach with follow-up template', (await P.isVisible('#tab-outreach')) && (await P.inputValue('#orTemplate')) === 'followup' && (await P.inputValue('#orCompany')) === 'Example Co');
   check('template variables filled', (await P.inputValue('#orBody')).includes('Example Co') && (await P.inputValue('#orBody')).includes('Sara Al-Qahtani') && !(await P.inputValue('#orBody')).includes('{'));
   await P.selectOption('#orLang', 'ar');

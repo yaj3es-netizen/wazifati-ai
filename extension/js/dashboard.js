@@ -9,6 +9,7 @@ import { upsertAnswer, editAnswer, removeAnswer } from './answers.js';
 import { norm } from './keywords.js';
 import { displayLocation } from './places.js';
 import { $, h, s, download } from './dom.js';
+import { icon, ic, STATUS_ICON, sourceMark } from './icons.js';
 
 const ST_LABEL = { saved: 'stSaved', applied: 'stApplied', interview: 'stInterview', offer: 'stOffer', rejected: 'stRejected' };
 const st = { tracker: [], answers: [], profile: {}, jobsCache: null, settings: {} };
@@ -18,21 +19,9 @@ const fmtDate = (iso, opts = { day: 'numeric', month: 'short' }) => { if (!iso) 
 /** Date and time on the user's own clock (the browser's time zone), e.g. "19 Dec, 20:45". */
 const localZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch (_) { return undefined; } };
 const fmtLocalTime = (iso, loc = locale()) => { if (!iso) return ''; const d = new Date(iso); if (Number.isNaN(d.getTime())) return ''; try { return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: localZone() }).format(d); } catch (_) { return d.toLocaleString(); } };
-const SVGNS = 'http://www.w3.org/2000/svg';
-const ICONS = {
-  external: ['M14 4h6v6', 'M20 4 11 13', 'M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10'],
-  bookmark: ['M18 21l-6-4-6 4V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z'],
-  trash: ['M4 7h16', 'M10 11v6M14 11v6', 'M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7', 'M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7'],
-  bell: ['M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z', 'M10 20a2 2 0 0 0 4 0'],
-  chart: ['M4 20V10M10 20V4M16 20v-7M22 20H2'],
-  search: ['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z', 'm20 20-3.5-3.5'],
-  chat: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
-};
-/** Inline stroke icon (static path data only). */
-function icon(name, size = 16) {
-  return s('svg', { viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, ...(ICONS[name] || []).map((d) => s('path', { d })));
-}
-const empty = (ic, text, btn) => h('li', { class: 'empty' }, h('span', { class: 'e-icon' }, icon(ic, 20)), h('span', { text }), btn || null);
+/** Icon + short text (the icon is decorative; `label` is the hover title). */
+const mi = (name, text, label = '') => (text ? h('span', { class: 'mi', title: label || null }, icon(name, 13), h('span', { dir: 'auto', text: String(text) })) : null);
+const empty = (ic, text, btn) => h('li', { class: 'empty' }, h('span', { class: 'e-icon' }, icon(ic, 22)), h('span', { text }), btn || null);
 
 function status(sel, msg, kind = '') {
   const el = $(sel);
@@ -80,9 +69,9 @@ function scheduleFollowUp(job) {
 function renderKpis() {
   const k = kpis(st.tracker);
   // four numbers, one calm row (offers and this week's count live in the pipeline and the chart)
-  const items = [['kpiApplied', k.applied], ['kpiInterviews', k.interviews], ['kpiResponse', `${k.responseRate}%`], ['kpiDue', k.followUpsDue, k.followUpsDue ? 'warn' : '']];
-  $('#kpis').replaceChildren(...items.map(([key, v, tone]) => h('div', { class: `kpi${tone ? ' ' + tone : ''}`, dataset: { kpi: key } },
-    h('span', { class: 'kpi-l', text: t(key) }), h('span', { class: 'kpi-v', text: String(v) }))));
+  const items = [['kpiApplied', k.applied, '', ic('send')], ['kpiInterviews', k.interviews, '', ic('calendar-clock')], ['kpiResponse', `${k.responseRate}%`, '', ic('reply')], ['kpiDue', k.followUpsDue, k.followUpsDue ? 'warn' : '', ic('alarm-clock')]];
+  $('#kpis').replaceChildren(...items.map(([key, v, tone, name]) => h('div', { class: `kpi${tone ? ' ' + tone : ''}`, dataset: { kpi: key } },
+    h('span', { class: 'kpi-l' }, h('span', { class: 'kpi-ic' }, icon(name, 15)), h('span', { text: t(key) })), h('span', { class: 'kpi-v', text: String(v) }))));
   $('#welcome').hidden = !!(st.tracker.length || st.jobsCache?.ranked?.length);
 }
 
@@ -99,32 +88,32 @@ function renderPipeline() {
   const cols = pipeline(st.tracker);
   $('#pipeCount').textContent = t('dbTracked', { n: st.tracker.length });
   $('#pipeline').replaceChildren(...STATUSES.map((stt) => h('div', { class: `col st-${stt}`, dataset: { status: stt } },
-    h('div', { class: 'col-head' }, h('span', { class: 'dot', 'aria-hidden': 'true' }), h('strong', { text: t(ST_LABEL[stt]) }), h('span', { class: 'count', text: String(cols[stt].length) })),
+    h('div', { class: 'col-head' }, h('span', { class: `st-ic st-${stt}` }, icon(STATUS_ICON[stt], 14)), h('strong', { text: t(ST_LABEL[stt]) }), h('span', { class: 'count', text: String(cols[stt].length) })),
     cols[stt].length
       ? h('ul', {}, ...cols[stt].slice(0, 30).map((j) => h('li', { class: 'pcard' },
         h('div', { class: 'pt', dir: 'auto', text: jobTitle(j) }),
-        h('div', { class: 'pm', dir: 'auto', text: [j.company, j.appliedAt ? t('trAppliedOn', { d: fmtDate(j.appliedAt) }) : t('trSavedOn', { d: fmtDate(j.savedAt) })].filter(Boolean).join(' · ') }),
-        h('div', { class: 'pa' }, statusSelect(j), j.url ? h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')}: ${jobTitle(j)}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 15)) : null))))
+        h('div', { class: 'pm' }, mi(ic('building-2'), j.company, t('company')), j.appliedAt ? mi(ic('send'), fmtDate(j.appliedAt), t('stApplied')) : mi(ic('bookmark'), fmtDate(j.savedAt), t('stSaved'))),
+        h('div', { class: 'pa' }, statusSelect(j), j.url ? h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')}: ${jobTitle(j)}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external-link', 16)) : null))))
       : null)));
 }
 
 // ---------------- Follow-ups ----------------
 function followRow(j, isDue) {
   return h('li', { class: `frow${isDue ? ' due' : ''}` },
-    h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: jobTitle(j) }), h('span', { dir: 'auto', text: [j.company, t('dbFollowOn', { d: fmtDate(j.followUpAt, { weekday: 'short', day: 'numeric', month: 'short' }) })].filter(Boolean).join(' · ') })),
+    h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: jobTitle(j) }), h('span', { class: 'fmeta' }, mi(ic('building-2'), j.company, t('company')), mi(ic('alarm-clock'), t('dbFollowOn', { d: fmtDate(j.followUpAt, { weekday: 'short', day: 'numeric', month: 'short' }) }), t('trFollow')))),
     h('div', { class: 'fact' },
-      h('button', { type: 'button', class: `write-btn small${isDue ? '' : ' ghost'}`, text: t('dbWriteFollow'), onclick: async () => {
+      h('button', { type: 'button', class: `write-btn small${isDue ? '' : ' ghost'}`, onclick: async () => {
         // the message is written and sent from the side panel's Messages page (confirm step, Gmail or WhatsApp)
         await save({ outreachRequest: { jobId: j.id, template: 'followup', at: Date.now() } });
         openPanel();
-      } }),
-      h('button', { type: 'button', class: 'ghost small', text: t('dbSnooze'), onclick: async () => {
+      } }, icon('mail', 14), t('dbWriteFollow')),
+      h('button', { type: 'button', class: 'ghost small', onclick: async () => {
         const when = new Date(Math.max(Date.now(), new Date(j.followUpAt).getTime()) + 3 * 864e5).toISOString();
         const list = updateJob(st.tracker, j.id, { followUpAt: when, notifiedAt: '', followUpDone: false });
         scheduleFollowUp({ ...j, followUpAt: when });
         await saveTracker(list, t('trReminderSet', { d: fmtDate(when) }));
-      } }),
-      isDue ? h('button', { type: 'button', class: 'ghost small', text: t('dbDone'), onclick: async () => saveTracker(updateJob(st.tracker, j.id, { followUpDone: true }), t('dbFollowDone')) }) : null));
+      } }, icon('alarm-clock-plus', 14), t('dbSnooze')),
+      isDue ? h('button', { type: 'button', class: 'ghost small', onclick: async () => saveTracker(updateJob(st.tracker, j.id, { followUpDone: true }), t('dbFollowDone')) }, icon('check', 14), t('dbDone')) : null));
 }
 
 function renderFollowUps() {
@@ -132,7 +121,7 @@ function renderFollowUps() {
   $('#dueCount').textContent = t('dbDueN', { n: due.length });
   $('#dueCount').classList.toggle('warn', due.length > 0);
   $('#dueCount').hidden = !due.length;
-  if (!due.length && !upcoming.length) { $('#followups').replaceChildren(h('ul', { class: 'db-list' }, empty('bell', t('dbFollowEmpty')))); return; }
+  if (!due.length && !upcoming.length) { $('#followups').replaceChildren(h('ul', { class: 'db-list' }, empty(ic('bell-off'), t('dbFollowEmpty')))); return; }
   $('#followups').replaceChildren(...[
     due.length ? h('h3', { text: t('dbDue') }) : null, due.length ? h('ul', { class: 'flist' }, ...due.map((j) => followRow(j, true))) : null,
     upcoming.length ? h('h3', { text: t('dbUpcoming') }) : null, upcoming.length ? h('ul', { class: 'flist' }, ...upcoming.map((j) => followRow(j, false))) : null].filter(Boolean));
@@ -143,7 +132,7 @@ function renderWeekly() {
   const weeks = weeklyApplications(st.tracker, { weeks: 8, weekStart: 0 });
   const total = weeks.reduce((a, w) => a + w.count, 0);
   $('#weeklyTotal').textContent = t('dbWeeklyTotal', { n: total });
-  if (!total) { $('#weekly').replaceChildren(h('ul', { class: 'db-list' }, empty('chart', t('dbWeeklyEmpty')))); return; }
+  if (!total) { $('#weekly').replaceChildren(h('ul', { class: 'db-list' }, empty(ic('chart-column'), t('dbWeeklyEmpty')))); return; }
   const W = 560, H = 180, pad = 20, bw = (W - pad * 2) / weeks.length, max = Math.max(...weeks.map((w) => w.count), 1);
   const rtl = getLang() === 'ar';
   const bars = weeks.map((w, i) => {
@@ -165,21 +154,21 @@ function renderMatches() {
   const list = topMatches(ranked, st.tracker, 8, normalizeUrl);
   $('#matchesAt').textContent = st.jobsCache?.at && list.length ? t('dbMatchesAt', { d: fmtLocalTime(st.jobsCache.at) }) : '';
   if (!list.length) {
-    $('#matches').replaceChildren(empty('search', ranked.length ? t('dbMatchesAllSaved') : t('dbMatchesEmpty'), h('button', { type: 'button', class: 'small', text: t('dbOpenPanel'), onclick: openPanel })));
+    $('#matches').replaceChildren(empty(ic('search'), ranked.length ? t('dbMatchesAllSaved') : t('dbMatchesEmpty'), h('button', { type: 'button', class: 'small', text: t('dbOpenPanel'), onclick: openPanel })));
     return;
   }
   $('#matches').replaceChildren(...list.map((j) => {
     const sc = j.match?.score ?? 0;
     return h('li', { class: 'mrow' },
       h('span', { class: `score${sc >= 60 ? '' : sc >= 40 ? ' mid' : ' low'}`, text: `${sc}%` }),
-      h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: jobTitle(j) }), h('span', { dir: 'auto', text: [j.company, displayLocation(j.location, getLang())].filter(Boolean).join(' · ') })),
+      h('div', { class: 'fmain' }, h('strong', { dir: 'auto', text: jobTitle(j) }), h('span', { class: 'fmeta' }, j.source ? sourceMark(j.source, j.source) : null, mi(ic('building-2'), j.company, t('company')), mi(ic('map-pin'), displayLocation(j.location, getLang()), t('place')))),
       h('div', { class: 'fact' },
         h('button', { type: 'button', class: 'icon sm save-btn', 'aria-label': `${t('saveTracker')}: ${jobTitle(j)}`, title: t('saveTracker'), onclick: async () => {
           const r = addJob(st.tracker, j);
           if (!r.added) { toast(t('trDuplicate')); return; }
           await saveTracker(r.list, t('trAdded'));
         } }, icon('bookmark', 16)),
-        h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')}: ${jobTitle(j)}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external', 16))));
+        h('button', { type: 'button', class: 'icon sm', 'aria-label': `${t('open')}: ${jobTitle(j)}`, title: t('open'), onclick: () => openTab(j.url) }, icon('external-link', 16))));
   }));
 }
 
@@ -188,15 +177,15 @@ function renderAnswers() {
   const q = norm($('#ansSearch').value || '');
   const items = st.answers.filter((x) => !q || norm(`${x.q} ${x.a}`).includes(q));
   $('#ansCount').textContent = String(st.answers.length);
-  if (!st.answers.length) { $('#answers').replaceChildren(empty('chat', t('ansEmpty'))); return; }
-  if (!items.length) { $('#answers').replaceChildren(empty('search', t('dbNoAnsMatch'))); return; }
+  if (!st.answers.length) { $('#answers').replaceChildren(empty(ic('message-square-text'), t('ansEmpty'))); return; }
+  if (!items.length) { $('#answers').replaceChildren(empty(ic('search-x'), t('dbNoAnsMatch'))); return; }
   $('#answers').replaceChildren(...items.map((x) => {
     const ta = h('textarea', { rows: '2', dir: 'auto', 'aria-label': x.q, onchange: async (e) => { st.answers = editAnswer(st.answers, x.id, { a: e.target.value }); await save({ answers: st.answers }); toast(t('ansUpdated')); } });
     ta.value = x.a;
     return h('li', { class: 'arow' },
       h('div', { class: 'row between' }, h('strong', { class: 'q', dir: 'auto', text: x.q }),
         h('span', { class: 'row' }, x.uses ? h('span', { class: 'subtle', text: t('ansUses', { n: x.uses }) }) : null,
-          h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('ansDelete')}: ${x.q}`, title: t('ansDelete'), onclick: async () => { st.answers = removeAnswer(st.answers, x.id); await save({ answers: st.answers }); renderAnswers(); toast(t('dbAnsDeleted')); } }, icon('trash', 15)))),
+          h('button', { type: 'button', class: 'icon sm danger', 'aria-label': `${t('ansDelete')}: ${x.q}`, title: t('ansDelete'), onclick: async () => { st.answers = removeAnswer(st.answers, x.id); await save({ answers: st.answers }); renderAnswers(); toast(t('dbAnsDeleted')); } }, icon('trash-2', 15)))),
       ta);
   }));
 }

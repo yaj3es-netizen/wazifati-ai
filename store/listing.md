@@ -16,14 +16,14 @@ Wazifati AI (وظيفتي, "my job") is a free, Arabic-first job assistant for j
 
 JOBS IN YOUR CITY
 • Add your CV (PDF, Word or text), pick your city and press "Find jobs".
-• Wazifati AI reads the CV on your device, picks job titles in Arabic and English, and searches company career sites, public LinkedIn job listings, remote job boards, and Google for hiring posts on LinkedIn and X. You see your city only, unless you turn on nearby cities (for Makkah: Jeddah and Taif). Remote jobs appear only when they are open to Saudi Arabia or the GCC.
+• Wazifati AI reads the CV on your device, picks job titles in Arabic and English, and searches company career sites, public LinkedIn job listings, remote job boards, Google for hiring posts on LinkedIn and X, and for Makkah, Jeddah and Taif local sites (Mourjan, public Telegram job channels, Tanqeeb, Naukrigulf, and Bayt if you turn it on). You see your city only, unless you turn on nearby cities (for Makkah: Jeddah and Taif). Remote jobs appear only when they are open to Saudi Arabia or the GCC.
 • Filters for date, level and words to hide. "Alert me" checks a search every 6, 12 or 24 hours and notifies you about new jobs.
 • Each job shows the skills from your CV it asks for, the ones you are missing, and interview questions to practise.
 • No CV file? Enter your name and pick job types instead.
 
 APPLY AND FOLLOW UP
-• "Fill this page" (or Alt+Shift+F) fills employer application forms (Greenhouse, Lever, Workday, SmartRecruiters and others), Google Forms and Microsoft Forms in English or Arabic, and highlights every field it filled. "Fill each step" keeps filling multi-page forms. You check the form and submit it yourself.
-• "Prepare application": a cover letter, answers to common screening questions built from your profile, a follow-up email draft and a 5-day reminder.
+• "Fill page" (or Alt+Shift+F) fills employer application forms (Greenhouse, Lever, Workday, SmartRecruiters and others), Google Forms and Microsoft Forms in English or Arabic, and highlights every field it filled. "Fill each step" keeps filling multi-page forms. You check the form and submit it yourself.
+• "Apply kit": a cover letter, answers to common screening questions built from your profile, a follow-up email draft and a 5-day reminder.
 • Saved answers: answer a question once and reuse it on similar questions in Arabic or English.
 • Messages in Arabic and English. After you confirm, Wazifati AI sends them through your own Gmail, with your CV attached if you choose, or through WhatsApp Web.
 • Dashboard: applications, interviews and response rate, your pipeline, follow-ups due, applications per week, top matches, saved answers, export and import. Arabic and English, light and dark.
@@ -41,13 +41,13 @@ Fursa users can restore their Fursa backup on the first screen. Wazifati AI is a
 
 وظائف في مدينتك
 • إضافة السيرة الذاتية (PDF أو Word أو نص) واختيار المدينة، ثم «البحث عن وظائف».
-• تقرأ وظيفتي السيرة على جهازك، وتختار مسميات بالعربية والإنجليزية، وتبحث في مواقع الشركات ووظائف LinkedIn العامة ومواقع العمل عن بعد، وفي Google عن منشورات التوظيف في LinkedIn وX. تظهر وظائف مدينتك فقط، إلا عند تفعيل المدن القريبة (لمكة المكرمة: جدة والطائف).
+• تقرأ وظيفتي السيرة على جهازك، وتختار مسميات بالعربية والإنجليزية، وتبحث في مواقع الشركات ووظائف LinkedIn العامة ومواقع العمل عن بعد، وفي Google عن منشورات التوظيف في LinkedIn وX، ولمكة وجدة والطائف في مواقع محلية (مرجان وقنوات التوظيف العامة في تيليجرام وتنقيب ونوكري جلف، وبيت عند تفعيله). تظهر وظائف مدينتك فقط، إلا عند تفعيل المدن القريبة (لمكة المكرمة: جدة والطائف).
 • تصفية حسب التاريخ والمستوى والكلمات المستبعدة، وزر «تنبيهي» يتحقق من البحث كل 6 أو 12 أو 24 ساعة ويُشعرك بالوظائف الجديدة.
 • لكل وظيفة: المهارات المطلوبة الموجودة في سيرتك والناقصة منها، وأسئلة للتدرّب على المقابلة.
 • لا يوجد ملف سيرة؟ يكفي الاسم واختيار أنواع الوظائف.
 
 التقديم والمتابعة
-• «تعبئة هذه الصفحة» (أو Alt+Shift+F) لنماذج التقديم في مواقع الشركات ونماذج Google وMicrosoft، بالعربية أو الإنجليزية، مع تمييز كل حقل عُبّئ. و«تعبئة كل خطوة» للنماذج متعددة الصفحات. المراجعة والإرسال يبقيان لك.
+• «تعبئة الصفحة» (أو Alt+Shift+F) لنماذج التقديم في مواقع الشركات ونماذج Google وMicrosoft، بالعربية أو الإنجليزية، مع تمييز كل حقل عُبّئ. و«تعبئة كل خطوة» للنماذج متعددة الصفحات. المراجعة والإرسال يبقيان لك.
 • «تجهيز الطلب»: خطاب تقديم، وإجابات للأسئلة الشائعة مبنية على ملفك، ومسودة بريد متابعة، وتذكير بعد 5 أيام.
 • الإجابات المحفوظة: إجابة واحدة تُستخدم في الأسئلة المشابهة بالعربية أو الإنجليزية.
 • رسائل بالعربية والإنجليزية، ترسلها وظيفتي بعد التأكيد عبر حسابك في Gmail مع إرفاق السيرة عند اختيار ذلك، أو عبر واتساب ويب.
@@ -80,6 +80,6 @@ Certifications to tick: data is not sold to third parties; not used or transferr
 No login or account is needed. To test:
 1) Click the toolbar icon to open the side panel. The first screen asks for a CV and a city: add any CV (PDF, DOCX or TXT), pick a city (the CV's city is picked automatically when it has one) and press "Find jobs". The CV is read locally, public job sources are queried and ranked results open. "No CV?" and "Skip" also work.
 2) The menu at the top (or "Dashboard" on Home) opens dashboard.html: pipeline, follow-ups, weekly chart, top matches, saved answers, export and import.
-3) Autofill: open any Greenhouse job application, for example a job at https://job-boards.eu.greenhouse.io/tamara, click "Apply", then press "Fill this page". Fields are filled and highlighted; nothing is submitted.
-4) The bottom bar has Home, Jobs (with Keywords), Tracker (with Messages), Profile (with Answers) and Settings. Opening a job shows "Prepare application". "Send with Gmail" and "Send on WhatsApp" show a confirm sheet with the recipient and the message; the message is sent only after "Send" is pressed there.
+3) Autofill: open any Greenhouse job application, for example a job at https://job-boards.eu.greenhouse.io/tamara, click "Apply", then press "Fill page". Fields are filled and highlighted; nothing is submitted.
+4) The bottom bar has Home, Jobs (with Keywords), Tracker (with Messages), Profile (with Answers) and Settings. Opening a job shows "Apply kit". The "Gmail" and "WhatsApp" send buttons (envelope and chat icons) show a confirm sheet with the recipient and the message; the message is sent only after "Send" is pressed there.
 The optional AI feature needs the reviewer's own API key (or Chrome's on-device AI) and is not required for any core function.

@@ -100,7 +100,7 @@ export async function runCopy(test, assert, { ext, root }) {
     assert.equal(en('kitSaved', { d: 1 }), 'Saved. We’ll remind you to follow up in 1 day.');
     assert.equal(en('ansUses', { n: 1 }), 'Used once'); assert.equal(ar('ansUses', { n: 2 }), 'استُخدمت مرتين');
     assert.equal(en('toastStep', { n: 1 }), '1 new field filled. Check it before you continue.');
-    assert.equal(ar('daysAgo', { n: 2 }), 'قبل يومين'); assert.equal(ar('daysAgo', { n: 4 }), 'قبل 4 أيام'); assert.equal(ar('daysAgo', { n: 15 }), 'قبل 15 يومًا');
+    assert.equal(ar('daysAgo', { n: 2 }), 'يومان'); assert.equal(ar('daysAgo', { n: 4 }), '4 أيام'); assert.equal(ar('daysAgo', { n: 15 }), '15 يومًا'); // v2.2.1: compact age next to a clock icon
     // background passes toasts without the count; the token survives for the page to render
     assert.ok(/\{#n\|/.test(I18N.t('toastFilled', {}, 'ar')));
     const af = read(ext, 'content/autofill.js');
@@ -247,12 +247,12 @@ export async function runCopy(test, assert, { ext, root }) {
       assert.ok(!/never sends emails|only opens a draft|only opens a compose|No data is sent to any server|once a day|one daily check|daily nudge|Auto-fill each step|Find my jobs|Open in Gmail/i.test(s), `${name}: outdated claim`);
       assert.ok(/6, 12 or 24 hours|6 أو 12 أو 24 ساعة/.test(s), `${name}: alert interval`);
     }
-    for (const re of [/Gmail/, /WhatsApp Web/, /LinkedIn/, /https:\/\/\*\/\*/, /CV file/, /4 MB/, /Google/, /Fill each step/, /Fill this page/]) assert.ok(re.test(priv), `privacy ${re}`);
+    for (const re of [/Gmail/, /WhatsApp Web/, /LinkedIn/, /https:\/\/\*\/\*/, /CV file/, /4 MB/, /Google/, /Fill each step/, /Fill page/]) assert.ok(re.test(priv), `privacy ${re}`);
     assert.ok(/واتساب ويب/.test(priv) && /تعبئة كل خطوة/.test(priv));
     for (const re of [/https:\/\/\*\/\*/, /Gmail or WhatsApp Web/, /LinkedIn/, /http:\/\/\*\/\*/]) assert.ok(re.test(perms), `permissions ${re}`);
     assert.ok(!/optional host: `https:\/\/\*\.greenhouse|boards-api\.greenhouse\.io\/\*`/i.test(perms), 'no host permissions the manifest does not have');
     const arListing = listing.slice(listing.indexOf('## Detailed description (AR)'), listing.indexOf('## Assets'));
     assert.ok(!/(^|\s)(أضف|اختر|فعّلت|أجب|عبّئ|قدّم|اضغط)(\s|$)/m.test(arListing), 'AR listing: no masculine imperatives');
-    assert.ok(/"Find jobs"/.test(listing) && /"Prepare application"/.test(listing) && /"Send with Gmail"/.test(listing));
+    assert.ok(/"Find jobs"/.test(listing) && /"Apply kit"/.test(listing) && /"Gmail" and "WhatsApp" send buttons/.test(listing));
   });
 }

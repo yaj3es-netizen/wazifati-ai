@@ -389,7 +389,7 @@ await test('node --check passes for every JS/MJS file', () => {
 });
 await test('vendored libraries pinned with licenses', () => {
   const v = JSON.parse(fs.readFileSync(path.join(ext, 'lib/VERSIONS.json'), 'utf8'));
-  assert.equal(v['pdfjs-dist'], '4.10.38'); assert.equal(v.mammoth, '1.8.0');
+  assert.equal(v['pdfjs-dist'], '6.5.438'); assert.equal(v.mammoth, '1.13.1');
   for (const f of [`pdfjs-dist-${v['pdfjs-dist']}-LICENSE.txt`, `mammoth-${v.mammoth}-LICENSE.txt`]) { assert.ok(fs.existsSync(path.join(root, 'licenses', f))); assert.ok(fs.existsSync(path.join(ext, 'licenses', f))); }
 });
 
@@ -423,6 +423,8 @@ await test('vendored libraries pinned with licenses', () => {
   await runLocal(test, assert);
   const { runV221 } = await import('./unit-v221.mjs');
   await runV221(test, assert, { ext, root });
+  const { runOss } = await import('./unit-oss.mjs');
+  await runOss(test, assert, { ext, root });
 }
 
 // ---------------- Autofill (browser-backed, but runs standalone without the extension) ----------------

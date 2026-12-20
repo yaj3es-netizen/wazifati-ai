@@ -122,7 +122,7 @@ async function main() {
   check('“البحث عن وظائف”: matching jobs listed', sj.length >= 1 && sj.includes('Accountant'), sj.join(' | '));
   await shot('ar-simple-jobs');
   await P.click('.tabs [data-tab="home"]');
-  check('home: actions in Arabic (fill = primary; jobs, applications, dashboard rows)', (await P.textContent('#bigFind')).includes('وظائف لك') && (await P.textContent('#bigFill')).includes('تعبئة هذه الصفحة') && (await P.textContent('#bigTrack')).includes('طلباتي') && (await P.$eval('#bigFill', (b) => b.classList.contains('primary'))));
+  check('home: actions in Arabic (fill = primary; jobs, applications, dashboard rows)', (await P.textContent('#bigFind')).includes('وظائف لك') && (await P.textContent('#bigFill')).includes('تعبئة الصفحة') /* v2.2.1 short label */ && (await P.textContent('#bigTrack')).includes('طلباتي') && (await P.$eval('#bigFill', (b) => b.classList.contains('primary'))));
   check('home: greeting uses first name', (await P.textContent('#homeHello')).includes('محمد'));
   await shot('ar-simple-home');
 

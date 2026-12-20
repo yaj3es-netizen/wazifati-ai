@@ -213,7 +213,7 @@ export async function runV221(test, assert, { ext, root }) {
 
   await test('v2.2.1 UI: hiring-post rows have no empty company line; dashboard time uses the browser time zone', () => {
     const sp = fs.readFileSync(path.join(ext, 'js/sidepanel.js'), 'utf8');
-    assert.match(sp, /function rowMeta\(j, lang\)[\s\S]{0,400}return text \? h\('span', \{ class: 'meta'/);
+    assert.match(sp, /function rowMeta\(j, lang\)[\s\S]{0,600}return parts\.length \? h\('span', \{ class: 'meta' \}, \.\.\.parts\) : null;/); // v2.2.1 icon UI: company + place as icon items
     assert.ok(!/h\('span', \{ class: 'meta', dir: 'auto', text: \[j\.company/.test(sp), 'no unconditional meta span');
     const db = fs.readFileSync(path.join(ext, 'js/dashboard.js'), 'utf8');
     assert.match(db, /resolvedOptions\(\)\.timeZone/); assert.match(db, /dbMatchesAt', \{ d: fmtLocalTime\(/);
