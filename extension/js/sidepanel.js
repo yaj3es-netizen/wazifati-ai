@@ -747,7 +747,7 @@ async function saveJobToTracker(job, btn) {
   if (!r.added) { toast(t('trDuplicate')); if (btn) btn.setAttribute('aria-pressed', 'true'); return; }
   state.tracker = r.list;
   await save({ tracker: state.tracker });
-  if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.title = t('savedTracker'); btn.querySelector('use')?.setAttribute('href', `icons/lucide.svg#i-${ic('bookmark-check')}`); }
+  if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.title = t('savedTracker'); btn.querySelector('use')?.setAttribute('href', `#i-${ic('bookmark-check')}`); }
   toast(dup ? t('dupSaved', { d: fmtDate(dup.appliedAt || dup.savedAt) }) : t('trAdded'));
   renderHome();
   renderOutreachJobs();
@@ -1248,7 +1248,7 @@ function renderJobView() {
   const tracked = isTracked(state.tracker, j.url);
   $('#jvSave').setAttribute('aria-pressed', String(tracked));
   $('#jvSaveLabel').textContent = tracked ? t('savedTracker') : t('saveTracker');
-  $('#jvSave use')?.setAttribute('href', `icons/lucide.svg#i-${tracked ? ic('bookmark-check') : ic('bookmark')}`);
+  $('#jvSave use')?.setAttribute('href', `#i-${tracked ? ic('bookmark-check') : ic('bookmark')}`);
   const contact = j.contact && (j.contact.phones?.length || j.contact.emails?.length);
   $('#jvContact').hidden = !contact;
   $('#jvApply').hidden = !applyLinkOf(j);

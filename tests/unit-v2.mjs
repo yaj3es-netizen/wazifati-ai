@@ -247,7 +247,7 @@ export async function runV2(test, assert, { ext, root }) {
   });
   await test('v2 dashboard: page loads only local module script + shared design system; no new permissions', () => {
     const html = fs.readFileSync(path.join(ext, 'dashboard.html'), 'utf8');
-    assert.deepEqual([...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]), ['js/dashboard.js']);
+    assert.deepEqual([...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]), ['js/dashboard.js', 'js/sprite.js']); // + the local icon sprite (v2.2.1)
     assert.ok(html.includes('css/app.css') && html.includes('css/dashboard.css'));
     const m = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
     assert.deepEqual([...m.permissions].sort(), ['activeTab', 'alarms', 'contextMenus', 'notifications', 'scripting', 'sidePanel', 'storage']);

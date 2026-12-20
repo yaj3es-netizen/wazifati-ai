@@ -8,7 +8,7 @@ Rule for adoption: **stable release, permissive licence, runs locally** (no CDN,
 | mammoth.js | 1.8.0 | 1.13.1 (2026-12-05) | BSD-2-Clause | **Upgraded** to 1.13.1 |
 | IBM Plex Sans Arabic | 1.101 | 1.101 (= `@ibm/plex-sans-arabic` 1.1.0) | OFL-1.1 | **Kept**, already the latest |
 | Playwright (tests only) | 1.66.0 | 1.66.1 (2026-12-18) | Apache-2.0 | **Upgraded** (dev dependency, not shipped) |
-| Lucide icons (`lucide-static`) | none (hand-drawn SVGs) | 1.94.0 (2026-12-17) | ISC | **Adopted**: local sprite with the 94 icons in use |
+| Lucide icons (`lucide-static`) | none (hand-drawn SVGs) | 1.94.0 (2026-12-17) | ISC | **Adopted**: local sprite with the 97 icons in use |
 | Fuse.js | none | 7.5.0 | Apache-2.0 | **Not adopted**: worse than the current matcher on our test set |
 | DOMPurify | none | 3.5.2 | MPL-2.0 or Apache-2.0 | **Not adopted**: the extension never puts job-page HTML into the DOM |
 | Tesseract.js | none | 7.0.0 | Apache-2.0 | **Evaluated only**: about 4.7 to 7.6 MB, over the 3 MB limit |
@@ -32,7 +32,7 @@ The bundled WOFF2 files are version 1.101, which matches the latest upstream rel
 
 ## Lucide 1.94.0 (adopted)
 
-- `tools/make-icons.mjs` scans the extension for the icons it actually uses: `icon('…')` and `ic('…')` in JS, and `#i-…` sprite references in HTML and CSS. It writes `extension/icons/lucide.svg` with only those icons (94 icons, about 20 KB) and copies the ISC licence to `licenses/` and `extension/licenses/`. There is no CDN and no font, and the SVG paths are unchanged.
+- `tools/make-icons.mjs` scans the extension for the icons it actually uses: `icon('…')` and `ic('…')` in JS, and `#i-…` sprite references in HTML and CSS. It writes `extension/icons/lucide.svg` with only those icons (97 icons, about 21 KB) and copies the ISC licence to `licenses/` and `extension/licenses/`. There is no CDN and no font, and the SVG paths are unchanged.
 - `js/icons.js` provides `icon()`, the `STATUS_ICON` map and `sourceMark()`. A job source gets a small badge with its initial on a colour (for example "in" on LinkedIn blue). No site logos are copied. Unbranded sources (web search, hiring posts) get a Lucide icon.
 - The tests check three things. The sprite must hold exactly the icons in use, with none missing and none unused. No hand-drawn inline SVG may be left. Every icon-only button must have a localised `aria-label` and `title`, a 32 px target, and RTL flipping for chevrons, external-link and send.
 

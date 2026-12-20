@@ -1,8 +1,9 @@
-// Wazifati AI – Lucide icons (ISC, https://lucide.dev) from the local sprite icons/lucide.svg. The sprite holds only the
+// Wazifati AI – Lucide icons (ISC, https://lucide.dev) from the local sprite icons/lucide.svg, which js/sprite.js (generated
+// from it) puts into each page; references are same-document ("#i-" + name), never to the external file. The sprite holds only the
 // icons in use (tools/make-icons.mjs finds icon() and ic() calls with a literal name, and sprite references), so any name used in JS is written
 // through icon() or ic(). Icons are decorative (aria-hidden); the control around them carries the label.
 const NS = 'http://www.w3.org/2000/svg';
-export const SPRITE = 'icons/lucide.svg';
+export const SPRITE = '';
 /** Marks a string as an icon name for the sprite builder. */
 export const ic = (name) => name;
 /** Directional icons: mirrored in right-to-left layouts (css: [dir=rtl] .flip). */

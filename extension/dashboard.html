@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="css/dashboard.css">
   <script type="module" src="js/dashboard.js"></script>
 </head>
-<body class="dashboard">
+<body class="dashboard"><script src="js/sprite.js"></script>
   <header class="db-top">
     <div class="db-bar">
       <img class="logo" src="icons/icon48.png" alt="" width="24" height="24">
@@ -17,14 +17,14 @@
       <span class="db-crumb" aria-hidden="true">/</span>
       <span class="db-title" data-i18n="dbTitle"></span>
       <span class="spacer"></span>
-      <button id="openPanel" class="small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="icons/lucide.svg#i-panel-right"/></svg><span data-i18n="dbOpenPanel"></span></button>
+      <button id="openPanel" class="small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-panel-right"/></svg><span data-i18n="dbOpenPanel"></span></button>
       <div class="menu-wrap">
-        <button id="menuBtn" class="icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" data-i18n-aria="menu" data-i18n-title="menu"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="icons/lucide.svg#i-ellipsis"/></svg></button>
+        <button id="menuBtn" class="icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" data-i18n-aria="menu" data-i18n-title="menu"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
         <div id="menu" class="menu" role="menu" hidden>
-          <button id="langToggle" type="button" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="icons/lucide.svg#i-languages"/></svg><span data-i18n="langToggle"></span></button>
-          <button id="themeToggle" type="button" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="icons/lucide.svg#i-moon"/></svg><span id="themeLabel"></span></button>
+          <button id="langToggle" type="button" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-languages"/></svg><span data-i18n="langToggle"></span></button>
+          <button id="themeToggle" type="button" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-moon"/></svg><span id="themeLabel"></span></button>
           <hr>
-          <a href="help.html" target="_blank" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="icons/lucide.svg#i-circle-help"/></svg><span data-i18n="help"></span></a>
+          <a href="help.html" target="_blank" role="menuitem"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-circle-help"/></svg><span data-i18n="help"></span></a>
         </div>
       </div>
     </div>
@@ -32,25 +32,25 @@
 
   <main class="db">
     <section id="welcome" class="db-welcome" hidden>
-      <span class="e-icon"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="icons/lucide.svg#i-layout-dashboard"/></svg></span>
+      <span class="e-icon"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-layout-dashboard"/></svg></span>
       <h1 data-i18n="dbWelcomeTitle"></h1>
-      <button id="welcomeOpen" class="primary" type="button"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="icons/lucide.svg#i-panel-right"/></svg><span data-i18n="dbOpenPanel"></span></button>
+      <button id="welcomeOpen" class="primary" type="button"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-panel-right"/></svg><span data-i18n="dbOpenPanel"></span></button>
     </section>
 
     <section id="kpis" class="kpis" data-i18n-aria="dbKpis"></section>
 
     <section class="db-sec" aria-labelledby="hPipeline">
-      <div class="db-head"><h2 id="hPipeline" class="hi"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="icons/lucide.svg#i-kanban"/></svg><span data-i18n="dbPipeline"></span></h2><span id="pipeCount" class="badge"></span></div>
+      <div class="db-head"><h2 id="hPipeline" class="hi"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-kanban"/></svg><span data-i18n="dbPipeline"></span></h2><span id="pipeCount" class="badge"></span></div>
       <div id="pipeline" class="pipeline"></div>
     </section>
 
     <div class="db-grid">
       <section class="db-card" aria-labelledby="hFollow">
-        <div class="db-head"><h2 id="hFollow" class="hi"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="icons/lucide.svg#i-alarm-clock"/></svg><span data-i18n="dbFollow"></span></h2><span id="dueCount" class="badge"></span></div>
+        <div class="db-head"><h2 id="hFollow" class="hi"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-alarm-clock"/></svg><span data-i18n="dbFollow"></span></h2><span id="dueCount" class="badge"></span></div>
         <div id="followups"></div>
       </section>
       <section class="db-card" aria-labelledby="hWeekly">
-        <div class="db-head"><h2 id="hWeekly" class="hi"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="icons/lucide.svg#i-chart-column"/></svg><span data-i18n="dbWeekly"></span></h2><span id="weeklyTotal" class="subtle"></span></div>
+        <div class="db-head"><h2 id="hWeekly" class="hi"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chart-column"/></svg><span data-i18n="dbWeekly"></span></h2><span id="weeklyTotal" class="subtle"></span></div>
         <div id="weekly" class="chart"></div>
       </section>
     </div>
@@ -58,9 +58,9 @@
     <section class="db-card" data-i18n-aria="dbMore">
       <div class="db-head">
         <div class="seg db-tabs" role="tablist">
-          <button id="tabMatches" type="button" role="tab" data-dbtab="matches" aria-selected="true" aria-controls="pane-matches"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="icons/lucide.svg#i-target"/></svg><span data-i18n="dbMatches"></span></button>
-          <button id="tabAnswers" type="button" role="tab" data-dbtab="answers" aria-selected="false" aria-controls="pane-answers"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="icons/lucide.svg#i-message-square-text"/></svg><span data-i18n="dbAnswers"></span></button>
-          <button id="tabData" type="button" role="tab" data-dbtab="data" aria-selected="false" aria-controls="pane-data"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="icons/lucide.svg#i-database"/></svg><span data-i18n="dbData"></span></button>
+          <button id="tabMatches" type="button" role="tab" data-dbtab="matches" aria-selected="true" aria-controls="pane-matches"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-target"/></svg><span data-i18n="dbMatches"></span></button>
+          <button id="tabAnswers" type="button" role="tab" data-dbtab="answers" aria-selected="false" aria-controls="pane-answers"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-message-square-text"/></svg><span data-i18n="dbAnswers"></span></button>
+          <button id="tabData" type="button" role="tab" data-dbtab="data" aria-selected="false" aria-controls="pane-data"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-database"/></svg><span data-i18n="dbData"></span></button>
         </div>
       </div>
       <div id="pane-matches" role="tabpanel" aria-labelledby="tabMatches">
@@ -71,20 +71,20 @@
         <div class="row" style="margin-top:0"><input id="ansSearch" type="search" data-i18n-placeholder="dbAnsSearch" data-i18n-aria="dbAnsSearch" dir="auto"><span id="ansCount" class="badge"></span></div>
         <ul id="answers" class="db-list"></ul>
         <details class="disclosure">
-          <summary><svg class="ic" width="14" height="14" aria-hidden="true"><use href="icons/lucide.svg#i-plus"/></svg><span data-i18n="ansAdd"></span></summary>
+          <summary><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="ansAdd"></span></summary>
           <div class="disc-body">
             <form id="ansForm" novalidate class="grid">
               <label class="full"><span data-i18n="ansQ"></span><input id="ansQ" dir="auto" maxlength="300" required></label>
               <label class="full"><span data-i18n="ansA"></span><textarea id="ansA" rows="3" dir="auto" maxlength="3000" required></textarea></label>
-              <div class="row full" style="margin:0"><span id="ansStatus" class="status small" role="status" style="margin:0"></span><span class="spacer"></span><button class="primary small" type="submit"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="icons/lucide.svg#i-check"/></svg><span data-i18n="ansAdd"></span></button></div>
+              <div class="row full" style="margin:0"><span id="ansStatus" class="status small" role="status" style="margin:0"></span><span class="spacer"></span><button class="primary small" type="submit"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="ansAdd"></span></button></div>
             </form>
           </div>
         </details>
       </div>
       <div id="pane-data" role="tabpanel" aria-labelledby="tabData" hidden>
         <div class="group">
-          <div class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="icons/lucide.svg#i-download"/></svg><span data-i18n="dbExportLabel"></span></span><span class="row" style="margin:0;gap:4px"><button id="exportBackup" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="icons/lucide.svg#i-archive"/></svg><span data-i18n="dbExportBackup"></span></button><button id="exportCsv" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="icons/lucide.svg#i-sheet"/></svg><span data-i18n="dbExportCsv"></span></button></span></div>
-          <div class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="icons/lucide.svg#i-upload"/></svg><span data-i18n="dbImportLabel"></span></span><span class="row" style="margin:0;gap:4px"><label class="ghost small button" tabindex="0" data-i18n-title="restoreTip"><input id="importBackup" type="file" accept=".json,application/json" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="icons/lucide.svg#i-archive-restore"/></svg><span data-i18n="dbImportBackup"></span></label><label class="ghost small button" tabindex="0"><input id="importTracker" type="file" accept=".json,.csv,application/json,text/csv" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="icons/lucide.svg#i-sheet"/></svg><span data-i18n="dbImportTracker"></span></label></span></div>
+          <div class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="dbExportLabel"></span></span><span class="row" style="margin:0;gap:4px"><button id="exportBackup" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-archive"/></svg><span data-i18n="dbExportBackup"></span></button><button id="exportCsv" class="ghost small" type="button"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sheet"/></svg><span data-i18n="dbExportCsv"></span></button></span></div>
+          <div class="srow"><span class="sl"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="dbImportLabel"></span></span><span class="row" style="margin:0;gap:4px"><label class="ghost small button" tabindex="0" data-i18n-title="restoreTip"><input id="importBackup" type="file" accept=".json,application/json" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-archive-restore"/></svg><span data-i18n="dbImportBackup"></span></label><label class="ghost small button" tabindex="0"><input id="importTracker" type="file" accept=".json,.csv,application/json,text/csv" hidden><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-sheet"/></svg><span data-i18n="dbImportTracker"></span></label></span></div>
         </div>
         <p class="note" data-i18n="dbDataNote"></p>
         <p id="dataStatus" class="status" role="status" aria-live="polite"></p>

@@ -82,8 +82,20 @@ export async function runOss(test, assert, { ext, root }) {
       const html = fs.readFileSync(path.join(ext, f), 'utf8');
       assert.ok(!/<svg[^>]*viewBox/.test(html), `${f}: no inline SVG drawings`);
       assert.ok(!/https?:\/\/[^"']*(unpkg|jsdelivr|cdn)/i.test(html), `${f}: no CDN`);
-      for (const m of html.matchAll(/href="icons\/lucide\.svg#i-([a-z0-9-]+)"/g)) assert.ok(inSprite.includes(m[1]), m[1]);
+      for (const m of html.matchAll(/href="#i-([a-z0-9-]+)"/g)) assert.ok(inSprite.includes(m[1]), m[1]);
+      // the sprite is put into the page by js/sprite.js, loaded first in <body>, so icon references are same-document
+      assert.match(html, /<body[^>]*><script src="js\/sprite\.js"><\/script>/, `${f}: js/sprite.js is the first child of <body>`);
     }
+    // never reference the external sprite file from a page or script: one external <use> per icon made each side-panel
+    // load cost 1–2.5 s, growing with every reload (v2.2.1 click-audit reload timeouts)
+    const extRefs = [];
+    (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) { if (!['lib', 'fonts'].includes(f)) walk(p); } else if (/\.(html|js|css)$/.test(f) && /lucide\.svg#/.test(fs.readFileSync(p, 'utf8'))) extRefs.push(path.relative(ext, p)); } })(ext);
+    assert.deepEqual(extRefs, [], 'no external-file sprite references');
+    // js/sprite.js holds exactly the symbols of icons/lucide.svg, built with createElementNS (it is generated from it)
+    const { spriteScript } = await import(path.join(root, 'tools/make-icons.mjs'));
+    assert.equal(fs.readFileSync(path.join(ext, 'js/sprite.js'), 'utf8'), spriteScript(sprite, ver), 'js/sprite.js is up to date with icons/lucide.svg');
+    const icons = await import(path.join(ext, 'js/icons.js'));
+    assert.equal(icons.SPRITE, '', 'icon() references the in-page sprite');
   });
 
   await test('oss icon UI: icon-only buttons carry a localised aria-label and title, directional icons flip in RTL, icon-only targets are ≥ 32px', () => {
@@ -94,7 +106,7 @@ export async function runOss(test, assert, { ext, root }) {
       assert.ok(!/<span[^>]*data-i18n="/.test(b), 'icon-only: no visible text');
       assert.match(b, /data-i18n-aria="[\w-]+"/, b.slice(0, 120)); assert.match(b, /data-i18n-title="[\w-]+"/, b.slice(0, 120));
     }
-    for (const m of html.matchAll(/<svg class="([^"]*)"[^>]*><use href="icons\/lucide\.svg#i-(chevron-left|chevron-right|external-link|send)"/g)) assert.match(m[1], /\bflip\b/, m[2]);
+    for (const m of html.matchAll(/<svg class="([^"]*)"[^>]*><use href="#i-(chevron-left|chevron-right|external-link|send)"/g)) assert.match(m[1], /\bflip\b/, m[2]);
     const css = fs.readFileSync(path.join(ext, 'css/app.css'), 'utf8');
     assert.match(css, /:root\[dir="rtl"\] \.flip \{ transform: scaleX\(-1\); \}/);
     assert.match(css, /button\.icon, a\.icon \{ width: 32px; height: 32px;/); assert.match(css, /button\.icon\.sm \{ width: 32px; height: 32px; \}/);
