@@ -82,3 +82,4 @@ Wazifati AI 2.0 was built from the Fursa codebase; Fursa's own log (v1.0–v1.1)
 - 23:35 — Pass 1: 700/701, e2e-v22 "EN Gmail: email sent" failed with "Not sent. inject" (chrome.scripting injection into the Gmail compose tab threw; gmailSend had no retry, WhatsApp send already retried 3×). Real race → fix in `js/send.js`: gmailSend retries injection up to 3× with waitComplete between. CHANGELOG bullet. Pass 2 killed (code changed). Pass 1 line kept as history; passes 2–4 run on the fixed code (/tmp/passes-s5.sh).
 - 23:57 — Pass 2 green 701/701 (240+66+48+102+112+61+72), zip sha256 13873b37…. Pass 3 running.
 - 00:22 — Pass 3 green 701/701. Pass 4 running.
+- 00:48 — Step 3 done: passes 2–4 strictly sequential, all 701/701, zip sha256 13873b37… reproducible. Step 4: live check (/tmp/live.sh).
