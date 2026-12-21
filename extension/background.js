@@ -12,12 +12,17 @@ import { extractJobFromPage } from './js/insights.js';
 import { cityById, displayLocation } from './js/places.js';
 import { waStatus, waSend, waShowLink, gmailStatus, gmailSend, runDorks, waitComplete } from './js/send.js';
 import { scrapeGoogleResults, googleUrl } from './js/sources.js';
-import { scrapeTanqeebInPage, scrapeBaytInPage } from './js/local/local.js';
+import { scrapeTanqeebInPage, scrapeBaytInPage, scrapeNaukrigulfInPage } from './js/local/local.js';
 
 const CHECK_ALARM = 'wazifati-followup-check';
 const ALERT_ALARM = 'wazifati-alerts';
 const LEGACY_NUDGE = 'wazifati-daily-nudge';
 const SEEN_CAP = 2000;
+/** A chrome.* call whose failure must not become an "Uncaught (in promise)" error in the service worker. */
+const quiet = (p) => (p && typeof p.catch === 'function' ? p.catch(() => {}) : p);
+const noLastError = () => void chrome.runtime.lastError;
+/** An async event listener whose failure is logged once instead of surfacing as an unhandled rejection. */
+const safe = (fn) => (...a) => { Promise.resolve().then(() => fn(...a)).catch((e) => console.warn('[Wazifati]', e && e.message)); };
 
 /** The UI language; also sets the gender Arabic notifications and toasts are written for (neutral when unknown). */
 async function lang() {
@@ -30,8 +35,8 @@ async function ensureAlarms() {
   const s = await getSettings();
   const every = Math.max(1, Number(s.alertEvery) || 12) * 60;
   const a = await chrome.alarms.get(ALERT_ALARM);
-  if (!a || a.periodInMinutes !== every) chrome.alarms.create(ALERT_ALARM, { periodInMinutes: every, delayInMinutes: a ? every : 30 });
-  if (!(await chrome.alarms.get(CHECK_ALARM))) chrome.alarms.create(CHECK_ALARM, { periodInMinutes: 60, delayInMinutes: 1 });
+  if (!a || a.periodInMinutes !== every) await quiet(chrome.alarms.create(ALERT_ALARM, { periodInMinutes: every, delayInMinutes: a ? every : 30 }));
+  if (!(await chrome.alarms.get(CHECK_ALARM))) await quiet(chrome.alarms.create(CHECK_ALARM, { periodInMinutes: 60, delayInMinutes: 1 }));
   chrome.alarms.clear(LEGACY_NUDGE).catch(() => {});
 }
 
@@ -43,26 +48,26 @@ async function migrateAlarms() {
   let n = 0;
   for (const j of tracker) {
     const when = j.followUpAt ? new Date(j.followUpAt).getTime() : 0;
-    if (when > Date.now() && !j.notifiedAt && !j.followUpDone) { chrome.alarms.create(`wazifati-follow-${j.id}`, { when }); n++; }
+    if (when > Date.now() && !j.notifiedAt && !j.followUpDone) { await quiet(chrome.alarms.create(`wazifati-follow-${j.id}`, { when })); n++; }
   }
   return n;
 }
 
 function setupMenus() {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'wazifati-save-page', title: chrome.i18n.getMessage('ctxSave') || 'Save job to Wazifati AI', contexts: ['page', 'frame', 'selection'] });
-    chrome.contextMenus.create({ id: 'wazifati-save-link', title: chrome.i18n.getMessage('ctxSaveLink') || 'Save linked job to Wazifati AI', contexts: ['link'] });
+    chrome.contextMenus.create({ id: 'wazifati-save-page', title: chrome.i18n.getMessage('ctxSave') || 'Save job to Wazifati AI', contexts: ['page', 'frame', 'selection'] }, noLastError);
+    chrome.contextMenus.create({ id: 'wazifati-save-link', title: chrome.i18n.getMessage('ctxSaveLink') || 'Save linked job to Wazifati AI', contexts: ['link'] }, noLastError);
   });
 }
 
-chrome.runtime.onInstalled.addListener(async (details) => {
+chrome.runtime.onInstalled.addListener(safe(async (details) => {
   try { await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }); } catch (_) { /* older Chrome */ }
   try { await migrateStorage(); await migrateAlarms(); } catch (e) { console.warn('[Wazifati] migration failed', e && e.message); }
   setupMenus();
-  await ensureAlarms();
-  if (details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('onboarding.html') });
-});
-chrome.runtime.onStartup.addListener(() => { ensureAlarms(); setupMenus(); });
+  await ensureAlarms().catch(() => {});
+  if (details.reason === 'install') await quiet(chrome.tabs.create({ url: chrome.runtime.getURL('onboarding.html') }));
+}));
+chrome.runtime.onStartup.addListener(() => { quiet(ensureAlarms()); setupMenus(); });
 
 // ---------------- Filling ----------------
 async function autoStepTabs() {
@@ -93,26 +98,27 @@ async function noteAnswersUsed(ids) {
 async function fillAndReport(tab, extra) {
   const { profile, opts } = await fillOpts(extra);
   const res = await fillTab(tab, profile, opts);
-  if (res.ok) noteAnswersUsed(res.answersUsed);
+  if (res.ok) quiet(noteAnswersUsed(res.answersUsed));
   return res;
 }
 
 // Keyboard shortcut: fills the current tab. Never submits.
-chrome.commands.onCommand.addListener(async (command, tab) => {
+chrome.commands.onCommand.addListener(safe(async (command, tab) => {
   if (command !== 'fill-form') return;
-  const target = tab && tab.id ? tab : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
-  const steps = target ? !!(await autoStepTabs())[target.id] : false;
-  const res = await fillAndReport(target, { watch: steps });
+  const target = tab && tab.id ? tab : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => []))[0];
+  if (!target) return;
+  const steps = !!(await autoStepTabs())[target.id];
+  const res = await fillAndReport(target, { watch: steps }).catch((e) => ({ ok: false, error: e && e.message }));
   chrome.runtime.sendMessage({ type: 'fill-result', result: res }).catch(() => {});
-});
+}));
 
-chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
+chrome.tabs.onUpdated.addListener(safe(async (tabId, info, tab) => {
   if (info.status !== 'complete') return;
   const m = await autoStepTabs();
   if (!m[tabId]) return;
-  const res = await fillAndReport(tab, { watch: true, toast: t('toastStep', {}, await lang()), toastNone: '' });
+  const res = await fillAndReport(tab, { watch: true, toast: t('toastStep', {}, await lang()), toastNone: '' }).catch((e) => ({ ok: false, error: e && e.message }));
   chrome.runtime.sendMessage({ type: 'step-result', tabId, result: res }).catch(() => {});
-});
+}));
 chrome.tabs.onRemoved.addListener((tabId) => { setAutoStep(tabId, false).catch(() => {}); });
 
 // ---------------- Follow-ups ----------------
@@ -122,10 +128,10 @@ async function checkFollowUps() {
   if (!due.length) return;
   const l = await lang();
   for (const j of due.slice(0, 3)) {
-    chrome.notifications.create(`wazifati-follow-${j.id}`, {
+    quiet(chrome.notifications.create(`wazifati-follow-${j.id}`, {
       type: 'basic', iconUrl: 'icons/icon128.png', priority: 1,
       title: t('notifTitle', {}, l), message: t('notifBody', { role: jobTitle(j, l), company: j.company || '' }, l).replace(/\s+\.$/, '.'),
-    });
+    }));
   }
   const ids = new Set(due.map((j) => j.id));
   const now = new Date().toISOString();
@@ -165,11 +171,11 @@ async function runAlerts({ force = false } = {}) {
       total += fresh.length;
       fresh.forEach((j) => newIds.add(j.id || j.url));
       const where = a.cityId ? cityById(a.cityId)?.[l === 'ar' ? 'ar' : 'en'] || '' : t('remoteWord', {}, l);
-      chrome.notifications.create(`wazifati-alert-${a.id}`, {
+      quiet(chrome.notifications.create(`wazifati-alert-${a.id}`, {
         type: 'basic', iconUrl: 'icons/icon128.png', priority: 1,
         title: t('alertNotifTitle', { n: fresh.length, place: where }, l),
         message: fresh.slice(0, 3).map((j) => `${j.title}${j.company ? `, ${j.company}` : ''} · ${displayLocation(j.location, l)}`).join('\n'),
-      });
+      }));
     }
   }
   if (alerts.length === 1 && alerts[0].implicit) await save({ search: { ...data.search, seen: alerts[0].seen } });
@@ -182,7 +188,7 @@ async function runAlerts({ force = false } = {}) {
 // A cookie-carrying fetch that still gets the site's bot check asks for this once per source per search. It never creates
 // a window and never takes focus: an inactive, muted tab at the end of the user's last-focused normal window loads the
 // list, the site's own script sets its cookie, the in-page scrape returns the jobs, and the tab is always closed.
-const SCRAPERS = { tanqeeb: scrapeTanqeebInPage, bayt: scrapeBaytInPage, naukrigulf: null };
+const SCRAPERS = { tanqeeb: scrapeTanqeebInPage, bayt: scrapeBaytInPage, naukrigulf: scrapeNaukrigulfInPage };
 const WARM_MIN_GAP = 30 * 60e3; // at most one warm-up per source per 30 min
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const WARM_HOSTS = /^https:\/\/(?:saudi\.tanqeeb\.com|www\.bayt\.com|www\.naukrigulf\.com)\//;
@@ -214,7 +220,7 @@ async function warmupTab(url, kind) {
 }
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === CHECK_ALARM || alarm.name.startsWith('wazifati-follow-')) checkFollowUps();
+  if (alarm.name === CHECK_ALARM || alarm.name.startsWith('wazifati-follow-')) checkFollowUps().catch((e) => console.warn('[Wazifati] follow-ups failed', e && e.message));
   else if (alarm.name === ALERT_ALARM) runAlerts().catch((e) => console.warn('[Wazifati] alerts failed', e && e.message));
 });
 
@@ -223,19 +229,19 @@ async function openPanel(view) {
     const [w] = await chrome.windows.getAll({ windowTypes: ['normal'] });
     if (w) { await chrome.sidePanel.open({ windowId: w.id }); return; }
   } catch (_) { /* not from a user gesture: fall back to a tab */ }
-  chrome.tabs.create({ url: chrome.runtime.getURL(`sidepanel.html${view ? `?view=${view}` : ''}`) });
+  await quiet(chrome.tabs.create({ url: chrome.runtime.getURL(`sidepanel.html${view ? `?view=${view}` : ''}`) }));
 }
 
-chrome.notifications.onClicked.addListener(async (id) => {
-  chrome.notifications.clear(id);
+chrome.notifications.onClicked.addListener(safe(async (id) => {
+  quiet(chrome.notifications.clear(id));
   if (id.startsWith('wazifati-alert-') || id === 'wazifati-nudge') { openPanel('jobs'); return; }
   if (id.startsWith('wazifati-saved-')) { openPanel('tracker'); return; }
   if (!id.startsWith('wazifati-follow-')) return;
   const jobId = id.replace('wazifati-follow-', '');
   const { tracker = [] } = await load(['tracker']);
   const job = tracker.find((j) => j.id === jobId);
-  if (job && job.url) chrome.tabs.create({ url: job.url });
-});
+  if (job && /^https?:\/\//i.test(job.url || '')) await quiet(chrome.tabs.create({ url: job.url }));
+}));
 
 // ---------------- Save job from any page ----------------
 async function saveFromTab(tab, linkUrl) {
@@ -253,7 +259,7 @@ async function saveFromTab(tab, linkUrl) {
   const { tracker = [] } = await load(['tracker']);
   const r = addJob(tracker, { ...job, source: 'page' });
   if (r.added) await save({ tracker: r.list });
-  chrome.notifications.create(`wazifati-saved-${Date.now()}`, { type: 'basic', iconUrl: 'icons/icon128.png', title: r.added ? t('savedNotif', {}, l) : t('trDuplicate', {}, l), message: [job.title, job.company].filter(Boolean).join(', ') || job.url });
+  quiet(chrome.notifications.create(`wazifati-saved-${Date.now()}`, { type: 'basic', iconUrl: 'icons/icon128.png', title: r.added ? t('savedNotif', {}, l) : t('trDuplicate', {}, l), message: [job.title, job.company].filter(Boolean).join(', ') || job.url }));
   return { ok: true, added: r.added, job };
 }
 
@@ -269,7 +275,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg.type) {
     case 'schedule-followup': {
       const when = new Date(msg.when).getTime();
-      if (msg.id && when > Date.now()) chrome.alarms.create(`wazifati-follow-${msg.id}`, { when });
+      if (msg.id && when > Date.now()) quiet(chrome.alarms.create(`wazifati-follow-${msg.id}`, { when }));
       sendResponse({ ok: true });
       return false;
     }

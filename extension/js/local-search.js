@@ -139,8 +139,10 @@ export async function fetchLocalCached({ cityId, nearby = false, days = LOCAL_MA
   const state = { ...sourceState, mourjan: { ...(sourceState.mourjan || {}), lastSeen: { ...((sourceState.mourjan || {}).lastSeen || {}) } }, telegram: { ...(sourceState.telegram || {}), lastSeen: { ...((sourceState.telegram || {}).lastSeen || {}) } } };
   const at = now.toISOString();
   const bySource = {}; const raw = []; const tasks = [];
+  // a source that throws reports { jobs: 0, status: 'error' } and never rejects the whole search
+  const add = (id, fn) => tasks.push(fn().catch((e) => { bySource[id] = { jobs: 0, requests: 0, status: 'error', error: String((e && e.message) || e).slice(0, 120) }; }));
 
-  if (use.mourjan) tasks.push((async () => {
+  if (use.mourjan) add('mourjan', async () => {
     const parts = await pool(cities.flatMap((c) => ['ar', 'en'].map((lang) => ({ c, lang }))), 3, async ({ c, lang }) => {
       const key = `${c}:${lang}`;
       const r = await fetchMourjanIncremental({ city: c, lang, days: d, prev: cache.mourjan[key] ? { ...cache.mourjan[key], lastSeen: state.mourjan.lastSeen[key] || cache.mourjan[key].lastSeen } : null, fetchImpl, now, gapMs: gapMs ?? 400 });
@@ -154,9 +156,9 @@ export async function fetchLocalCached({ cityId, nearby = false, days = LOCAL_MA
     raw.push(...jobs);
     bySource.mourjan = { jobs: jobs.length, requests: parts.reduce((n, p) => n + p.requests, 0), status: Object.fromEntries(parts.map((p) => [p.key, p.stoppedBy])) };
     onProgress({ stage: 'mourjan' });
-  })());
+  });
 
-  if (use.telegram) tasks.push((async () => {
+  if (use.telegram) add('telegram', async () => {
     const chans = (Array.isArray(telegramChannels) && telegramChannels.length ? telegramChannels : TELEGRAM_CHANNELS).filter((x) => x && x.id && !x.inactive);
     const res = await pool(chans, 3, async (ch) => {
       const r = await fetchTelegramIncremental({ channel: ch.id, hint: ch.hint || '', days: d, prev: cache.telegram[ch.id] ? { ...cache.telegram[ch.id], lastSeen: state.telegram.lastSeen[ch.id] || cache.telegram[ch.id].lastSeen } : null, fetchImpl, now, gapMs: gapMs ?? 500 });
@@ -167,18 +169,37 @@ export async function fetchLocalCached({ cityId, nearby = false, days = LOCAL_MA
     raw.push(...jobs);
     bySource.telegram = { jobs: jobs.length, requests: res.reduce((n, r) => n + r.requests, 0), status: Object.fromEntries(res.map((r) => [r.channel, r.stoppedBy])), dropped: res.reduce((n, r) => n + (r.dropped || 0), 0) };
     onProgress({ stage: 'telegram' });
-  })());
+  });
 
-  if (use.tanqeeb || use.naukrigulf || use.bayt) tasks.push((async () => {
+  if (use.tanqeeb || use.naukrigulf || use.bayt) add('tanqeeb', async () => {
     const r = await fetchLocalSources({ cityId, nearby, days: d, fetchImpl, warmup, now, sources: { mourjan: false, telegram: false, tanqeeb: !!use.tanqeeb, naukrigulf: !!use.naukrigulf, bayt: !!use.bayt, linkedinGeo: false }, onProgress });
     Object.assign(bySource, r.bySource);
     raw.push(...r.jobs);
-  })());
+  });
 
   await Promise.all(tasks);
   // re-read: the background warm-up may have stamped tanqeeb/bayt/naukrigulf while this search ran
-  const { sourceState: cur = {} } = await store.get('sourceState');
-  await store.set({ sourceState: { ...cur, mourjan: state.mourjan, telegram: state.telegram }, localCache: cache });
+  const { sourceState: cur = {} } = await store.get('sourceState').catch(() => ({}));
+  const nextState = { ...cur, mourjan: state.mourjan, telegram: state.telegram };
+  // storage full (10 MB without unlimitedStorage): keep the search result, drop the page cache (the next run reads fresh)
+  await store.set({ sourceState: nextState, localCache: cache }).catch(() => store.set({ sourceState: nextState, localCache: {} }).catch(() => {}));
   const fresh = raw.filter((j) => withinDays(j, d, { now: now.getTime() }));
   return { jobs: dedupeReposts(fresh), bySource };
+}
+
+/** What the local sources reported, kept small: { id: { jobs, status } } with status 'challenge' | 'needs-visit' | 'error' | 'ok'. */
+export function localSummary(local, enabled = null) {
+  if (!local || typeof local !== 'object') return null;
+  // the whole local step threw: every enabled local source is unavailable this time
+  if (local.error) return enabled ? Object.fromEntries(enabled.map((id) => [id, { jobs: 0, requests: 0, status: 'error' }])) : null;
+  const down = (x) => /^(?:error|HTTP [45]\d\d)$|network|fetch|abort|timeout/i.test(String(x || ''));
+  const out = {};
+  for (const [id, v] of Object.entries(local)) {
+    if (!v || typeof v !== 'object') continue;
+    const st = (typeof v.status === 'object' && v.status ? Object.values(v.status) : [v.status]).filter((x) => x !== undefined);
+    // "unavailable" only when nothing came back and every part of the source failed (one quiet channel is not news)
+    const error = !(v.jobs > 0) && st.length > 0 && st.every(down);
+    out[id] = { jobs: v.jobs || 0, requests: v.requests || 0, status: st.includes('needs-visit') ? 'needs-visit' : st.includes('challenge') ? 'challenge' : error ? 'error' : 'ok' };
+  }
+  return out;
 }

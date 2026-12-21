@@ -21,6 +21,7 @@ import { detectGender, effectiveGender } from './gender.js';
 import { keywordGap, interviewQuestions, salaryHint, findDuplicate, extractJobFromPage } from './insights.js';
 import { waNumber } from './send.js';
 import { icon, ic, STATUS_ICON, sourceMark } from './icons.js';
+import { localSummary, LOCAL_CITIES } from './local-search.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -640,12 +641,15 @@ async function doSearch({ onStage } = {}) {
     let nearbyExtra = 0;
     const c = cityById(s.cityId);
     if (c && c.near.length && !s.nearby) nearbyExtra = rankForCity(r.raw, { cityId: s.cityId, nearby: true, remote: false, days: s.days, keywords: activeKeywords(), skills: state.profile.skills || [], exclude: s.exclude, level: s.level }).ranked.filter((j) => ['nearby', 'unclear'].includes(j.match.where)).length;
-    state.jobsCache = { at: new Date().toISOString(), cityId: s.cityId, ranked: r.ranked.slice(0, 300).map(({ snippet, dupes, ...rest }) => ({ ...rest, snippet: (snippet || '').slice(0, 300) })), bySource: r.bySource, nearbyExtra, web: r.web, local: localSummary(r.local) };
-    await save({ jobsCache: state.jobsCache, alertNew: [] });
+    state.jobsCache = { at: new Date().toISOString(), cityId: s.cityId, ranked: r.ranked.slice(0, 300).map(({ snippet, dupes, ...rest }) => ({ ...rest, snippet: (snippet || '').slice(0, 300) })), bySource: r.bySource, nearbyExtra, web: r.web, local: localSummary(r.local, enabledLocal()) };
+    state.searchError = false;
+    // a full storage must not throw away the results already on screen
+    await save({ jobsCache: state.jobsCache, alertNew: [] }).catch((e) => console.warn('[Wazifati] results not cached', e && e.message));
     state.alertNew = [];
     return r;
   } catch (e) {
     console.warn('[Wazifati] search failed', e);
+    state.searchError = true;
     return null;
   } finally {
     state.fetching = false;
@@ -675,7 +679,7 @@ function renderJobs() {
   if (extra) $('#nearbyHint').textContent = t('nearbyMore', { n: extra, list: (cityById(s.cityId)?.near || []).slice(0, 2).map(cityName).join(getLang() === 'ar' ? ' و' : ' & ') });
   renderLocalNote();
   if (state.fetching) { if (!ranked.length) return; }
-  else status('#jobsStatus', has ? t('results', { n: ranked.length }) : '');
+  else status('#jobsStatus', state.searchError ? t('searchFail') : has ? t('results', { n: ranked.length }) : '');
   if (!has && !state.fetching) { fill(list, emptyState(ic('search'), t('noSearchYet'), { text: t('fetchJobs'), onclick: () => doSearch() })); return; }
   if (!ranked.length && !state.fetching) {
     fill(list, emptyState(ic('search-x'), t('noResults'), extra && !s.nearby ? { text: t('fNearby'), onclick: async () => { await saveSearch({ nearby: true }); renderFilters(); doSearch(); } } : { text: t('filters'), onclick: () => toggleFilters(true) }));
@@ -685,25 +689,21 @@ function renderJobs() {
   fill(list, ...ranked.slice(0, 200).map((j) => jobRow(j, 'jobs', isNew.has(j.id || j.url))));
 }
 
-/** What the local sources reported, kept small: { id: { jobs, status } } with status 'challenge' | 'needs-visit' | 'ok'. */
-function localSummary(local) {
-  if (!local || typeof local !== 'object' || local.error) return null;
-  const out = {};
-  for (const [id, v] of Object.entries(local)) {
-    if (!v || typeof v !== 'object') continue;
-    const st = typeof v.status === 'object' && v.status ? Object.values(v.status) : [v.status];
-    out[id] = { jobs: v.jobs || 0, requests: v.requests || 0, status: st.includes('needs-visit') ? 'needs-visit' : st.includes('challenge') ? 'challenge' : 'ok' };
-  }
-  return out;
-}
 
 /** One quiet line under the results when a local site asked for a browser check (Tanqeeb, Naukrigulf) or a visit (Bayt). */
+/** Local sources switched on for this search (to name them when the whole local step failed). */
+function enabledLocal() {
+  const src = state.search?.sources || {};
+  return LOCAL_CITIES.includes(state.search?.cityId) ? ['mourjan', 'telegram', 'tanqeeb', 'naukrigulf', 'bayt'].filter((id) => src[id] !== false && (id !== 'bayt' || src.bayt)) : [];
+}
 function renderLocalNote() {
-  const sum = localSummary(state.local) || state.jobsCache?.local || null;
+  const sum = localSummary(state.local, enabledLocal()) || state.jobsCache?.local || null;
   const c = sum ? Object.entries(sum) : [];
+  const and = getLang() === 'ar' ? ' و' : ' & ';
   const challenged = c.filter(([, v]) => v.status === 'challenge').map(([id]) => sourceLabel(id));
+  const down = c.filter(([, v]) => v.status === 'error').map(([id]) => sourceLabel(id));
   const bayt = c.some(([id, v]) => id === 'bayt' && v.status === 'needs-visit');
-  const parts = [challenged.length ? t('localChallenge', { s: challenged.join(getLang() === 'ar' ? ' و' : ' & ') }) : '', bayt ? t('baytVisit') : ''].filter(Boolean);
+  const parts = [challenged.length ? t('localChallenge', { s: challenged.join(and) }) : '', down.length ? t('localDown', { s: down.join(and) }) : '', bayt ? t('baytVisit') : ''].filter(Boolean);
   $('#localNote').hidden = !parts.length || state.fetching;
   $('#localNoteText').textContent = parts.join(' ');
   $('#baytOpen').hidden = !bayt;

@@ -8,7 +8,7 @@ import { DEFAULT_DAYS, withinDays, dedupeReposts, isChallengePage, sleep } from 
 import { fetchMourjan } from './mourjan.js';
 import { fetchTelegramChannel, TELEGRAM_CHANNELS } from './telegram.js';
 import { tanqeebUrl, parseTanqeeb, tanqeebItemsToJobs } from './tanqeeb.js';
-import { naukrigulfUrl, parseNaukrigulf } from './naukrigulf.js';
+import { naukrigulfUrl, parseNaukrigulf, naukrigulfItemsToJobs } from './naukrigulf.js';
 import { baytUrl, parseBayt, baytItemsToJobs } from './bayt.js';
 import { LINKEDIN_GEO, linkedinGeoUrl, parseLinkedinGeo } from './linkedin-geo.js';
 
@@ -25,16 +25,20 @@ async function getWithCookies(url, { fetchImpl = globalThis.fetch, timeoutMs = 2
   } catch (e) { return { status: 0, html: '', error: e.message }; } finally { clearTimeout(t); }
 }
 
-/** Cookie-carrying page fetch with one warm-up retry. Returns { html, status, challenge, warmed, items? }. */
+/** No answer, a missing page or a server error: not a bot check, so no warm-up tab (one quiet "unavailable" instead). */
+const isDown = (r) => !r.status || r.status === 404 || r.status === 410 || r.status >= 500;
+/** Cookie-carrying page fetch with one warm-up retry. Returns { html, status, challenge, error, warmed, items? }. */
 async function guarded(url, { fetchImpl, warmup, scrape, state }) {
   let r = await getWithCookies(url, { fetchImpl });
   if (!isChallengePage(r.html, r.status) && r.status && r.status < 400) return { ...r, challenge: false, warmed: false };
+  if (isDown(r) && !isChallengePage(r.html, r.status)) return { ...r, challenge: false, error: r.error || `HTTP ${r.status}`, warmed: false };
   if (typeof warmup !== 'function' || state.warmed) return { ...r, challenge: true, warmed: false };
   state.warmed = true;
   const w = await warmup(url, scrape); // { ok, items?, challenge? } – the tab also leaves the WAF cookie behind
   if (w && Array.isArray(w.items) && w.items.length) return { html: '', status: 200, challenge: false, warmed: true, items: w.items };
   r = await getWithCookies(url, { fetchImpl });
-  return { ...r, challenge: isChallengePage(r.html, r.status), warmed: true };
+  const challenge = isChallengePage(r.html, r.status) || r.status === 403 || r.status === 429;
+  return { ...r, challenge, error: !challenge && (isDown(r) || r.status >= 400) ? r.error || `HTTP ${r.status}` : '', warmed: true };
 }
 
 /**
@@ -48,25 +52,28 @@ export async function fetchLocalSources({ cityId = 'jeddah', nearby = false, day
   const bySource = {}; const raw = [];
   const tasks = [];
   const done = (id, jobs, extra = {}) => { bySource[id] = { jobs: jobs.length, ...extra }; raw.push(...jobs); onProgress({ stage: id, done: 1, total: 1 }); };
+  // one source failing (a parser throw, a network error) never takes the others down: it reports status 'error'
+  const add = (id, fn) => tasks.push(fn().catch((e) => done(id, [], { requests: 0, status: 'error', error: String((e && e.message) || e).slice(0, 120) })));
 
-  if (use.mourjan) tasks.push((async () => {
+  if (use.mourjan) add('mourjan', async () => {
     const parts = [];
     for (const c of cities) parts.push(await fetchMourjan({ city: c, days, fetchImpl, now, maxPages: 90, gapMs: 500 }));
     done('mourjan', parts.flatMap((p) => p.jobs), { requests: parts.reduce((n, p) => n + p.requests, 0), status: parts.map((p) => p.stoppedBy) });
-  })());
+  });
 
-  if (use.telegram) tasks.push((async () => {
+  if (use.telegram) add('telegram', async () => {
     const res = [];
     for (const ch of telegramChannels.filter((x) => !x.inactive)) res.push(await fetchTelegramChannel(ch.id, { hint: ch.hint, days, fetchImpl, now, gapMs: 600 }));
     done('telegram', res.flatMap((r) => r.jobs), { requests: res.reduce((n, r) => n + r.pages, 0), status: Object.fromEntries(res.map((r) => [r.channel, r.stoppedBy])) });
-  })());
+  });
 
-  if (use.tanqeeb) tasks.push((async () => {
+  if (use.tanqeeb) add('tanqeeb', async () => {
     const state = { warmed: false }; const jobs = []; let requests = 0; const status = {};
     for (const c of cities) {
       for (let page = 1; page <= 8; page++) {
         requests++;
         const g = await guarded(tanqeebUrl({ city: c, page }), { fetchImpl, warmup, scrape: 'tanqeeb', state });
+        if (g.error) { status[c] = page === 1 ? 'error' : 'end'; break; }
         if (g.challenge) { status[c] = 'challenge'; break; }
         const found = g.items ? tanqeebItemsToJobs(g.items, { now }) : parseTanqeeb(g.html, { now, status: g.status }).jobs;
         jobs.push(...found);
@@ -76,30 +83,32 @@ export async function fetchLocalSources({ cityId = 'jeddah', nearby = false, day
       }
     }
     done('tanqeeb', jobs, { requests, status });
-  })());
+  });
 
-  if (use.naukrigulf) tasks.push((async () => {
+  if (use.naukrigulf) add('naukrigulf', async () => {
     const state = { warmed: false }; const jobs = []; let requests = 0; const status = {};
     for (const c of cities) {
       for (let page = 1; page <= 6; page++) {
         requests++;
         const g = await guarded(naukrigulfUrl({ city: c, page, freshness: days }), { fetchImpl, warmup, scrape: 'naukrigulf', state });
+        if (g.error) { status[c] = page === 1 ? 'error' : 'end'; break; }
         if (g.challenge) { status[c] = 'challenge'; break; }
-        const r = parseNaukrigulf(g.html, { now, status: g.status });
+        const r = g.items ? { jobs: naukrigulfItemsToJobs(g.items, { now }), total: 0 } : parseNaukrigulf(g.html, { now, status: g.status });
         jobs.push(...r.jobs);
-        if (r.jobs.length < 30 || page * 30 >= r.total) { status[c] = 'end'; break; }
+        if (r.jobs.length < 30 || page * 30 >= r.total || g.items) { status[c] = g.items ? 'dom' : 'end'; break; }
         await sleep(800);
       }
     }
     done('naukrigulf', jobs, { requests, status });
-  })());
+  });
 
-  if (use.bayt) tasks.push((async () => {
+  if (use.bayt) add('bayt', async () => {
     const state = { warmed: false }; const jobs = []; let requests = 0; const status = {};
     for (const c of cities) {
       for (let page = 1; page <= 6; page++) {
         requests++;
         const g = await guarded(baytUrl({ city: c, page, days: 30 }), { fetchImpl, warmup, scrape: 'bayt', state });
+        if (g.error) { status[c] = page === 1 ? 'error' : 'end'; break; }
         if (g.challenge) { status[c] = 'needs-visit'; break; } // Cloudflare wants the user to open bayt.com once
         const found = g.items ? baytItemsToJobs(g.items, { now }) : parseBayt(g.html, { now, status: g.status }).jobs;
         jobs.push(...found);
@@ -108,9 +117,9 @@ export async function fetchLocalSources({ cityId = 'jeddah', nearby = false, day
       }
     }
     done('bayt', jobs, { requests, status });
-  })());
+  });
 
-  if (use.linkedinGeo) tasks.push((async () => {
+  if (use.linkedinGeo) add('linkedin', async () => {
     const jobs = []; let requests = 0;
     for (const c of cities) {
       for (let start = 0; start < 100; start += 10) {
@@ -124,7 +133,7 @@ export async function fetchLocalSources({ cityId = 'jeddah', nearby = false, day
       }
     }
     done('linkedin', jobs, { requests });
-  })());
+  });
 
   await Promise.all(tasks);
   const fresh = raw.filter((j) => withinDays(j, days, { now: now.getTime() }));
