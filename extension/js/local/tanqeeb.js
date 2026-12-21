@@ -18,7 +18,7 @@ const PATHS = { jeddah: '/s/jobs/jobs-in-jeddah', makkah: '/s/jobs/jobs-in-Saudi
 export function tanqeebUrl({ city = 'jeddah', page = 1 } = {}) { return `${TANQEEB_BASE}${PATHS[city] || PATHS.jeddah}${page > 1 ? `/page/${page}` : ''}?order_by=most_recent`; }
 
 const JOB_HREF = /href="((?:https?:\/\/[a-z.]*tanqeeb\.com)?\/jobs-in-[a-z-]+\/all\/jobs\/(\d{6,})\.html)[^"]*"/i;
-const VIA = /(founditgulf|foundit|mourjan|linkedin|tanqeeb\.com|bayt|naukrigulf|indeed|gulftalent|jadarat)/i;
+const VIA = /(founditgulf|foundit|mourjan|linkedin|tanqeeb\.com|bayt|naukri\s?gulf|indeed|gulftalent|jadarat)/i;
 const LOC = /(?:(on-?site|remote|hybrid|في الموقع|عن بعد|هجين)\s*-\s*)?(?:saudi(?: arabia)?|السعودية|المملكة العربية السعودية)\s*-\s*([A-Za-z\u0600-\u06FF' ]+?)(?=\s*(?:\d|yesterday|today|just|منذ|أمس|اليوم|$|\n))/i;
 
 /** Parse a Tanqeeb results page → { jobs, challenge, next }. `challenge` is true for a WAF page (retry after warm-up). */
@@ -33,8 +33,13 @@ export function parseTanqeeb(html, { now = new Date(), base = TANQEEB_BASE, stat
     const m = c.match(JOB_HREF);
     if (!m || seen.has(m[2])) continue;
     seen.add(m[2]);
+    // live markup (Dec 2026): <article id="JOB-…" data-job-id data-job-name data-job-company data-job-state data-job-date …>
+    const tag = (c.match(/^<[a-z]+\b[^>]*>/i) || [''])[0];
+    const d = (n) => (/data-job-/.test(tag) ? attr(tag, `data-job-${n}`).trim() : '');
+    if (d('closed') === '1') continue;
     const titleA = c.match(new RegExp(`<a\\b[^>]*href="[^"]*/all/jobs/${m[2]}\\.html[^"]*"[^>]*>([\\s\\S]*?)</a>`, 'gi')) || [];
-    const title = titleA.map((a) => one(a)).find((x) => x.length > 1) || '';
+    const title = d('name') || titleA.map((a) => one(a)).find((x) => x.length > 1) || '';
+    const titleAlt = d('name-alt') && d('name-alt') !== title ? d('name-alt') : '';
     if (!title) continue;
     const compA = [...c.matchAll(/<a\b[^>]*href="(?:https?:\/\/[a-z.]*tanqeeb\.com)?\/c\/\d+[^"]*"[^>]*>([\s\S]*?)<\/a>/gi)].map((x) => one(x[1]) || attr(x[0], 'title') || attr(x[1], 'alt')).find(Boolean) || '';
     const text = htmlText(c.replace(/<a\b[^>]*t\.me\/[\s\S]*?<\/a>/gi, ' '));
@@ -42,18 +47,19 @@ export function parseTanqeeb(html, { now = new Date(), base = TANQEEB_BASE, stat
     const loc = flat.match(LOC);
     const afterLoc = loc ? flat.slice(flat.indexOf(loc[0]) + loc[0].length, flat.indexOf(loc[0]) + loc[0].length + 40) : flat;
     const dateTxt = (afterLoc.match(/^\s*([^\n]+)/) || [])[1] || '';
-    const date = parseDate(dateTxt, now) || parseDate((flat.match(/\d+\s+(?:minute|hour|day|week|month)s?\s+ago|\d{1,2}\s+[A-Za-z]+\s+\d{4}|منذ\s+[^\n]{2,15}/i) || [])[0], now);
-    const location = loc ? `${loc[2].trim()}, Saudi Arabia` : '';
-    const where = resolveCity({ text: title, location });
+    const date = parseDate(d('date'), now) || parseDate(dateTxt, now) || parseDate((flat.match(/\d+\s+(?:minute|hour|day|week|month)s?\s+ago|\d{1,2}\s+[A-Za-z]+\s+\d{4}|منذ\s+[^\n]{2,15}/i) || [])[0], now);
+    const state = d('state') || (loc ? loc[2].trim() : '');
+    const location = state ? `${state}, Saudi Arabia` : '';
+    const where = resolveCity({ text: `${title}\n${titleAlt}`, location });
     out.push({
-      id: `tq:${m[2]}`, title, company: compA || (/\bConfidential\b|سري/.test(flat) ? 'Confidential' : ''), location, url: absUrl(m[1], base).split('?')[0], date,
-      remote: /remote|عن بعد/i.test(loc ? loc[1] || '' : '') || where.remote, salary: (flat.match(/(?:SAR|ريال)\s?[\d,]+(?:\s*-\s*(?:SAR\s?)?[\d,]+)?/i) || [])[0] || '',
-      snippet: flat.split('\n').filter((l) => l && l !== title).slice(0, 4).join(' · ').slice(0, 300), source: 'tanqeeb', host: 'tanqeeb.com',
-      city: where.city, cities: where.cities, otherCities: where.others.length ? where.others : undefined, via: ((flat.split('\n')[0] || '').match(VIA) || [])[1] || '', promoted: /\bTOP_JOB-/.test(c.slice(0, 300)),
+      id: `tq:${m[2]}`, title, company: d('company') || compA || (/\bConfidential\b|سري/.test(flat) ? 'Confidential' : ''), location, url: absUrl(m[1], base).split('?')[0], date,
+      remote: /remote|عن بعد/i.test(d('workplace') || (loc ? loc[1] || '' : '')) || where.remote, salary: d('salary') || (flat.match(/(?:SAR|ريال)\s?[\d,]+(?:\s*-\s*(?:SAR\s?)?[\d,]+)?/i) || [])[0] || '',
+      snippet: [d('type'), d('experience'), d('categories'), d('industry')].filter(Boolean).join(' · ').slice(0, 300) || flat.split('\n').filter((l) => l && l !== title).slice(0, 4).join(' · ').slice(0, 300), source: 'tanqeeb', host: 'tanqeeb.com',
+      city: where.city, cities: where.cities, otherCities: where.others.length ? where.others : undefined, via: (d('source') ? ((d('source').match(VIA) || [])[1] || d('source')).replace(/\s+/g, '').toLowerCase().replace(/^naukrigulf$/, 'naukrigulf') : ((flat.split('\n')[0] || '').match(VIA) || [])[1] || ''), ...(titleAlt ? { titleAlt } : {}), promoted: /\bTOP_JOB-/.test(c.slice(0, 300)),
     });
   }
   const jobs = out.length ? out : parseJsonLdJobs(h, { source: 'tanqeeb', base, now });
-  const nextM = h.match(/href="([^"]*\/page\/(\d+)[^"]*)"[^>]*>\s*(?:Next|التالي|&raquo;|»|›)/i);
+  const nextM = h.match(/href="([^"]*\/page\/(\d+)[^"]*)"[^>]*>\s*(?:Next|التالي|&raquo;|»|›)/i) || h.match(/<a\b[^>]*href="([^"]*\/page\/(\d+)[^"]*)"[^>]*aria-label="(?:Next|التالي)"/i) || h.match(/<a\b[^>]*aria-label="(?:Next|التالي)"[^>]*href="([^"]*\/page\/(\d+)[^"]*)"/i);
   return { jobs, challenge: false, next: nextM ? absUrl(nextM[1], base) : '' };
 }
 

@@ -1,7 +1,8 @@
 // Live check through the BUILT extension (real network, no test doubles): loads the unzipped release folder in Chromium,
 // sets up the Makkah fixture CV's profile and keywords, runs a search from the side panel for one city, and records what
 // the panel saved: jobs shown by source, local sources' fetched counts and statuses, timing.
-// Usage: WAZIFATI_EXT=/tmp/wazifati-zip node tools/live-extension.mjs makkah [--nearby] [--bayt] [--out test-output/x.json]
+// Usage: WAZIFATI_EXT=/tmp/wazifati-zip [HEADED=1 DISPLAY=:99] node tools/live-extension.mjs makkah [--nearby] [--bayt] [--out test-output/x.json]
+// HEADED=1 runs a visible Chromium (on Xvfb in the sandbox): Naukrigulf answers headless Chromium with HTTP/2 errors.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -24,7 +25,7 @@ const proxy = pv ? (() => { const u = new URL(pv); return { server: `${u.protoco
 const version = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).version;
 
 const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'wazifati-live-')), {
-  channel: 'chromium', headless: true, proxy, viewport: { width: 1280, height: 900 }, locale: 'en-US', timezoneId: 'Asia/Riyadh',
+  channel: 'chromium', headless: !process.env.HEADED, proxy, viewport: { width: 1280, height: 900 }, locale: 'en-US', timezoneId: 'Asia/Riyadh',
   args: ['--no-sandbox', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=en-US'],
 });
 let [sw] = ctx.serviceWorkers();
@@ -41,6 +42,9 @@ await sw.evaluate(async ({ profile, keywords, cityId, nearby, bayt }) => {
   chrome.tabs.onCreated.addListener((t) => self.__tabs.push({ url: t.pendingUrl || t.url || '', active: t.active }));
   chrome.windows.onCreated.addListener((w) => { self.__wins++; });
 }, { profile, keywords, cityId, nearby, bayt });
+// Sandbox only: the network goes through an authenticated proxy, and a tab the extension opens before any Playwright page
+// has answered the proxy's sign-in loads Chromium's error page (seen with the Naukrigulf warm-up tab). One neutral page first.
+if (proxy) { const warm = await ctx.newPage(); await warm.goto('https://example.com/', { timeout: 30000 }).catch(() => {}); await warm.close(); }
 const P = await ctx.newPage();
 P.on('console', (m) => { if (m.type() === 'error') errors.push(`[panel] ${m.text()}`); });
 await P.goto(`chrome-extension://${extId}/sidepanel.html`);

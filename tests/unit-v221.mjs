@@ -23,7 +23,9 @@ export async function runV221(test, assert, { ext, root }) {
     const lab = path.resolve(root, '../sourcing-lab/parsers');
     const files = fs.readdirSync(path.join(ext, 'js/local')).sort();
     assert.deepEqual(files, ['bayt.js', 'common.js', 'linkedin-geo.js', 'local.js', 'mourjan.js', 'naukrigulf.js', 'tanqeeb.js', 'telegram.js']);
-    if (fs.existsSync(lab)) for (const f of files) assert.equal(fs.readFileSync(path.join(ext, 'js/local', f), 'utf8'), fs.readFileSync(path.join(lab, f), 'utf8'), f);
+    // v2.2.2 hardened these against real pages (tests/fixtures/local/real) and per-source error states; the rest stay byte-identical to the lab
+    const HARDENED = new Set(['naukrigulf.js', 'tanqeeb.js', 'local.js']);
+    if (fs.existsSync(lab)) for (const f of files.filter((x) => !HARDENED.has(x))) assert.equal(fs.readFileSync(path.join(ext, 'js/local', f), 'utf8'), fs.readFileSync(path.join(lab, f), 'utf8'), f);
   });
 
   // ---------------- incremental fetch ----------------
@@ -142,7 +144,8 @@ export async function runV221(test, assert, { ext, root }) {
     assert.deepEqual(warm.sort(), ['bayt', 'naukrigulf', 'tanqeeb']);
     assert.equal(r.bySource.tanqeeb.status.makkah, 'challenge'); assert.equal(r.bySource.bayt.status.makkah, 'needs-visit');
     assert.ok(calls.filter(([u]) => /tanqeeb|bayt|naukrigulf/.test(u)).every(([, c]) => c === 'include'));
-    assert.ok(calls.some(([u]) => u.includes('naukrigulf.com/jobs-in-mecca')) && calls.some(([u]) => u.includes('bayt.com/en/saudi-arabia/jobs/jobs-in-mecca/')));
+    assert.ok(!calls.some(([u]) => /naukrigulf\.com\/jobs-in-mecca/.test(u)), 'Naukrigulf reads "mecca" as a keyword, never use it');
+    assert.ok(calls.some(([u]) => u.includes('naukrigulf.com/jobs-in-makkah-al-mukarramah')) && calls.some(([u]) => u.includes('bayt.com/en/saudi-arabia/jobs/jobs-in-mecca/')));
     const quiet = await LS.fetchLocalCached({ cityId: 'makkah', fetchImpl, now: NOW, store: LS.memoryStore(), gapMs: 0, warmup: null, sources: { mourjan: false, telegram: false, tanqeeb: true, naukrigulf: false, bayt: false } });
     assert.equal(quiet.bySource.tanqeeb.status.makkah, 'challenge');
     const bg = fs.readFileSync(path.join(ext, 'background.js'), 'utf8');

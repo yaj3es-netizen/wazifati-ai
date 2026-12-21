@@ -21,6 +21,7 @@ import { detectGender, effectiveGender } from './gender.js';
 import { keywordGap, interviewQuestions, salaryHint, findDuplicate, extractJobFromPage } from './insights.js';
 import { waNumber } from './send.js';
 import { icon, ic, STATUS_ICON, sourceMark } from './icons.js';
+import { localSummary, LOCAL_CITIES } from './local-search.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -640,12 +641,15 @@ async function doSearch({ onStage } = {}) {
     let nearbyExtra = 0;
     const c = cityById(s.cityId);
     if (c && c.near.length && !s.nearby) nearbyExtra = rankForCity(r.raw, { cityId: s.cityId, nearby: true, remote: false, days: s.days, keywords: activeKeywords(), skills: state.profile.skills || [], exclude: s.exclude, level: s.level }).ranked.filter((j) => ['nearby', 'unclear'].includes(j.match.where)).length;
-    state.jobsCache = { at: new Date().toISOString(), cityId: s.cityId, ranked: r.ranked.slice(0, 300).map(({ snippet, dupes, ...rest }) => ({ ...rest, snippet: (snippet || '').slice(0, 300) })), bySource: r.bySource, nearbyExtra, web: r.web, local: localSummary(r.local) };
-    await save({ jobsCache: state.jobsCache, alertNew: [] });
+    state.jobsCache = { at: new Date().toISOString(), cityId: s.cityId, ranked: r.ranked.slice(0, 300).map(({ snippet, dupes, ...rest }) => ({ ...rest, snippet: (snippet || '').slice(0, 300) })), bySource: r.bySource, nearbyExtra, web: r.web, local: localSummary(r.local, enabledLocal()) };
+    state.searchError = false;
+    // a full storage must not throw away the results already on screen
+    await save({ jobsCache: state.jobsCache, alertNew: [] }).catch((e) => console.warn('[Wazifati] results not cached', e && e.message));
     state.alertNew = [];
     return r;
   } catch (e) {
     console.warn('[Wazifati] search failed', e);
+    state.searchError = true;
     return null;
   } finally {
     state.fetching = false;
@@ -675,7 +679,7 @@ function renderJobs() {
   if (extra) $('#nearbyHint').textContent = t('nearbyMore', { n: extra, list: (cityById(s.cityId)?.near || []).slice(0, 2).map(cityName).join(getLang() === 'ar' ? ' و' : ' & ') });
   renderLocalNote();
   if (state.fetching) { if (!ranked.length) return; }
-  else status('#jobsStatus', has ? t('results', { n: ranked.length }) : '');
+  else status('#jobsStatus', state.searchError ? t('searchFail') : has ? t('results', { n: ranked.length }) : '');
   if (!has && !state.fetching) { fill(list, emptyState(ic('search'), t('noSearchYet'), { text: t('fetchJobs'), onclick: () => doSearch() })); return; }
   if (!ranked.length && !state.fetching) {
     fill(list, emptyState(ic('search-x'), t('noResults'), extra && !s.nearby ? { text: t('fNearby'), onclick: async () => { await saveSearch({ nearby: true }); renderFilters(); doSearch(); } } : { text: t('filters'), onclick: () => toggleFilters(true) }));
@@ -685,25 +689,21 @@ function renderJobs() {
   fill(list, ...ranked.slice(0, 200).map((j) => jobRow(j, 'jobs', isNew.has(j.id || j.url))));
 }
 
-/** What the local sources reported, kept small: { id: { jobs, status } } with status 'challenge' | 'needs-visit' | 'ok'. */
-function localSummary(local) {
-  if (!local || typeof local !== 'object' || local.error) return null;
-  const out = {};
-  for (const [id, v] of Object.entries(local)) {
-    if (!v || typeof v !== 'object') continue;
-    const st = typeof v.status === 'object' && v.status ? Object.values(v.status) : [v.status];
-    out[id] = { jobs: v.jobs || 0, requests: v.requests || 0, status: st.includes('needs-visit') ? 'needs-visit' : st.includes('challenge') ? 'challenge' : 'ok' };
-  }
-  return out;
-}
 
 /** One quiet line under the results when a local site asked for a browser check (Tanqeeb, Naukrigulf) or a visit (Bayt). */
+/** Local sources switched on for this search (to name them when the whole local step failed). */
+function enabledLocal() {
+  const src = state.search?.sources || {};
+  return LOCAL_CITIES.includes(state.search?.cityId) ? ['mourjan', 'telegram', 'tanqeeb', 'naukrigulf', 'bayt'].filter((id) => src[id] !== false && (id !== 'bayt' || src.bayt)) : [];
+}
 function renderLocalNote() {
-  const sum = localSummary(state.local) || state.jobsCache?.local || null;
+  const sum = localSummary(state.local, enabledLocal()) || state.jobsCache?.local || null;
   const c = sum ? Object.entries(sum) : [];
+  const and = getLang() === 'ar' ? ' و' : ' & ';
   const challenged = c.filter(([, v]) => v.status === 'challenge').map(([id]) => sourceLabel(id));
+  const down = c.filter(([, v]) => v.status === 'error').map(([id]) => sourceLabel(id));
   const bayt = c.some(([id, v]) => id === 'bayt' && v.status === 'needs-visit');
-  const parts = [challenged.length ? t('localChallenge', { s: challenged.join(getLang() === 'ar' ? ' و' : ' & ') }) : '', bayt ? t('baytVisit') : ''].filter(Boolean);
+  const parts = [challenged.length ? t('localChallenge', { s: challenged.join(and) }) : '', down.length ? t('localDown', { s: down.join(and) }) : '', bayt ? t('baytVisit') : ''].filter(Boolean);
   $('#localNote').hidden = !parts.length || state.fetching;
   $('#localNoteText').textContent = parts.join(' ');
   $('#baytOpen').hidden = !bayt;
@@ -945,6 +945,14 @@ async function rememberContact() {
   if (!id) return;
   state.tracker = updateJob(state.tracker, id, { contactName: $('#orRecipient').value.trim(), contactEmail: $('#orEmail').value.trim(), contactPhone: $('#orPhone').value.trim() });
   await save({ tracker: state.tracker });
+}
+
+/** After a message went out from Messages: keep the recipient on the tracker entry and stamp when and how. */
+async function noteSent(id, via) {
+  if (!id || !state.tracker.some((j) => j.id === id)) return;
+  await rememberContact();
+  state.tracker = updateJob(state.tracker, id, { lastContactAt: new Date().toISOString(), lastContactVia: via });
+  await saveTracker();
 }
 
 async function refreshChannels() {
@@ -1604,9 +1612,13 @@ function wire() {
   $('#kitGmail').addEventListener('click', async () => {
     if (!state.kit) return;
     const ok = await sendGmail({ to: $('#kitTo').value, subject: $('#kitSubject').value, body: $('#kitBody').value, attach: true, statusSel: '#kitStatus' });
-    if (ok) { state.tracker = updateJob(state.tracker, state.kit.entryId, { contactEmail: $('#kitTo').value.trim() }); await saveTracker(); }
+    if (ok) { state.tracker = updateJob(state.tracker, state.kit.entryId, { contactEmail: $('#kitTo').value.trim(), lastContactAt: new Date().toISOString(), lastContactVia: 'gmail' }); await saveTracker(); }
   });
-  $('#kitWa').addEventListener('click', () => sendWhatsApp({ phone: $('#kitWa').dataset.phone, text: recruiterMessage(state.profile, roleOf(state.kit?.job || {}), getLang()), statusSel: '#kitStatus' }));
+  $('#kitWa').addEventListener('click', async () => {
+    const phone = $('#kitWa').dataset.phone;
+    const ok = await sendWhatsApp({ phone, text: recruiterMessage(state.profile, roleOf(state.kit?.job || {}), getLang()), statusSel: '#kitStatus' });
+    if (ok && state.kit) { state.tracker = updateJob(state.tracker, state.kit.entryId, { contactPhone: waNumber(phone) || phone, lastContactAt: new Date().toISOString(), lastContactVia: 'whatsapp' }); await saveTracker(); }
+  });
   $('#kitOpen').addEventListener('click', () => openTab(state.kit?.job?.url));
   $('#kitApplied').addEventListener('click', async () => {
     if (!state.kit) return;
@@ -1730,8 +1742,8 @@ function wire() {
   ['#orTemplate', '#orLang'].forEach((s) => $(s).addEventListener('change', (e) => { if (s === '#orLang') e.target.dataset.touched = '1'; regenOutreach(); }));
   ['#orCompany', '#orRole', '#orRecipient'].forEach((s) => $(s).addEventListener('change', () => { regenOutreach(); rememberContact(); }));
   ['#orEmail', '#orPhone'].forEach((s) => $(s).addEventListener('change', rememberContact));
-  $('#orGmail').addEventListener('click', () => sendGmail({ to: $('#orEmail').value, subject: $('#orSubject').value, body: $('#orBody').value, attach: $('#orAttach').checked, statusSel: '#orStatus' }));
-  $('#orWa').addEventListener('click', () => sendWhatsApp({ phone: $('#orPhone').value, text: $('#orBody').value, statusSel: '#orStatus' }));
+  $('#orGmail').addEventListener('click', async () => { if (await sendGmail({ to: $('#orEmail').value, subject: $('#orSubject').value, body: $('#orBody').value, attach: $('#orAttach').checked, statusSel: '#orStatus' })) await noteSent($('#orJob').value, 'gmail'); });
+  $('#orWa').addEventListener('click', async () => { if (await sendWhatsApp({ phone: $('#orPhone').value, text: $('#orBody').value, statusSel: '#orStatus' })) await noteSent($('#orJob').value, 'whatsapp'); });
   $('#orMailto').addEventListener('click', () => openTab(mailtoUrl({ to: $('#orEmail').value.trim(), subject: $('#orSubject').value, body: $('#orBody').value })));
   $('#orCopy').addEventListener('click', () => copy(`${$('#orSubject').value}\n\n${$('#orBody').value}`, '#orStatus'));
   $('#orUseCover').addEventListener('click', async () => { await saveProfile({ ...state.profile, coverLetter: $('#orBody').value }, true); renderProfile(); status('#orStatus', t('orCoverSaved'), 'ok'); });
@@ -1812,7 +1824,7 @@ function wire() {
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (changes.tracker && !document.hasFocus()) { state.tracker = changes.tracker.newValue || []; renderTracker(); renderHome(); }
+    if (changes.tracker && !document.hasFocus()) { state.tracker = changes.tracker.newValue || []; renderTracker(); renderHome(); renderOutreachJobs(); if (state.view === 'tab' && state.tab === 'jobs') renderJobs(); }
     if (changes.answers) { state.answers = changes.answers.newValue || []; renderAnswers(); }
     if (changes.alertNew) { state.alertNew = changes.alertNew.newValue || []; if (state.tab === 'jobs') renderJobs(); }
     if (changes.outreachRequest?.newValue) handleOutreachRequest(changes.outreachRequest.newValue);
