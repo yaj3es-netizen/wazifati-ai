@@ -1,4 +1,23 @@
-# Wazifati AI v2.2.1 – Test report
+# Wazifati AI v2.2.2 – Test report
+
+**Result: all green on the release artifact.** 3 consecutive full passes (passes 4–6 in `test-output/passes-v2.2.2.txt`) on the unzipped `wazifati-ai-2.2.2.zip`, 720/720 checks each; zip SHA-256 `@SHA@` (@BYTES@ bytes), identical across the three builds.
+
+**Per pass: unit + browser-fixture tests 257/257 · E2E v1.0 flows 66/66 · E2E v1.1 flows 48/48 · E2E v2.x flows 102/102 · E2E v2.2 flows 112/112 · E2E v2.2.1 flows 63/63 · click audit 72/72 (1,180 controls clicked across EN light, AR dark, AR light, EN dark; 0 dead) = 720 checks · 0 unexpected console errors from the extension.**
+
+## How to run
+Same as 2.2.1 (below). New: `tests/unit-v222.mjs` runs inside `npm run test:unit`; the live tool takes `HEADED=1 DISPLAY=:99` (Naukrigulf resets HTTP/2 for headless Chromium).
+
+## Found and fixed during 2.2.2 testing
+- **Naukrigulf always 0 live.** Passes 1–3 were green (719/719 each) but the live check found 0 Naukrigulf jobs for Makkah and Jeddah with status "ok". The site answers a fetch with an empty app shell (the cards come from its own search call in the page), so the fetch path never saw a job and never opened the warm-up tab. The shell is now recognised and read once in the warm-up tab (unit check on the real shell, saved 21 Dec 2026). Passes 1–3 are kept in `test-output/s222/` as history; passes 4–6 ran on the fixed code.
+- In the sandbox, a tab the extension opened before any page had passed the authenticated proxy showed Chromium's error page; the live tool now opens one neutral page first (test harness only).
+
+## Live check through the built extension (real network, 21 Dec 2026, `test-output/live-v222-*.json`)
+@LIVE@
+
+## Screenshot review (v2.2.2, AR dark + EN light)
+Reviewed fresh captures from the unzipped zip: results AR dark (`v22-ar-3-results.png`) and EN light (`v22-en-3-results.png`). RTL order, icons from the in-page sprite, source badges, Latin digits and the "+2 in Jeddah & Taif" chip are correct; no clipping or overflow. No changes needed.
+
+# Wazifati AI v2.2.1 – Test report (previous release, kept for reference)
 
 **Result: all green on the release artifact.** 3 consecutive full passes (passes 2–4 in `test-output/passes-v2.2.1.txt`) on the unzipped `wazifati-ai-2.2.1.zip`, 701/701 checks each; zip SHA-256 `13873b374edd44a64821ab7321f44e9898fd4641ba789942679c50e6f3af3d35` (1,175,845 bytes), identical across the three builds.
 
