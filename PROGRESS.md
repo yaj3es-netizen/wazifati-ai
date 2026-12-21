@@ -85,3 +85,4 @@ Wazifati AI 2.0 was built from the Fursa codebase; Fursa's own log (v1.0–v1.1)
 - 00:48 — Step 3 done: passes 2–4 strictly sequential, all 701/701, zip sha256 13873b37… reproducible. Step 4: live check (/tmp/live.sh).
 - 00:55 — Step 4 done: live-v221.json (Makkah --bayt: 75 shown = LinkedIn 34, Telegram 31, Mourjan 5, Himalayas 2, Tanqeeb 1, Remote OK 1, Remotive 1; Bayt needs-visit challenge. Jeddah: 154 = Mourjan 58, Telegram 48, LinkedIn 43, Himalayas 2, Remote OK 1, Remotive 1, Workable 1). Warm-up tabs inactive; errors are third-party 403/429 only.
 - 01:00 — Step 6: CHANGELOG counts, TESTING v2.2.1 section, SHA256SUMS updated; rebuild sha unchanged. Pushing main + release.
+- 01:08 — Pushed main → fc4fa8da0e. Release v2.2.1 published: https://github.com/yaj3es-netizen/wazifati-ai/releases/tag/v2.2.1. Downloaded the dist zip from GitHub: SHA-256 13873b374edd44a64821ab7321f44e9898fd4641ba789942679c50e6f3af3d35, 1,175,845 bytes — matches SHA256SUMS. v2.2.1 done.
