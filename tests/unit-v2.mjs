@@ -181,7 +181,7 @@ export async function runV2(test, assert, { ext, root }) {
   // ---------- rebrand, i18n coverage, DOM safety ----------
   await test('v2 rebrand: user-facing names are Wazifati AI / وظيفتي (Fursa only named for migration)', () => {
     const m = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
-    assert.equal(m.version, '2.2.1');
+    assert.equal(m.version, '2.2.2');
     const en = JSON.parse(fs.readFileSync(path.join(ext, '_locales/en/messages.json'), 'utf8'));
     const ar = JSON.parse(fs.readFileSync(path.join(ext, '_locales/ar/messages.json'), 'utf8'));
     assert.match(en.extName.message, /^Wazifati AI/); assert.equal(en.extShortName.message, 'Wazifati AI');

@@ -427,6 +427,12 @@ await test('vendored libraries pinned with licenses', () => {
   await runOss(test, assert, { ext, root });
 }
 
+// ---------------- v2.2.2: real-page parsers, source states, service-worker rejections, data in step, 3 → 4 upgrade ----------------
+{
+  const { runV222 } = await import('./unit-v222.mjs');
+  await runV222(test, assert, { ext, root });
+}
+
 // ---------------- Autofill (browser-backed, but runs standalone without the extension) ----------------
 try {
   const { runAutofillTests } = await import('./autofill.test.mjs');

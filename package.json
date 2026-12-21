@@ -1,6 +1,6 @@
 {
   "name": "wazifati-ai",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "private": true,
   "description": "Wazifati AI (وظيفتي) – Arabic-first job assistant Chrome extension for Saudi Arabia and the GCC: jobs in your city from company sites, LinkedIn, remote boards, local Saudi sites (Mourjan, Telegram channels, Tanqeeb, Naukrigulf, Bayt) and hiring posts. Dev tooling only; the extension itself has no build step.",
   "license": "MIT",

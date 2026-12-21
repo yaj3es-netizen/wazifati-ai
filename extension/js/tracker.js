@@ -46,6 +46,8 @@ export function makeEntry(job, now = new Date()) {
     savedAt: job.savedAt || iso,
     appliedAt: job.appliedAt || (job.status === 'applied' ? iso : ''),
     followUpAt: job.followUpAt || '',
+    lastContactAt: job.lastContactAt || '',
+    lastContactVia: job.lastContactVia || '',
     updatedAt: iso,
   };
 }
@@ -99,7 +101,7 @@ export function countsByStatus(list) {
 }
 
 // ---------- CSV ----------
-export const CSV_FIELDS = ['title', 'company', 'location', 'url', 'status', 'source', 'matchScore', 'savedAt', 'appliedAt', 'followUpAt', 'contactName', 'contactEmail', 'notes'];
+export const CSV_FIELDS = ['title', 'company', 'location', 'url', 'status', 'source', 'matchScore', 'savedAt', 'appliedAt', 'followUpAt', 'contactName', 'contactEmail', 'contactPhone', 'lastContactAt', 'notes'];
 
 function csvCell(v) {
   let s = v === undefined || v === null ? '' : String(v);

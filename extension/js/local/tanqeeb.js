@@ -18,7 +18,7 @@ const PATHS = { jeddah: '/s/jobs/jobs-in-jeddah', makkah: '/s/jobs/jobs-in-Saudi
 export function tanqeebUrl({ city = 'jeddah', page = 1 } = {}) { return `${TANQEEB_BASE}${PATHS[city] || PATHS.jeddah}${page > 1 ? `/page/${page}` : ''}?order_by=most_recent`; }
 
 const JOB_HREF = /href="((?:https?:\/\/[a-z.]*tanqeeb\.com)?\/jobs-in-[a-z-]+\/all\/jobs\/(\d{6,})\.html)[^"]*"/i;
-const VIA = /(founditgulf|foundit|mourjan|linkedin|tanqeeb\.com|bayt|naukrigulf|indeed|gulftalent|jadarat)/i;
+const VIA = /(founditgulf|foundit|mourjan|linkedin|tanqeeb\.com|bayt|naukri\s?gulf|indeed|gulftalent|jadarat)/i;
 const LOC = /(?:(on-?site|remote|hybrid|في الموقع|عن بعد|هجين)\s*-\s*)?(?:saudi(?: arabia)?|السعودية|المملكة العربية السعودية)\s*-\s*([A-Za-z\u0600-\u06FF' ]+?)(?=\s*(?:\d|yesterday|today|just|منذ|أمس|اليوم|$|\n))/i;
 
 /** Parse a Tanqeeb results page → { jobs, challenge, next }. `challenge` is true for a WAF page (retry after warm-up). */
@@ -55,7 +55,7 @@ export function parseTanqeeb(html, { now = new Date(), base = TANQEEB_BASE, stat
       id: `tq:${m[2]}`, title, company: d('company') || compA || (/\bConfidential\b|سري/.test(flat) ? 'Confidential' : ''), location, url: absUrl(m[1], base).split('?')[0], date,
       remote: /remote|عن بعد/i.test(d('workplace') || (loc ? loc[1] || '' : '')) || where.remote, salary: d('salary') || (flat.match(/(?:SAR|ريال)\s?[\d,]+(?:\s*-\s*(?:SAR\s?)?[\d,]+)?/i) || [])[0] || '',
       snippet: [d('type'), d('experience'), d('categories'), d('industry')].filter(Boolean).join(' · ').slice(0, 300) || flat.split('\n').filter((l) => l && l !== title).slice(0, 4).join(' · ').slice(0, 300), source: 'tanqeeb', host: 'tanqeeb.com',
-      city: where.city, cities: where.cities, otherCities: where.others.length ? where.others : undefined, via: (d('source').match(VIA) || (flat.split('\n')[0] || '').match(VIA) || [])[1] || '', ...(titleAlt ? { titleAlt } : {}), promoted: /\bTOP_JOB-/.test(c.slice(0, 300)),
+      city: where.city, cities: where.cities, otherCities: where.others.length ? where.others : undefined, via: (d('source') ? ((d('source').match(VIA) || [])[1] || d('source')).replace(/\s+/g, '').toLowerCase().replace(/^naukrigulf$/, 'naukrigulf') : ((flat.split('\n')[0] || '').match(VIA) || [])[1] || ''), ...(titleAlt ? { titleAlt } : {}), promoted: /\bTOP_JOB-/.test(c.slice(0, 300)),
     });
   }
   const jobs = out.length ? out : parseJsonLdJobs(h, { source: 'tanqeeb', base, now });

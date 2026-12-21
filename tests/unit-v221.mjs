@@ -23,8 +23,8 @@ export async function runV221(test, assert, { ext, root }) {
     const lab = path.resolve(root, '../sourcing-lab/parsers');
     const files = fs.readdirSync(path.join(ext, 'js/local')).sort();
     assert.deepEqual(files, ['bayt.js', 'common.js', 'linkedin-geo.js', 'local.js', 'mourjan.js', 'naukrigulf.js', 'tanqeeb.js', 'telegram.js']);
-    // v2.2.2 hardened these two against real pages (tests/fixtures/local/real); the rest stay byte-identical to the lab
-    const HARDENED = new Set(['naukrigulf.js', 'tanqeeb.js']);
+    // v2.2.2 hardened these against real pages (tests/fixtures/local/real) and per-source error states; the rest stay byte-identical to the lab
+    const HARDENED = new Set(['naukrigulf.js', 'tanqeeb.js', 'local.js']);
     if (fs.existsSync(lab)) for (const f of files.filter((x) => !HARDENED.has(x))) assert.equal(fs.readFileSync(path.join(ext, 'js/local', f), 'utf8'), fs.readFileSync(path.join(lab, f), 'utf8'), f);
   });
 

@@ -196,6 +196,18 @@ async function flow(lang) {
   await sleep(200);
   check(`${L} settings: switches back`, (await store('search')).sources.telegram === true && (await store('search')).sources.bayt === false);
 
+  // ---- v2.2.2: a local site that does not answer → one short note, no warm-up tab, the other sources still listed ----
+  const downRoute = (r) => r.abort('connectionfailed');
+  await ctx.route('https://www.naukrigulf.com/**', downRoute);
+  const tabsBeforeDown = await sw.evaluate(() => self.__tabsMade.length);
+  await P.click('.tabs [data-tab="jobs"]');
+  await P.click('#sjRefresh');
+  await waitSearch(P);
+  const noteDown = (await P.isVisible('#localNote')) ? await P.textContent('#localNoteText') : '';
+  const cache4 = await store('jobsCache');
+  check(`${L} v2.2.2 Naukrigulf down → one short "didn’t respond" note, no warm-up tab, other sources still shown`, (ar ? /تعذّر الوصول إلى (Naukrigulf|نوكري)/ : /Naukrigulf didn’t respond\./).test(noteDown) && cache4.local?.naukrigulf?.status === 'error' && (await sw.evaluate(() => self.__tabsMade.length)) === tabsBeforeDown && cache4.bySource.mourjan > 0 && (await countOf(P)) > 0, JSON.stringify({ noteDown, local: cache4.local }));
+  await ctx.unroute('https://www.naukrigulf.com/**', downRoute);
+
   // ---- alerts never open a tab ----
   const tabsBeforeAlert = await sw.evaluate(() => self.__tabsMade.length);
   await sw.evaluate(() => chrome.storage.local.get('sourceState').then(({ sourceState }) => chrome.storage.local.set({ sourceState: { ...sourceState, tanqeeb: { warmedAt: 0 } } }))); // the 30-min gap would hide a warm-up

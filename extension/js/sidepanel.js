@@ -947,6 +947,14 @@ async function rememberContact() {
   await save({ tracker: state.tracker });
 }
 
+/** After a message went out from Messages: keep the recipient on the tracker entry and stamp when and how. */
+async function noteSent(id, via) {
+  if (!id || !state.tracker.some((j) => j.id === id)) return;
+  await rememberContact();
+  state.tracker = updateJob(state.tracker, id, { lastContactAt: new Date().toISOString(), lastContactVia: via });
+  await saveTracker();
+}
+
 async function refreshChannels() {
   $('#waState').textContent = t('checking');
   $('#gmState').textContent = t('checking');
@@ -1604,9 +1612,13 @@ function wire() {
   $('#kitGmail').addEventListener('click', async () => {
     if (!state.kit) return;
     const ok = await sendGmail({ to: $('#kitTo').value, subject: $('#kitSubject').value, body: $('#kitBody').value, attach: true, statusSel: '#kitStatus' });
-    if (ok) { state.tracker = updateJob(state.tracker, state.kit.entryId, { contactEmail: $('#kitTo').value.trim() }); await saveTracker(); }
+    if (ok) { state.tracker = updateJob(state.tracker, state.kit.entryId, { contactEmail: $('#kitTo').value.trim(), lastContactAt: new Date().toISOString(), lastContactVia: 'gmail' }); await saveTracker(); }
   });
-  $('#kitWa').addEventListener('click', () => sendWhatsApp({ phone: $('#kitWa').dataset.phone, text: recruiterMessage(state.profile, roleOf(state.kit?.job || {}), getLang()), statusSel: '#kitStatus' }));
+  $('#kitWa').addEventListener('click', async () => {
+    const phone = $('#kitWa').dataset.phone;
+    const ok = await sendWhatsApp({ phone, text: recruiterMessage(state.profile, roleOf(state.kit?.job || {}), getLang()), statusSel: '#kitStatus' });
+    if (ok && state.kit) { state.tracker = updateJob(state.tracker, state.kit.entryId, { contactPhone: waNumber(phone) || phone, lastContactAt: new Date().toISOString(), lastContactVia: 'whatsapp' }); await saveTracker(); }
+  });
   $('#kitOpen').addEventListener('click', () => openTab(state.kit?.job?.url));
   $('#kitApplied').addEventListener('click', async () => {
     if (!state.kit) return;
@@ -1730,8 +1742,8 @@ function wire() {
   ['#orTemplate', '#orLang'].forEach((s) => $(s).addEventListener('change', (e) => { if (s === '#orLang') e.target.dataset.touched = '1'; regenOutreach(); }));
   ['#orCompany', '#orRole', '#orRecipient'].forEach((s) => $(s).addEventListener('change', () => { regenOutreach(); rememberContact(); }));
   ['#orEmail', '#orPhone'].forEach((s) => $(s).addEventListener('change', rememberContact));
-  $('#orGmail').addEventListener('click', () => sendGmail({ to: $('#orEmail').value, subject: $('#orSubject').value, body: $('#orBody').value, attach: $('#orAttach').checked, statusSel: '#orStatus' }));
-  $('#orWa').addEventListener('click', () => sendWhatsApp({ phone: $('#orPhone').value, text: $('#orBody').value, statusSel: '#orStatus' }));
+  $('#orGmail').addEventListener('click', async () => { if (await sendGmail({ to: $('#orEmail').value, subject: $('#orSubject').value, body: $('#orBody').value, attach: $('#orAttach').checked, statusSel: '#orStatus' })) await noteSent($('#orJob').value, 'gmail'); });
+  $('#orWa').addEventListener('click', async () => { if (await sendWhatsApp({ phone: $('#orPhone').value, text: $('#orBody').value, statusSel: '#orStatus' })) await noteSent($('#orJob').value, 'whatsapp'); });
   $('#orMailto').addEventListener('click', () => openTab(mailtoUrl({ to: $('#orEmail').value.trim(), subject: $('#orSubject').value, body: $('#orBody').value })));
   $('#orCopy').addEventListener('click', () => copy(`${$('#orSubject').value}\n\n${$('#orBody').value}`, '#orStatus'));
   $('#orUseCover').addEventListener('click', async () => { await saveProfile({ ...state.profile, coverLetter: $('#orBody').value }, true); renderProfile(); status('#orStatus', t('orCoverSaved'), 'ok'); });
@@ -1812,7 +1824,7 @@ function wire() {
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (changes.tracker && !document.hasFocus()) { state.tracker = changes.tracker.newValue || []; renderTracker(); renderHome(); }
+    if (changes.tracker && !document.hasFocus()) { state.tracker = changes.tracker.newValue || []; renderTracker(); renderHome(); renderOutreachJobs(); if (state.view === 'tab' && state.tab === 'jobs') renderJobs(); }
     if (changes.answers) { state.answers = changes.answers.newValue || []; renderAnswers(); }
     if (changes.alertNew) { state.alertNew = changes.alertNew.newValue || []; if (state.tab === 'jobs') renderJobs(); }
     if (changes.outreachRequest?.newValue) handleOutreachRequest(changes.outreachRequest.newValue);
