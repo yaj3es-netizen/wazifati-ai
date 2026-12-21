@@ -201,20 +201,23 @@ async function warmupTab(url, kind) {
   const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
   if (!win || win.id === undefined) return { ok: false, skipped: 'no-window' }; // never create a window just for this
   const tab = await chrome.tabs.create({ windowId: win.id, url, active: false, index: 9999, pinned: false });
-  let res = null;
+  let res = null; let errorPage = false;
   try {
     await chrome.tabs.update(tab.id, { muted: true, autoDiscardable: false }).catch(() => {});
     await waitComplete(tab.id, 20000);
-    // the WAF script solves itself and reloads; give it up to 8 s to land on the real list
-    for (let i = 0; i < 8; i++) {
+    // the WAF script solves itself and reloads; give it up to 8 s to land on the real list. Naukrigulf draws its cards
+    // with its own script after a search call, so it gets up to 16 s and stops as soon as the page says it is done.
+    const polls = kind === 'naukrigulf' ? 16 : 8;
+    for (let i = 0; i < polls; i++) {
       await pause(1000);
       if (!SCRAPERS[kind]) continue;
-      try { [{ result: res }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: SCRAPERS[kind] }); } catch (_) { res = null; }
-      if (res && !res.challenge && res.items && res.items.length) break;
+      try { [{ result: res }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: SCRAPERS[kind] }); } catch (_) { res = null; errorPage = true; continue; }
+      errorPage = false;
+      if (res && !res.challenge && ((res.items && res.items.length) || res.done)) break;
     }
   } finally { chrome.tabs.remove(tab.id).catch(() => {}); } // always closed, also on errors
   const fresh = (await chrome.storage.local.get('sourceState')).sourceState || {};
-  fresh[kind] = { ...(fresh[kind] || {}), warmedAt: Date.now(), lastStatus: res && res.items && res.items.length ? 'dom' : res && res.challenge ? 'challenge' : 'warmed' };
+  fresh[kind] = { ...(fresh[kind] || {}), warmedAt: Date.now(), lastStatus: res && res.items && res.items.length ? 'dom' : res && res.challenge ? 'challenge' : errorPage ? 'no-page' : 'warmed' };
   await chrome.storage.local.set({ sourceState: fresh });
   return { ok: true, items: (res && !res.challenge && res.items) || [], challenge: !!(res && res.challenge) };
 }

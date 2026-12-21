@@ -42,6 +42,9 @@ await sw.evaluate(async ({ profile, keywords, cityId, nearby, bayt }) => {
   chrome.tabs.onCreated.addListener((t) => self.__tabs.push({ url: t.pendingUrl || t.url || '', active: t.active }));
   chrome.windows.onCreated.addListener((w) => { self.__wins++; });
 }, { profile, keywords, cityId, nearby, bayt });
+// Sandbox only: the network goes through an authenticated proxy, and a tab the extension opens before any Playwright page
+// has answered the proxy's sign-in loads Chromium's error page (seen with the Naukrigulf warm-up tab). One neutral page first.
+if (proxy) { const warm = await ctx.newPage(); await warm.goto('https://example.com/', { timeout: 30000 }).catch(() => {}); await warm.close(); }
 const P = await ctx.newPage();
 P.on('console', (m) => { if (m.type() === 'error') errors.push(`[panel] ${m.text()}`); });
 await P.goto(`chrome-extension://${extId}/sidepanel.html`);

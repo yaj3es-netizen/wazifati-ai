@@ -59,6 +59,13 @@ export function parseNaukrigulf(html, { now = new Date(), status = 200 } = {}) {
   return { jobs: out.length ? out : parseJsonLdJobs(h, { source: 'naukrigulf', base: NAUKRIGULF_BASE, now }), total, challenge: false };
 }
 
+/** The server's HTML is a single-page-app shell (empty #root + splash, no job links): the cards are drawn by the page's
+ * own script, so a plain fetch never sees them and the list must be read in the warm-up tab. Not an empty list. */
+export function isNaukrigulfShell(html) {
+  const h = String(html || '');
+  return /<div[^>]*\bid="root"/.test(h) && /\bid="splScrn"|naukimg\.com\/s\/\d+\/\d+\/j\/main\./.test(h) && !/-jid-\d{12}/.test(h);
+}
+
 /** In-page extractor for the warm-up tab: the outer HTML of each result card (anchored on the "-jid-" job link). */
 export function scrapeNaukrigulfInPage() {
   const items = [];
@@ -67,7 +74,9 @@ export function scrapeNaukrigulfInPage() {
     if (!card || items.some((x) => x.url === a.href)) return;
     items.push({ url: a.href, html: card.outerHTML });
   });
-  return { items, challenge: /Access Denied|px-captcha|Just a moment/i.test(document.title) };
+  // done: the list finished loading (cards drawn, or the page's own "no jobs" / "0 jobs" line)
+  const done = items.length > 0 || /\b0 jobs\b|no (?:matching )?jobs found|لا توجد وظائف/i.test((document.body && document.body.innerText) || '');
+  return { items, done, challenge: /Access Denied|px-captcha|Just a moment/i.test(document.title) };
 }
 /** Items from scrapeNaukrigulfInPage() → jobs (same shape as parseNaukrigulf). */
 export function naukrigulfItemsToJobs(items = [], opts = {}) { return parseNaukrigulf(items.map((x) => x.html).join('\n'), opts).jobs; }

@@ -8,7 +8,7 @@ import { DEFAULT_DAYS, withinDays, dedupeReposts, isChallengePage, sleep } from 
 import { fetchMourjan } from './mourjan.js';
 import { fetchTelegramChannel, TELEGRAM_CHANNELS } from './telegram.js';
 import { tanqeebUrl, parseTanqeeb, tanqeebItemsToJobs } from './tanqeeb.js';
-import { naukrigulfUrl, parseNaukrigulf, naukrigulfItemsToJobs } from './naukrigulf.js';
+import { naukrigulfUrl, parseNaukrigulf, naukrigulfItemsToJobs, isNaukrigulfShell } from './naukrigulf.js';
 import { baytUrl, parseBayt, baytItemsToJobs } from './bayt.js';
 import { LINKEDIN_GEO, linkedinGeoUrl, parseLinkedinGeo } from './linkedin-geo.js';
 
@@ -90,7 +90,15 @@ export async function fetchLocalSources({ cityId = 'jeddah', nearby = false, day
     for (const c of cities) {
       for (let page = 1; page <= 6; page++) {
         requests++;
-        const g = await guarded(naukrigulfUrl({ city: c, page, freshness: days }), { fetchImpl, warmup, scrape: 'naukrigulf', state });
+        const url = naukrigulfUrl({ city: c, page, freshness: days });
+        let g = await guarded(url, { fetchImpl, warmup, scrape: 'naukrigulf', state });
+        // the live site answers a fetch with its app shell (cards drawn by script): read the list in the warm-up tab once
+        if (!g.items && !g.error && !g.challenge && isNaukrigulfShell(g.html) && typeof warmup === 'function' && !state.warmed) {
+          state.warmed = true;
+          const w = await warmup(url, 'naukrigulf');
+          if (w && Array.isArray(w.items) && w.items.length) g = { html: '', status: 200, challenge: false, warmed: true, items: w.items };
+          else if (w && w.challenge) g = { ...g, challenge: true };
+        }
         if (g.error) { status[c] = page === 1 ? 'error' : 'end'; break; }
         if (g.challenge) { status[c] = 'challenge'; break; }
         const r = g.items ? { jobs: naukrigulfItemsToJobs(g.items, { now }), total: 0 } : parseNaukrigulf(g.html, { now, status: g.status });

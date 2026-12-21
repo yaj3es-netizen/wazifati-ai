@@ -62,6 +62,23 @@ export async function runV222(test, assert, { ext, root }) {
     assert.match(bg, /naukrigulf: scrapeNaukrigulfInPage/);
   });
 
+  await test('v2.2.2 Naukrigulf real fetch answer is an app shell (no cards) → read once in the warm-up tab, never "0 jobs, ok"', async () => {
+    const shell = real('naukrigulf-spa-shell'); const page = real('naukrigulf-makkah-al-mukarramah');
+    assert.equal(NG.isNaukrigulfShell(shell), true); assert.equal(NG.isNaukrigulfShell(page), false);
+    assert.equal(NG.isNaukrigulfShell('<html><body>No jobs</body></html>'), false); assert.equal(C.isChallengePage(shell, 200), false);
+    const cards = page.split(/(?=<div class="ng-box srp-tuple")/).slice(1).map((c) => ({ html: c.split('<div class="bellywidget"')[0] }));
+    const warm = [];
+    const fetchImpl = async () => ({ status: 200, text: async () => shell });
+    const only = { mourjan: false, telegram: false, tanqeeb: false, naukrigulf: true, bayt: false, linkedinGeo: false };
+    const r = await LOCAL.fetchLocalSources({ cityId: 'makkah', now: REAL_NOW, fetchImpl, warmup: async (u, kind) => { warm.push([u, kind]); return { ok: true, items: cards }; }, sources: only });
+    assert.deepEqual(warm, [['https://www.naukrigulf.com/jobs-in-makkah-al-mukarramah?freshness=15', 'naukrigulf']]);
+    assert.equal(r.bySource.naukrigulf.jobs, cards.length); assert.ok(cards.length >= 5); assert.equal(r.bySource.naukrigulf.status.makkah, 'dom');
+    const none = await LOCAL.fetchLocalSources({ cityId: 'makkah', now: REAL_NOW, fetchImpl, warmup: async () => ({ ok: false, skipped: 'recent' }), sources: only });
+    assert.equal(none.bySource.naukrigulf.jobs, 0); assert.equal(none.bySource.naukrigulf.status.makkah, 'end');
+    const noTab = await LOCAL.fetchLocalSources({ cityId: 'makkah', now: REAL_NOW, fetchImpl, warmup: null, sources: only });
+    assert.equal(noTab.bySource.naukrigulf.jobs, 0);
+  });
+
   // ---------------- Tanqeeb (real pages) ----------------
   for (const [name, city] of [['tanqeeb-jeddah', 'jeddah'], ['tanqeeb-makkah', 'makkah']]) {
     await test(`v2.2.2 Tanqeeb real ${city} page: data-job-* fields, strict city, dates, next page`, () => {
