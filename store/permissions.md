@@ -1,6 +1,6 @@
 # Permission justifications (Chrome Web Store, Privacy practices, Permission justification)
 
-Matches `extension/manifest.json` (v2.2.1): permissions `storage`, `sidePanel`, `activeTab`, `scripting`, `alarms`, `notifications`, `contextMenus`; host permission `https://*/*`; optional host permission `http://*/*`.
+Matches `extension/manifest.json` (v2.2.2): permissions `storage`, `sidePanel`, `activeTab`, `scripting`, `alarms`, `notifications`, `contextMenus`; host permission `https://*/*`; optional host permission `http://*/*`.
 
 | Permission | Justification (paste-ready) |
 |---|---|
